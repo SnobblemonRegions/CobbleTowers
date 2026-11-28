@@ -42,6 +42,7 @@ SW = {"frame_edge": (80, 0), "leaf_edge": (88, 0), "band": (96, 0), "seal_edge":
 SEAL_X, SEAL_Y, SEAL_R = 10.0, 11.5, 3.75      # the seal's centre and radius in model units
 ICON_HALF = 2.25                               # the icon is 18 texels: 4.5 units square
 GLOW_R = 4.15
+SEAM_INSET = 0.06                              # the seal halves stand back from the seam by this much (model units)
 
 
 def door_image(trim: dict) -> Image.Image:
@@ -126,7 +127,8 @@ def leaf_model(side: int):
     a, b = (4, 10) if side < 0 else (10, 16)
     els = [box("leaf", (a, 0, -0.5), (b, 20, 0.5), front_uv(a, b, 0, 20), swatch("leaf_edge"))]
     for i, (y0, y1, w) in enumerate(disc_rows(SEAL_X, SEAL_Y, SEAL_R)):
-        xa, xb = (SEAL_X - w, SEAL_X) if side < 0 else (SEAL_X, SEAL_X + w)
+        # stops SEAM_INSET short of the seam: the glow ring's edge face sits on the seam plane, and the two flickered once the leaf swung open
+        xa, xb = (SEAL_X - w, SEAL_X - SEAM_INSET) if side < 0 else (SEAL_X + SEAM_INSET, SEAL_X + w)
         if xb - xa < 0.05:
             continue
         els.append(box(f"seal.{i}", (xa, y0, -0.9), (xb, y1, -0.5), front_uv(xa, xb, y0, y1), swatch("seal_edge")))

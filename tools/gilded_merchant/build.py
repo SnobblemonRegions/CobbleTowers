@@ -195,13 +195,15 @@ def build_merchant():
     # the eyes again as two thin cubes over the face, so the server can draw them full-bright (a display's light is per part, not per pixel)
     add("eye_glow_l", "head", (1.25, 28.75, -3.8), (2.25, 29.25, -3.75), "eye", decor={"north": [("eye_px",)]})
     add("eye_glow_r", "head", (-2.25, 28.75, -3.8), (-1.25, 29.25, -3.75), "eye", decor={"north": [("eye_px",)]})
-    add("scarf", "head", (-4.0, 24.0, -4.05), (4.0, 27.25, 3.9), "crimson", decor={"north": [("scarf_folds",)]})
+    # starts a hair above the hood's lower edge, so its underside is not on the hood sides' plane
+    add("scarf", "head", (-4.0, 24.06, -4.05), (4.0, 27.25, 3.9), "crimson", decor={"north": [("scarf_folds",)]})
     add("scarf_tail", "head", (1.0, 20.0, -4.35), (2.75, 24.25, -3.95), "crimson", rot=None, origin=None,
         decor={"north": [("tatter", 2)], "south": [("tatter", 2)]})
     add("hood_top", "head", (-4.75, 31.5, -4.75), (4.75, 33.0, 5.25), "robe")
     pair("hood_side", "head", (-4.75, 24.0, -4.75), (-3.75, 31.5, 5.25), "robe")
     add("hood_back", "head", (-3.75, 24.0, 3.75), (3.75, 31.5, 5.25), "robe", decor={"south": [("bands", (0.85,))]})
-    pair("rim", "head", (-4.95, 23.75, -5.15), (-3.55, 32.25, -4.6), "gold", decor={"north": [("studs",)]})
+    # the side rims stop where rim_top starts: overlapping, their front, outer and back faces shared planes and flickered
+    pair("rim", "head", (-4.95, 23.75, -5.15), (-3.55, 31.25, -4.6), "gold", decor={"north": [("studs",)]})
     add("rim_top", "head", (-4.95, 31.25, -5.15), (4.95, 33.25, -4.6), "gold", decor={"north": [("studs",)]})
     add("peak_a", "head", (-2.75, 32.5, -0.5), (2.75, 34.25, 4.75), "robe", rot=(22.5, 0, 0), origin=(0, 32.5, 2.0))
     add("peak_b", "head", (-1.5, 33.5, 2.0), (1.5, 35.0, 6.25), "robe", rot=(22.5, 0, 0), origin=(0, 33.5, 3.5))
