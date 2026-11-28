@@ -73,7 +73,7 @@ public final class PedestalService {
     private static final float TINY = 0.001f;
 
     /** The entities of one card, by what they are, so an animation can reach each. */
-    private record CardParts(List<UUID> stand, UUID gem, UUID beam, UUID padOuter, UUID padInner, List<UUID> texts, UUID hitbox) {}
+    private record CardParts(List<UUID> stand, UUID gem, UUID beam, UUID beamTop, UUID padOuter, UUID padInner, List<UUID> texts, UUID hitbox) {}
 
     /** What stands for one run: enough to aim at it, redo it, and tell what changed. {@code lifted} is the cards under a crosshair. */
     private record Placed(List<PedestalRules.Slot> slots, List<String> names, List<PedestalStyle.Style> styles,
@@ -404,6 +404,7 @@ public final class PedestalService {
             stand.add(block(level, look.capBlock(), slot, 0, new Pose(new double[] {-0.45, 0.95, -0.45}, noTurn, 0.9f, 0.1f, 0.9f, true),
                     true, tags, PedestalRules.PART_STAND, intro, grow));
             UUID beam = block(level, look.beamBlock(), slot, 0, beamPose(0.14), true, tags, PedestalRules.PART_STAND, intro, grow);
+            UUID beamTop = block(level, look.beamBlock(), slot, 0, beamTopPose(0.14), true, tags, PedestalRules.PART_STAND, intro, grow);
             UUID gem = block(level, look.gemBlock(), slot, PedestalRules.GEM_HEIGHT, gemPose(0, 0), true, tags, PedestalRules.PART_GEM, intro, grow);
 
             List<UUID> texts = new ArrayList<>();
@@ -433,8 +434,8 @@ public final class PedestalService {
             hitbox.putBoolean("response", true);
             UUID hit = add(level, hitbox);
 
-            if (hit == null || gem == null || beam == null || padOuter == null || padInner == null || stand.contains(null)) return false;
-            out.add(new CardParts(stand, gem, beam, padOuter, padInner, texts, hit));
+            if (hit == null || gem == null || beam == null || beamTop == null || padOuter == null || padInner == null || stand.contains(null)) return false;
+            out.add(new CardParts(stand, gem, beam, beamTop, padOuter, padInner, texts, hit));
             grows.add(grow);
         }
         return true;
@@ -483,9 +484,19 @@ public final class PedestalService {
         return tag;
     }
 
-    /** The beam: a thin translucent column from the cap toward the ceiling; {@code width} makes it breathe. */
+    /**
+     * The beam: a thin translucent column from the cap toward the ceiling, in two pieces that leave a gap for the card's text, so it never runs
+     * through the words. This is the piece from the cap to just under the text; {@code width} makes it breathe.
+     */
     private static Pose beamPose(double width) {
-        return new Pose(new double[] {-width / 2, 1.05, -width / 2}, new double[] {0, 0, 0, 1}, (float) width, 5.6f, (float) width, true);
+        double[] span = PedestalRules.beamBelowText();
+        return new Pose(new double[] {-width / 2, span[0], -width / 2}, new double[] {0, 0, 0, 1}, (float) width, (float) (span[1] - span[0]), (float) width, true);
+    }
+
+    /** The piece of the beam above the card's name, up to where the single column used to end. */
+    private static Pose beamTopPose(double width) {
+        double[] span = PedestalRules.beamAboveText();
+        return new Pose(new double[] {-width / 2, span[0], -width / 2}, new double[] {0, 0, 0, 1}, (float) width, (float) (span[1] - span[0]), (float) width, true);
     }
 
     private static Pose padPose(double size) {
@@ -633,12 +644,14 @@ public final class PedestalService {
 
         pose(level, winner.gem(), gemPose(angleAt(now), 2), 4);
         pose(level, winner.beam(), beamPose(0.5), 4);
+        pose(level, winner.beamTop(), beamTopPose(0.5), 4);
         pose(level, winner.padOuter(), padPose(2.5), 4);
         PedestalAnim.at(now + 10, runId, s -> {
             ServerLevel l = TowerDimension.level(s);
             if (l == null) return;
             pose(l, winner.gem(), gemPose(angleAt(s.getTickCount()), 0), 8);
             pose(l, winner.beam(), beamPose(0.14), 8);
+            pose(l, winner.beamTop(), beamTopPose(0.14), 8);
             pose(l, winner.padOuter(), padPose(2.0), 8);
         });
         for (int k = 1; k <= 10; k++) {
@@ -699,6 +712,7 @@ public final class PedestalService {
                 if (placed.settled() && placed.chosen() != i) continue;   // the cards that lost stand still
                 pose(level, card.gem(), gemPose(angle, placed.lifted().contains(i) ? 1 : 0), SPIN_TICKS);
                 pose(level, card.beam(), beamPose(wide ? 0.2 : 0.12), SPIN_TICKS);
+                pose(level, card.beamTop(), beamTopPose(wide ? 0.2 : 0.12), SPIN_TICKS);
                 pose(level, card.padOuter(), padPose(wide ? 2.14 : 2.0), SPIN_TICKS);
             }
         }

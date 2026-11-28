@@ -16,6 +16,8 @@ final class PedestalHolo {
 
     private static final Pattern PAYOUT = Pattern.compile("\\+\\d+%");
     static final int MAX_DETAIL_CHARS = 30;
+    /** The detail gets this many rows: a downside such as "Both leads enrage every 3 turns" no longer stops mid-word. */
+    static final int DETAIL_ROWS = 2;
     static final int MAX_NAME_CHARS = 22;
     private static final int CYAN = 0x6AE4FF;
     private static final int RED = 0xFF6B6B;
@@ -37,7 +39,7 @@ final class PedestalHolo {
         body.append(text(payoutOf(card).startsWith("+") ? "PAYOUT" : "SPECIAL ROOM", dim ? DIM : CYAN, false, false));
         body.append(line(card.risk() < 0 ? " " : "RISK " + "▮".repeat(card.risk() + 1) + "▯".repeat(2 - card.risk()), accent, false, false));
         body.append(line(pips(votes, voters), dim ? DIM : 0xFFFFFF, false, false));
-        body.append(line(detailOf(card), dim ? DIM : RED, false, false));
+        for (String row : wrap(detailOf(card), MAX_DETAIL_CHARS, DETAIL_ROWS)) body.append(line(row, dim ? DIM : RED, false, false));
         if (!settled) {
             body.append(line("Right-click: PICK", MAGENTA, false, true));
         } else {
@@ -62,12 +64,12 @@ final class PedestalHolo {
         return card.risk() < 0 && colon > 0 ? raw.substring(0, colon).strip() : raw;
     }
 
-    /** The card's downside (a "[-]" line) or, for a room, what follows its title; short enough for one row. */
+    /** The card's downside (a "[-]" line) or, for a room, what follows its title, whole: {@link #wrap} fits it to the card. */
     static String detailOf(IntermissionStatePayload.Card card) {
         if (card.risk() < 0) {
             String raw = card.displayName();
             int colon = raw.indexOf(':');
-            if (colon > 0 && colon < raw.length() - 1) return clip(raw.substring(colon + 1).strip(), MAX_DETAIL_CHARS);
+            if (colon > 0 && colon < raw.length() - 1) return raw.substring(colon + 1).strip().replace('\n', ' ');
         }
         String detail = "";
         for (String line : card.lines()) {
@@ -82,7 +84,32 @@ final class PedestalHolo {
             if (!line.startsWith("[+]")) detail = line.strip();
         }
         if (detail.isEmpty() && !card.lines().isEmpty()) detail = card.lines().get(0).strip();
-        return clip(detail, MAX_DETAIL_CHARS);
+        return detail.replace('\n', ' ');
+    }
+
+    /**
+     * {@code text} broken at spaces into exactly {@code rows} rows of at most {@code width} characters; a row left over is a single space so the card
+     * keeps its height. Text that still does not fit ends in "…" at a word break, and a word longer than a row is cut.
+     */
+    static java.util.List<String> wrap(String text, int width, int rows) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String rest = text.replace('\n', ' ').strip();
+        while (out.size() < rows && !rest.isEmpty()) {
+            boolean last = out.size() == rows - 1;
+            if (rest.length() <= width) {
+                out.add(rest);
+                rest = "";
+                break;
+            }
+            int room = last ? width - 1 : width;            // the last row keeps a place for the ellipsis
+            int cut = rest.lastIndexOf(' ', room);
+            if (cut <= 0) cut = room;                      // one word longer than the row
+            String row = rest.substring(0, cut).stripTrailing();
+            rest = rest.substring(cut).strip();
+            out.add(last ? row + "…" : row);
+        }
+        while (out.size() < rows) out.add(" ");
+        return out;
     }
 
     static String clip(String text, int max) {
