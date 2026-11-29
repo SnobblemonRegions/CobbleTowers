@@ -279,18 +279,44 @@ public final class RewardDelivery {
         return left;
     }
 
-    private static String summarize(List<PendingTowerReward> rewards) {
-        StringBuilder builder = new StringBuilder();
+    /**
+     * "Tower Tokens x135, Exp. Candy M x2": one entry per reward, in the order first given, with repeats added up. A
+     * reward with no label of its own reads as its item's name, never its registry id (players saw
+     * "cobblemon:exp_candy_l" and "Tower Tokens" listed four times, 29 Nov 2026).
+     */
+    static String summarize(List<PendingTowerReward> rewards) {
+        java.util.Map<String, Long> totals = new java.util.LinkedHashMap<>();
         for (PendingTowerReward reward : rewards) {
-            if (builder.length() > 0) builder.append(", ");
-            if (!reward.label().isEmpty()) {
-                builder.append(reward.label());
-                if (reward.amount() > 1) builder.append(" x").append(reward.amount());
-            } else {
-                builder.append(reward.item()).append(" x").append(reward.amount());
-            }
+            totals.merge(nameOf(reward), (long) reward.amount(), Long::sum);
         }
+        StringBuilder builder = new StringBuilder();
+        totals.forEach((name, amount) -> {
+            if (builder.length() > 0) builder.append(", ");
+            builder.append(name);
+            if (amount > 1) builder.append(" x").append(amount);
+        });
         return builder.toString();
+    }
+
+    /** The reward's own label, else its item's display name, else a readable form of its id. */
+    static String nameOf(PendingTowerReward reward) {
+        if (!reward.label().isEmpty()) return reward.label();
+        ResourceLocation id = reward.item();
+        if (BuiltInRegistries.ITEM.containsKey(id)) {
+            return new ItemStack(BuiltInRegistries.ITEM.get(id)).getHoverName().getString();
+        }
+        return readable(id.getPath());
+    }
+
+    /** "exp_candy_l" -> "Exp Candy L": the last resort for an id no loaded item has. */
+    static String readable(String path) {
+        StringBuilder out = new StringBuilder();
+        for (String word : path.split("[_/]+")) {
+            if (word.isEmpty()) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return out.length() == 0 ? path : out.toString();
     }
 
     private static void guarded(Runnable work) {
