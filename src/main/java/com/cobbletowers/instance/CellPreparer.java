@@ -27,6 +27,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 public final class CellPreparer {
 
     /** Placement flags: tell clients, and skip the neighbour-shape updates a solid build does not need. */
+    /**
+     * How a cell's buildings are pasted: no neighbour updates, and (with {@code setKnownShape(true)} on every paste) no shape pass either. The structures
+     * are saved with their shapes already right (tower_gen joins rails and bars itself), and the shape pass only broke them: every chandelier's side
+     * lanterns, hung beside a cube with air above, were removed the moment a hall was pasted, and coral away from water was set to die.
+     */
     static final int PLACE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     /**
@@ -100,7 +105,7 @@ public final class CellPreparer {
 
         long started = System.nanoTime();
         boolean placed = template.placeInWorld(level, origin, origin,
-                new StructurePlaceSettings().setIgnoreEntities(true), level.getRandom(), PLACE_FLAGS);
+                new StructurePlaceSettings().setIgnoreEntities(true).setKnownShape(true), level.getRandom(), PLACE_FLAGS);
         settle(level, BoundingBox.fromCorners(origin, origin.offset(size).offset(-1, -1, -1)));
         long millis = (System.nanoTime() - started) / 1_000_000;
         TowerMetrics.recordAllocation(server, millis);

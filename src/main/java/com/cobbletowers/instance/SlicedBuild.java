@@ -172,7 +172,7 @@ final class SlicedBuild {
                 }
             }
             boolean placed = source.placeInWorld(level, origin, origin,
-                    new StructurePlaceSettings().setIgnoreEntities(true).setBoundingBox(box), level.getRandom(),
+                    new StructurePlaceSettings().setIgnoreEntities(true).setKnownShape(true).setBoundingBox(box), level.getRandom(),
                     CellPreparer.PLACE_FLAGS);
             // Before the next tick: the fall checks this band just scheduled fire two ticks later.
             CellPreparer.settle(level, box);

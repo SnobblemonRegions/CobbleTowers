@@ -762,6 +762,12 @@ def see_through(name: str) -> bool:
     return any(k in base for k in SEE_THROUGH)
 
 
+def falls_when_unsupported(name: str) -> bool:
+    """Sand, gravel and concrete powder: a paste schedules their fall check, so they need a block under them."""
+    base = name.split("[")[0]
+    return base in ("minecraft:sand", "minecraft:red_sand", "minecraft:gravel", "minecraft:suspicious_sand", "minecraft:suspicious_gravel")         or base.endswith("_concrete_powder")
+
+
 def opaque_mask(g: Grid) -> np.ndarray:
     lookup = np.array([not see_through(n) for n in g.palette])
     return lookup[g.grid]
@@ -774,6 +780,11 @@ def trim(g: Grid, shell: int = 2) -> int:
     padded = np.pad(~opaque, shell, constant_values=False)          # outside the box is not open space: nobody stands there
     near = sliding_window_view(padded, (2 * shell + 1,) * 3).any(axis=(-1, -2, -3))
     drop = opaque & ~near
+    # sand and gravel fall the moment they are pasted over air (the Tideforge seabed lost 50, and the kelp on them popped out as items): whatever
+    # holds one up stays, all the way down a stack of them
+    falls = np.array([falls_when_unsupported(n) for n in g.palette])[g.grid]
+    for y in range(g.grid.shape[1] - 1, 0, -1):                     # top down, so a kept block of sand keeps the one under it in turn
+        drop[:, y - 1, :] &= ~(falls[:, y, :] & ~drop[:, y, :])
     g.grid[drop] = 0
     g.removed |= drop
     return int(drop.sum())
