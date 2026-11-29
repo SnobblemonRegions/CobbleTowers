@@ -40,4 +40,35 @@ class TowerBlockProtectionTest {
         assertFalse(TowerBlockProtection.holdsItems(new EnderChestBlockEntity(BlockPos.ZERO, Blocks.ENDER_CHEST.defaultBlockState())),
                 "an ender chest is the player's own storage, so nothing is lost");
     }
+
+    @Test
+    void clicksThatChangeTheBlockAreRefused() {
+        for (var block : java.util.List.of(Blocks.ANVIL, Blocks.CHIPPED_ANVIL, Blocks.POTTED_AZALEA, Blocks.FLOWER_POT, Blocks.CANDLE, Blocks.CAKE,
+                Blocks.WATER_CAULDRON, Blocks.LAVA_CAULDRON, Blocks.OAK_SIGN, Blocks.OAK_WALL_SIGN, Blocks.CAVE_VINES, Blocks.CAVE_VINES_PLANT,
+                Blocks.RED_BED, Blocks.REPEATER, Blocks.LECTERN, Blocks.CAMPFIRE, Blocks.DRAGON_EGG)) {
+            assertTrue(TowerBlockProtection.changedByUse(block), block + " changes when clicked");
+        }
+        for (var block : java.util.List.of(Blocks.OAK_DOOR, Blocks.STONE_BUTTON, Blocks.LEVER, Blocks.OAK_TRAPDOOR, Blocks.OAK_FENCE_GATE, Blocks.BARRIER,
+                Blocks.BELL)) {
+            assertFalse(TowerBlockProtection.changedByUse(block), block + " still works");
+        }
+    }
+
+    @Test
+    void workstationsMatchTheCommandRules() {
+        for (var block : java.util.List.of(Blocks.CRAFTING_TABLE, Blocks.SMITHING_TABLE, Blocks.GRINDSTONE, Blocks.STONECUTTER, Blocks.ENCHANTING_TABLE)) {
+            assertTrue(TowerBlockProtection.workstation(block), block + " is a workstation");
+        }
+        assertFalse(TowerBlockProtection.workstation(Blocks.OAK_DOOR));
+    }
+
+    @Test
+    void hubBoxEdges() {
+        BlockPos o = new BlockPos(4890, 102, 4872);
+        assertTrue(TowerBlockProtection.inBox(o, o, 220, 152, 220));
+        assertTrue(TowerBlockProtection.inBox(o.offset(219, 151, 219), o, 220, 152, 220));
+        assertFalse(TowerBlockProtection.inBox(o.offset(220, 0, 0), o, 220, 152, 220));
+        assertFalse(TowerBlockProtection.inBox(o.offset(0, -1, 0), o, 220, 152, 220));
+        assertFalse(TowerBlockProtection.inBox(o.offset(0, 0, 220), o, 220, 152, 220));
+    }
 }

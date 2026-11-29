@@ -67,7 +67,27 @@ public final class HubCommand {
         HubStore.get(source.getServer()).set(level.dimension().location(), origin);
         HubPortals.showVeils(source.getServer());
         report(source, level.dimension().location().toString(), origin, layout);
+        cloudWarning(level, origin, layout).ifPresent(warning -> source.sendSuccess(() -> Component.literal(warning), false));
         return 1;
+    }
+
+    /** Where an overworld-style sky draws its clouds (vanilla 1.21, client side): a hub that reaches above it has the cloud layer through its towers. */
+    static final int CLOUD_Y = 192;
+
+    /** A note when the built hub reaches the cloud layer of a world with the overworld's sky (rig 2 audit, 28 Nov 2026), naming the highest pad below it. */
+    static java.util.Optional<String> cloudWarning(ServerLevel level, BlockPos origin, HubLayout layout) {
+        if (!level.dimensionType().effectsLocation().equals(net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS)) {
+            return java.util.Optional.empty();
+        }
+        return cloudWarning(origin.getY(), layout.sizeY(), layout.pad().y());
+    }
+
+    static java.util.Optional<String> cloudWarning(int originY, int sizeY, int padY) {
+        int top = originY + sizeY;
+        if (top <= CLOUD_Y) return java.util.Optional.empty();
+        int highestPad = CLOUD_Y - sizeY + padY;
+        return java.util.Optional.of("The towers reach y " + top + ", above the cloud layer at y " + CLOUD_Y + ", so clouds will drift through them."
+                + " To keep the whole hub under the clouds, build it again standing at y " + highestPad + " or lower.");
     }
 
     /**
