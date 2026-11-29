@@ -14,8 +14,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param dais the ready ring: the great door opens once every fighter stands in it
  * @param door the great door's bars, cleared when it opens
  * @param threshold beyond the door: the whole team standing here fades and is taken to floor 1
+ * @param map the route-map panel on the north wall (its blocks; the map is drawn on its +Z face), or empty when the room has none
  */
-public record PrepRoom(ResourceLocation structure, FloorAnchor entry, FloorAnchor vendor, FloorBox dais, FloorBox door, FloorBox threshold) {
+public record PrepRoom(ResourceLocation structure, FloorAnchor entry, FloorAnchor vendor, FloorBox dais, FloorBox door, FloorBox threshold,
+                       Optional<FloorBox> map) {
 
     public PrepRoom {
         Objects.requireNonNull(structure, "structure");
@@ -24,6 +26,11 @@ public record PrepRoom(ResourceLocation structure, FloorAnchor entry, FloorAncho
         Objects.requireNonNull(dais, "dais");
         Objects.requireNonNull(door, "door");
         Objects.requireNonNull(threshold, "threshold");
+        Objects.requireNonNull(map, "map");
+    }
+
+    public PrepRoom(ResourceLocation structure, FloorAnchor entry, FloorAnchor vendor, FloorBox dais, FloorBox door, FloorBox threshold) {
+        this(structure, entry, vendor, dais, door, threshold, Optional.empty());
     }
 
     /** The prep room under {@code key}, or empty when the tower has none. */
@@ -36,7 +43,8 @@ public record PrepRoom(ResourceLocation structure, FloorAnchor entry, FloorAncho
                 FloorAnchor.fromJson(prep, "vendor"),
                 required(prep, "dais"),
                 required(prep, "door"),
-                required(prep, "threshold")));
+                required(prep, "threshold"),
+                FloorBox.optional(prep, "map")));
     }
 
     private static FloorBox required(JsonObject prep, String key) {
