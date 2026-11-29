@@ -251,7 +251,7 @@ On branch `design/p59-neutral-makeover`, uncommitted, **not yet run on the rig**
 
 **Neutral now runs on the new buildings.** `tower_gen.py --install` put `neutral_act1`, `neutral_act2` and `neutral_prep` in the mod.
 `tools/tower_gen/apply_layout.py` wrote the generated anchors into `floors/neutral/floor_01..10.json` and turned on `route_map`,
-`pedestal_votes` and `prep` in `towers/neutral.json` (revision 3). The old `battle_tower_neutral.nbt` is still in the mod, unused.
+`pedestal_votes` and `prep` in `towers/neutral.json` (revision 3). The old `battle_tower_neutral.nbt` and its three rethemed copies were removed on 28 Nov 2026, with `battle_tower.schem` and `retheme_schem.py`.
 
 | Piece | Where | What it does |
 |---|---|---|
