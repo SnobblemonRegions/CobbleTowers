@@ -91,8 +91,8 @@ final class GateHover extends ElementHolder {
         if (onPlate) {
             boolean best = part == GateAltar.Part.BEST;
             double x = best ? GateAltar.PLATE_X : -GateAltar.PLATE_X;
-            at(plate, new Vec3(x, GateAltar.PLATE_Y + PLATE_LIFT, GateAltar.PLATE_Z + 0.012), 0);
-            at(plateEdge, new Vec3(x, GateAltar.PLATE_Y + PLATE_LIFT - 0.03, GateAltar.PLATE_Z + 0.004), 0);
+            at(plate, new Vec3(x, GateAltar.PLATE_Y + PLATE_LIFT, GateAltar.PLATE_Z + 0.06), 0);    // well clear of its edge, which is well clear of the plate below
+            at(plateEdge, new Vec3(x, GateAltar.PLATE_Y + PLATE_LIFT - 0.03, GateAltar.PLATE_Z + 0.03), 0);
             GateAltar.dressPlate(plate, plateEdge, GateAltar.plateWords(best, shown.bestAsc()), true, shown.pickBest() == best, true);
         } else {
             GateAltar.dressPlate(plate, plateEdge, "", false, false, false);

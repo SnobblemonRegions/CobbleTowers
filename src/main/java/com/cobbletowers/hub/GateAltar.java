@@ -303,7 +303,7 @@ final class GateAltar extends ElementHolder {
         }
         int ink = chosen ? GOLD : looked ? WHITE : DIM;
         plate.setText(lettered(words, ink));
-        plate.setBackground(0xF8000000 | (looked ? 0x221C2A : 0x16121C));
+        plate.setBackground(0xFF000000 | (looked ? 0x221C2A : 0x16121C));    // opaque: a see-through plate can be drawn under its own edge
         boolean edged = chosen || looked;
         int edgeRgb = looked ? EDGE_WHITE : EDGE_GOLD;
         edge.setText(edged ? lettered(words, edgeRgb) : Component.empty());
