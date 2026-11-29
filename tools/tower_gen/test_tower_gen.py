@@ -148,5 +148,30 @@ class TowerGenTest(unittest.TestCase):
         self.assertIn("prep: the ready dais is not reachable from the entry", self.complaints())
 
 
+class TrimTest(unittest.TestCase):
+    """trim() leaves out what nobody sees, but never what holds up sand or gravel: those fall the moment they are pasted over air."""
+
+    def solid(self):
+        g = tg.Grid({}, (11, 12, 11))
+        g.grid[:] = g.id("minecraft:stone")
+        g.air(0, 8, 0, 10, 11, 10)                                    # open water-free sea over a buried bed
+        return g
+
+    def test_buried_stone_under_sand_is_kept(self):
+        g = self.solid()
+        g.at("minecraft:sand", 5, 7, 5)
+        g.at("minecraft:sand", 5, 6, 5)                               # a stack: the lower one holds the upper one, the stone holds both
+        tg.trim(g)
+        self.assertEqual(g.name(5, 6, 5), "minecraft:sand")
+        self.assertEqual(g.name(5, 5, 5), "minecraft:stone")
+        self.assertEqual(g.name(5, 4, 5), tg.AIR, "only the block right under the stack stays")
+
+    def test_buried_stone_with_nothing_falling_on_it_still_goes(self):
+        g = self.solid()
+        tg.trim(g)
+        self.assertEqual(g.name(5, 4, 5), tg.AIR)
+        self.assertEqual(g.name(5, 5, 5), tg.AIR)
+
+
 if __name__ == "__main__":
     unittest.main()

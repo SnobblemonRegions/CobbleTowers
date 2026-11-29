@@ -59,7 +59,7 @@ public final class PrepPlacement {
         CellTickets.hold(server, cell);
         CellCleanliness.markDirty(cell);
         long started = System.nanoTime();
-        boolean placed = template.get().placeInWorld(level, origin, origin, new StructurePlaceSettings().setIgnoreEntities(true),
+        boolean placed = template.get().placeInWorld(level, origin, origin, new StructurePlaceSettings().setIgnoreEntities(true).setKnownShape(true),
                 level.getRandom(), CellPreparer.PLACE_FLAGS);
         CellPreparer.settle(level, BoundingBox.fromCorners(origin, origin.offset(size).offset(-1, -1, -1)));
         if (!placed) {
