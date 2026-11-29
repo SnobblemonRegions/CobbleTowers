@@ -45,9 +45,22 @@ public final class TowerPresence {
     /** When each disconnected player dropped. In memory only: a restart parks every interrupted run. */
     private static final Map<UUID, Long> DISCONNECTED_AT = new LinkedHashMap<>();
 
+    /** Players who joined this tick, handled at its end: see the JOIN listener in {@link #install}. */
+    private static final List<ServerPlayer> JOINED = new ArrayList<>();
+
     private static long lastSweep;
 
     private TowerPresence() {}
+
+    /** The joins of the last tick. A player who left again before it, or whose connection was replaced, is skipped. */
+    static void handleJoins(MinecraftServer server) {
+        List<ServerPlayer> joined = List.copyOf(JOINED);
+        JOINED.clear();
+        for (ServerPlayer player : joined) {
+            if (server.getPlayerList().getPlayer(player.getUUID()) != player || player.isRemoved()) continue;
+            guarded("handle a join", () -> onJoin(server, player));
+        }
+    }
 
     public static void install() {
         // Fabric fires this on the Netty thread that saw the socket close (several at once when a party drops
@@ -56,8 +69,15 @@ public final class TowerPresence {
             ServerPlayer player = handler.getPlayer();
             ServerThread.run(server, () -> guarded("handle a disconnect", () -> onDisconnect(server, player)));
         });
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                guarded("handle a join", () -> onJoin(server, handler.getPlayer())));
+        // Fabric fires JOIN from inside PlayerList.placeNewPlayer, before vanilla has finished placing the player in
+        // the level they logged out in. Sending them out of the tower from here (a parked run closing, or nothing to
+        // come back to) left a second copy of the player registered in the overworld: every later change of world
+        // logged a duplicate UUID, teleports into the tower silently failed, and the next prep room killed them
+        // (rig 2, 28 Nov 2026). So the join is handled on the next tick, once the login is complete.
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            ServerThread.run(server, () -> JOINED.add(player));
+        });
         // Dying in the tower leaves the run: the player respawns outside it, so a live run would keep their rental
         // team (and their own Pokemon in the boxes). Leaving lets the journal sweep put everything back.
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -75,6 +95,7 @@ public final class TowerPresence {
         // Per tick, this compares two longs and returns. The work itself happens on the interval
         // above; TDS section 11 forbids per-tick scans, not per-tick clock reads.
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!JOINED.isEmpty()) handleJoins(server);
             long now = System.currentTimeMillis();
             if (now - lastSweep < SWEEP_INTERVAL_MILLIS) return;
             lastSweep = now;

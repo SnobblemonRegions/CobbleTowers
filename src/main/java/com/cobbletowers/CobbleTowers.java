@@ -144,6 +144,7 @@ public final class CobbleTowers implements ModInitializer {
         // Subscribed once, for the life of the JVM: Cobblemon's battle events are global, and the
         // adapter filters them by battle id rather than re-subscribing per floor.
         TowerEncounters.install();
+        com.cobbletowers.battle.cobblemon.TowerBattleNotes.install();   // tower-fx.js notes read as text, not "|message|..." (29 Nov 2026)
         // Retries AscensionLib payouts the wallet has not confirmed (at server start, then every 30 seconds).
         com.cobbletowers.economy.AscensionLibRewards.install();
         // Disconnects, rejoining, and the watchdog that ends a floor nobody is playing any more.
