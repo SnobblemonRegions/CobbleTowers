@@ -1138,7 +1138,8 @@ def garden(g: Grid, tower: str, free: np.ndarray, wide: np.ndarray, out: tuple[i
         for x, z in spots(rnd, free, 7, 2, taken):                          # coral spires
             h = rnd.randint(7, 14)
             for y in range(G, G + h):
-                disc(g, CORALS[(y + x) % 5], x, y, z, 1.6 * (1 - (y - G) / h) + 0.4)
+                r = 1.6 * (1 - (y - G) / h) + 0.4                            # a round layer of 13 or a cross of 5: both hold a water core
+                disc(g, CORALS[(y + x) % 5], x, y, z, 2.0 if r >= 1.7 else 1.0)  # that touches every block (a 3 x 3 square's corners touch none)
             g.at("minecraft:sea_lantern", x, G + h, z)
         for x, z in spots(rnd, free, 4, 2, taken):                          # aquarium pillars: glass round water, kelp up the middle
             h = rnd.randint(9, 13)
@@ -1164,10 +1165,12 @@ def garden(g: Grid, tower: str, free: np.ndarray, wide: np.ndarray, out: tuple[i
             g.at("minecraft:sea_lantern", x, G + 8, z)
     elif tower == "duskvale":
         for x, z in cells:
-            g.at("minecraft:deepslate_tiles" if (x * 5 + z * 3) % 6 == 0 else "minecraft:podzol" if (x + z) % 3 else "minecraft:moss_block",
-                 x, G - 1, z)
+            tile = (x * 5 + z * 3) % 6 == 0
+            g.at("minecraft:deepslate_tiles" if tile else "minecraft:podzol" if (x + z) % 3 else "minecraft:moss_block", x, G - 1, z)
             if rnd.random() < 0.025:
-                g.at(rnd.choice(("minecraft:lily_of_the_valley", "minecraft:azure_bluet")), x, G, z)
+                flower = rnd.choice(("minecraft:lily_of_the_valley", "minecraft:azure_bluet"))   # drawn either way, so the rest stays put
+                if not tile:                                                # a flower on a tile pops off at the first block update
+                    g.at(flower, x, G, z)
         for x, z in spots(rnd, free, 3, 6, taken):                          # ruined pointed arches, a pale light hung in each
             if rnd.random() < 0.5:
                 pointed_arch(g, "minecraft:deepslate_bricks", x - 5, z, x + 5, z, 15, thick=2)
@@ -1575,10 +1578,11 @@ def shrine(g: Grid, cx: int, cz: int, facing: tuple[int, int], daily: bool, veil
                     put(rim, a, 1, y)
                 elif d <= 3.4 and (a == 0 or y == ey or abs(a) == abs(y - ey)):
                     put(rim, a, 1, y)                        # rays
-            else:                                            # a bright crescent on a night-dark disc, in an amethyst rim
-                if d <= 3.0:
+            else:                                            # a bright crescent on a night-violet disc with two stars, in an amethyst rim
+                if d <= 3.0:                                 # (black concrete read as a hole in the wall: owner audit, 28 Nov 2026)
                     lit = math.hypot(a + 1.4, y - ey - 0.4) > 2.3
-                    put("minecraft:pearlescent_froglight" if lit else "minecraft:black_concrete", a, 1, y)
+                    star = (a, y - ey) in ((-2, 1), (-1, -2))
+                    put("minecraft:pearlescent_froglight" if lit or star else "minecraft:blue_terracotta", a, 1, y)
                 elif d <= 3.6:
                     put(rim, a, 1, y)
     for a in range(-5, 6):                                   # the ready ring in front, in the shrine's colour
@@ -1927,8 +1931,72 @@ def build(veil: bool = False) -> Grid:
     fountain(g)
     party_fixtures(g)
     tg.connect(g.grid, g.palette, g.id)
+    wet_coral(g)
     spawn_proof(g)
     return g
+
+
+WETS = ("minecraft:water", "minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:kelp", "minecraft:kelp_plant", "minecraft:bubble_column")
+
+
+def _masks(g: Grid) -> tuple[np.ndarray, np.ndarray]:
+    """Live coral blocks, and the cells whose fluid is water (what a coral block checks its six sides for)."""
+    coral = np.array([n.endswith("_coral_block") and "dead_" not in n for n in g.palette])
+    wet = np.array([n.split("[")[0] in WETS or "waterlogged=true" in n for n in g.palette])
+    return coral[g.grid], wet[g.grid]
+
+
+def _touching(m: np.ndarray) -> np.ndarray:
+    t = np.zeros_like(m)
+    t[1:] |= m[:-1]; t[:-1] |= m[1:]
+    t[:, 1:] |= m[:, :-1]; t[:, :-1] |= m[:, 1:]
+    t[:, :, 1:] |= m[:, :, :-1]; t[:, :, :-1] |= m[:, :, 1:]
+    return t
+
+
+NOT_SEALING = ("air", ":light", "slab", "stairs", "_wall", "fence", "pane", "bars", "carpet", "chain", "lantern[", "button", "torch", "door",
+               "sign", "banner", "flower", "petals", "vine", "fan", "rail")
+
+
+def _sealing(g: Grid) -> np.ndarray:
+    """Cells still water cannot run into: coral, water, and plain full blocks (sand, prismarine, a sea lantern)."""
+    coral, wet = _masks(g)
+    full = np.array([not any(k in n for k in NOT_SEALING) and "[" not in n.replace("[axis=", "") for n in g.palette])
+    return coral | wet | full[g.grid]
+
+
+def _enclosed(m: np.ndarray) -> np.ndarray:
+    e = m.copy()
+    e[1:] &= m[:-1]; e[:-1] &= m[1:]
+    e[:, 1:] &= m[:, :-1]; e[:, :-1] &= m[:, 1:]
+    e[:, :, 1:] &= m[:, :, :-1]; e[:, :, :-1] &= m[:, :, 1:]
+    e[0] = e[-1] = False; e[:, 0] = e[:, -1] = False; e[:, :, 0] = e[:, :, -1] = False
+    return e
+
+
+def dry_coral(g: Grid) -> np.ndarray:
+    """Live coral blocks with no water on any side: they die grey at their first block update (owner audit, 28 Nov 2026)."""
+    coral, wet = _masks(g)
+    return coral & ~_touching(wet)
+
+
+def wet_coral(g: Grid) -> int:
+    """
+    Keeps the land coral alive: a coral spire's whole buried core becomes still water, closed in by coral on every side, so the coral round it has water
+    beside it. A dry block with open air beside it (a spire's thin tip) becomes its own spire's sea lantern cap instead, stepping the cap down.
+    Returns how many blocks were still dry afterwards (0).
+    """
+    coral, _ = _masks(g)
+    g.grid[coral & _enclosed(_sealing(g))] = g.id(WATER)                     # every buried coral block at once: closed in on all six sides
+    dry = dry_coral(g)
+    for x, y, z in sorted(zip(*np.nonzero(dry)), key=lambda p: -p[1]):     # tips: top down, each dry tip block goes and the cap above steps down
+        if not dry_coral(g)[x, y, z]:
+            continue
+        above = g.name(x, y + 1, z)
+        g.at("minecraft:sea_lantern" if above == "minecraft:sea_lantern" else tg.AIR, x, y, z)
+        if above == "minecraft:sea_lantern":
+            g.at(tg.AIR, x, y + 1, z)
+    return int(dry_coral(g).sum())
 
 
 def problems(g: Grid) -> list[str]:

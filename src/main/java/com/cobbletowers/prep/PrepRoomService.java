@@ -109,6 +109,7 @@ public final class PrepRoomService {
         ServerBossEvent bar = new ServerBossEvent(Component.literal(title(PrepRules.TIMEOUT_MILLIS)), BossEvent.BossBarColor.WHITE,
                 BossEvent.BossBarOverlay.PROGRESS);
         Session session = new Session(prep, origin.get(), now, refund, bar);
+        com.cobbletowers.route.wall.RouteWalls.prep(level, run.get(), prep, origin.get());
         SESSIONS.put(runId, session);        // before the vendor spawns: it only stays while the room is open
         BlockPos at = prep.entry().in(origin.get());
         for (int ordinal = 0; ordinal < party.size(); ordinal++) {

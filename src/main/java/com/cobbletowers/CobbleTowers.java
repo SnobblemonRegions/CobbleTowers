@@ -133,6 +133,7 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.halloween.vault.VaultService.install();
         com.cobbletowers.halloween.door.TrickDoors.bootstrap();
         com.cobbletowers.route.door.SealDoors.bootstrap();
+        com.cobbletowers.route.wall.RouteWalls.bootstrap();          // the route map on the prep panel and over the hall doors (29 Nov 2026)
         com.cobbletowers.trick.TrickOrTreatService.install();
         com.cobbletowers.season.SeasonTrimItems.register();
         com.cobbletowers.economy.TowerKeys.install();
