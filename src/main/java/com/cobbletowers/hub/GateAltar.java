@@ -3,6 +3,10 @@ package com.cobbletowers.hub;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import eu.pb4.polymer.virtualentity.api.attachment.ChunkAttachment;
+import eu.pb4.polymer.virtualentity.api.elements.BlockDisplayElement;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import eu.pb4.polymer.virtualentity.api.elements.InteractionElement;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
@@ -51,10 +55,28 @@ final class GateAltar extends ElementHolder {
      * altar's plate; the chosen mode (its index among the tiles) and the rules panel's three lines.
      */
     record Shown(int threat, int ready, int votesFirst, int votesBest, Boolean settledBest, Component title, Component line,
-                 int mode, Component rulesTitle, Component rulesBody, Component rulesFoot) {}
+                 int mode, Component rulesTitle, Component rulesBody, Component rulesFoot, boolean ascends, boolean pickBest, int bestAsc) {}
+
+    /**
+     * What looking at a part would change, for the one player looking: the Threat one click would set (-1 when a click there changes
+     * nothing for them), and for a mode tile the mode's name and rules.
+     */
+    record Preview(int nextThreat, Component modeTitle, Component modeRules) {
+        static final Preview NONE = new Preview(-1, Component.empty(), Component.empty());
+    }
 
     private static final int MAX_MOTES = 4;
-    private static final Brightness FULL = new Brightness(15, 15);
+    static final Brightness FULL = new Brightness(15, 15);
+    static final int GOLD = 0xF2C744, INK = 0xE8DCC0, DIM = 0x8A8070, WHITE = 0xFFFFFF, EDGE_GOLD = 0xE8B830, EDGE_WHITE = 0xF4F1EA;
+    static final ResourceLocation PLATE_FONT = ResourceLocation.fromNamespaceAndPath("cobbletowers", "draft_text");
+    /** The choice plates on the altar's front face (blocks from its floor centre, the party's side is -z), and their text's scale. */
+    static final double PLATE_X = AltarZones.PLATE_X, PLATE_Y = AltarZones.PLATE_Y, PLATE_Z = AltarZones.PLATE_Z;
+    static final float PLATE_SCALE = 0.4f;
+    /** The mode board's nameplates: how far out of the tiles' middle their face stands, their middle's height, size, gold edge and text. */
+    static final double NAME_OUT = 0.2, NAME_Y = 0.8, NAME_W = 1.0, NAME_H = 0.32, NAME_EDGE = 0.035, NAME_TEXT_DROP = 0.1;
+    static final float NAME_SCALE = 0.66f;
+    /** The colours of the Threat runes, by level (as tools/tower_gen/gate_altar.py paints them). */
+    static final int[] RUNE_RGB = {0x6AE4FF, 0x55FF99, 0x55FF99, 0xFFD34D, 0xFFB03A, 0xFF6A4D, 0xFF3B5C};
 
     private final ServerLevel level;
     private final Vec3 base;
@@ -68,6 +90,11 @@ final class GateAltar extends ElementHolder {
     private final ItemDisplayElement[] tiles;
     private final ItemDisplayElement tileLit;
     private final TextDisplayElement rulesTitle, rulesBody, rulesFoot;
+    private final TextDisplayElement[] names;
+    private final BlockDisplayElement[] nameEdges;
+    private final TextDisplayElement[] plates = new TextDisplayElement[2], plateEdges = new TextDisplayElement[2];
+    private final Map<UUID, GateHover> hovers = new HashMap<>();
+    private BiFunction<ServerPlayer, Hit, Preview> preview = (p, hit) -> Preview.NONE;
     private final Vec3 focusAt, firstAt, bestAt;
     private final Map<UUID, Hit> gazing = new HashMap<>();
     private BiFunction<ServerPlayer, Hit, String> hint = (p, part) -> "";
@@ -134,7 +161,27 @@ final class GateAltar extends ElementHolder {
             tiles[i].setInterpolationDuration(6);
             tiles[i].setDisplaySize(BOARD_CULL, 6);
             place(tiles[i], new Vec3(t.x(), t.y(), tileZ(t, i)), 180);
-            flat(new Vec3(t.x() + 0.13, 0.72, tileZ(t, i)), 90, 0.55f, Component.literal(MODE_NAMES.getOrDefault(t.modes().get(i), t.modes().get(i))));
+        }
+        // a nameplate under each tile (owner, 29 Nov 2026: the old names were small, half under the tiles and spilled off their strips):
+        // every plate the same size, one line of capitals, a gold edge round the chosen mode's
+        names = new TextDisplayElement[tiles.length];
+        nameEdges = new BlockDisplayElement[tiles.length];
+        for (int i = 0; i < tiles.length; i++) {
+            double z = tileZ(t, i), face = t.x() + NAME_OUT;
+            nameEdges[i] = slab(Blocks.AIR.defaultBlockState(), new Vec3(face - 0.009, NAME_Y - NAME_H / 2 - NAME_EDGE, z - NAME_W / 2 - NAME_EDGE),
+                    new Vec3(0.01, NAME_H + 2 * NAME_EDGE, NAME_W + 2 * NAME_EDGE), true);
+            slab(Blocks.BLACK_CONCRETE.defaultBlockState(), new Vec3(face - 0.005, NAME_Y - NAME_H / 2, z - NAME_W / 2), new Vec3(0.01, NAME_H, NAME_W), false)
+                    .setBrightness(new Brightness(6, 6));
+            names[i] = flat(new Vec3(face + 0.01, NAME_Y - NAME_TEXT_DROP, z), 90, NAME_SCALE,
+                    nameText(MODE_NAMES.getOrDefault(t.modes().get(i), t.modes().get(i)), false));
+            names[i].setLineWidth(300);
+        }
+        // the two choice plates on the altar's front face (toward the fountain, the way players walk up), one line each: First floor on
+        // the left as they come, Best on the right
+        for (int k = 0; k < 2; k++) {
+            Vec3 at2 = new Vec3(k == 0 ? -PLATE_X : PLATE_X, PLATE_Y, PLATE_Z);
+            plateEdges[k] = plateText(at2.add(0, -0.03, -0.01), PLATE_SCALE * 1.08f);
+            plates[k] = plateText(at2, PLATE_SCALE);
         }
         tileLit = item(AltarModels.common("tile_lit"), true);
         tileLit.setDisplaySize(BOARD_CULL, 6);
@@ -208,6 +255,79 @@ final class GateAltar extends ElementHolder {
         return addElement(t);
     }
 
+    /** A box of {@code state} with its low corner at {@code corner} and {@code size} long (blocks, the altar's own frame), turned with it. */
+    private BlockDisplayElement slab(BlockState state, Vec3 corner, Vec3 size, boolean bright) {
+        BlockDisplayElement e = new BlockDisplayElement(state);
+        Vector3f p = new Vector3f((float) corner.x, (float) corner.y, (float) corner.z);
+        turn.transform(p);
+        e.setTranslation(p);
+        e.setLeftRotation(new Quaternionf(turn));
+        e.setScale(new Vector3f((float) size.x, (float) size.y, (float) size.z));
+        e.setDisplaySize(BOARD_CULL, 6);
+        e.setViewRange(0.8f);
+        e.setShadowRadius(0);
+        if (bright) e.setBrightness(FULL);
+        return addElement(e);
+    }
+
+    /** A choice plate's text on the altar's front face, facing the fountain; its plate is its own background. */
+    private TextDisplayElement plateText(Vec3 local, float scale) {
+        TextDisplayElement t = flat(local, 0, scale, Component.empty());
+        t.setLineWidth(300);
+        t.setShadow(false);
+        return t;
+    }
+
+    /** A line in the draft cards' face, in capitals. */
+    static Component lettered(String text, int rgb) {
+        return Component.literal(text.toUpperCase(java.util.Locale.ROOT))
+                .withStyle(net.minecraft.network.chat.Style.EMPTY.withFont(PLATE_FONT).withColor(rgb));
+    }
+
+    static Component nameText(String name, boolean chosen) {
+        return lettered(name, chosen ? GOLD : INK);
+    }
+
+    static String plateWords(boolean best, int bestAsc) {
+        return AltarZones.plateWords(best, bestAsc);
+    }
+
+    /** Puts {@code plate} (and its edge behind it) in its state: hidden, plain, chosen (gold edge) or looked at (lifted, white edge). */
+    static void dressPlate(TextDisplayElement plate, TextDisplayElement edge, String words, boolean shown, boolean chosen, boolean looked) {
+        if (!shown) {
+            plate.setText(Component.empty());
+            plate.setBackground(0);
+            edge.setText(Component.empty());
+            edge.setBackground(0);
+            return;
+        }
+        int ink = chosen ? GOLD : looked ? WHITE : DIM;
+        plate.setText(lettered(words, ink));
+        plate.setBackground(0xFF000000 | (looked ? 0x221C2A : 0x16121C));    // opaque: a see-through plate can be drawn under its own edge
+        boolean edged = chosen || looked;
+        int edgeRgb = looked ? EDGE_WHITE : EDGE_GOLD;
+        edge.setText(edged ? lettered(words, edgeRgb) : Component.empty());
+        edge.setBackground(edged ? 0xFF000000 | edgeRgb : 0);
+    }
+
+    // ---- for the hover layer ------------------------------------------------------------------------------------------------------
+
+    ServerLevel level() {
+        return level;
+    }
+
+    Vec3 base() {
+        return base;
+    }
+
+    Quaternionf turn() {
+        return new Quaternionf(turn);
+    }
+
+    Shown shown() {
+        return shown;
+    }
+
     /** A tile's place along its board. */
     private static double tileZ(AltarModels.Tiles t, int i) {
         return t.z().get(i);
@@ -271,6 +391,11 @@ final class GateAltar extends ElementHolder {
                 place(tiles[i], new Vec3(t.x() + (chosen ? t.proud() : 0), t.y(), tileZ(t, i)), 180);   // pulled the whole row)
                 tiles[i].startInterpolation();
             }
+            for (int i = 0; i < names.length; i++) {
+                boolean chosen = i == next.mode();
+                names[i].setText(nameText(MODE_NAMES.getOrDefault(t.modes().get(i), t.modes().get(i)), chosen));
+                nameEdges[i].setBlockState(chosen ? Blocks.GOLD_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            }
             if (next.mode() >= 0 && next.mode() < tiles.length) {
                 tileLit.setScale(new Vector3f(1, 1, 1));
                 place(tileLit, new Vec3(t.x() + t.proud(), t.y(), tileZ(t, next.mode())), 180);
@@ -278,6 +403,12 @@ final class GateAltar extends ElementHolder {
                 tileLit.setScale(new Vector3f(0.001f, 0.001f, 0.001f));
             }
             if (was != null) chime(1.6f);
+        }
+        if (was == null || was.ascends() != next.ascends() || was.pickBest() != next.pickBest() || was.bestAsc() != next.bestAsc()) {
+            for (int k = 0; k < 2; k++) {
+                boolean best = k == 1;
+                dressPlate(plates[k], plateEdges[k], plateWords(best, next.bestAsc()), next.ascends(), next.pickBest() == best, false);
+            }
         }
         if (was == null || !was.rulesTitle().equals(next.rulesTitle())) rulesTitle.setText(next.rulesTitle());
         if (was == null || !was.rulesBody().equals(next.rulesBody())) rulesBody.setText(next.rulesBody());
@@ -331,68 +462,65 @@ final class GateAltar extends ElementHolder {
     // ---- clicks and looks ----------------------------------------------------------------------------------------------------------
 
     /**
-     * What a click on the collision under the altar or its boards means, or null for none of them: on the altar, its left (seen from the
-     * front) is First floor, its right Best, its middle Threat; on the left board, the nearest mode tile; on the right board, the rules.
+     * What a click on the collision under the altar or its boards means, or null for none of them ({@link AltarZones#hit}). On the altar,
+     * seen from its front (toward the fountain): its left is First floor and its right Best (the plates on its front face too), its middle
+     * Threat; on the left board, the nearest mode tile; on the right board, the rules.
      */
     Hit hitAt(Vec3 hit) {
         Vector3f local = new Vector3f((float) (hit.x - base.x), 0, (float) (hit.z - base.z));
         new Quaternionf(turn).conjugate().transform(local);
-        if (Math.abs(local.x) <= 1.6f && Math.abs(local.z) <= 1.6f) {
-            return new Hit(local.x < -0.75f ? Part.FIRST : local.x > 0.75f ? Part.BEST : Part.THREAT, -1);
-        }
-        if (Math.abs(local.z) > 4.7f || Math.abs(local.x) < 6.3f || Math.abs(local.x) > 8.7f) return null;
-        if (local.x > 0) return new Hit(Part.RULES, -1);
         AltarModels.Tiles t = AltarModels.layout().tiles();
-        int best = 0;
-        for (int i = 1; i < t.z().size(); i++) {
-            if (Math.abs(tileZ(t, i) - local.z) < Math.abs(tileZ(t, best) - local.z)) best = i;
-        }
-        return new Hit(Part.TILE, best);
+        return AltarZones.hit(local.x, hit.y - base.y, local.z, t.x(), t.z());
     }
 
-    private Hit lookedHit(ServerPlayer p) {
+    /** A spot a player can look at: the part it stands for, where (the altar's frame), how near the line of sight must pass, how far off. */
+    private record Target(Hit hit, Vec3 at, double radius, double reach) {}
+
+    /** How much wider a part's spot is for a player already looking at it, so a gaze resting on the edge between two does not flicker. */
+    static final double HOLD = 1.35;
+
+    private java.util.List<Target> targets() {
+        AltarModels.Tiles t = AltarModels.layout().tiles();
+        java.util.List<Target> out = new java.util.ArrayList<>();
+        for (int i = 0; i < t.z().size(); i++) out.add(new Target(new Hit(Part.TILE, i), new Vec3(t.x(), t.y(), tileZ(t, i)), 0.45, 9));
+        out.add(new Target(new Hit(Part.RULES, -1), new Vec3(-t.x(), 1.6, 0), 1.4, 9));
+        out.add(new Target(new Hit(Part.FIRST, -1), new Vec3(-PLATE_X, PLATE_Y + 0.08, PLATE_Z), 0.42, 7));
+        out.add(new Target(new Hit(Part.BEST, -1), new Vec3(PLATE_X, PLATE_Y + 0.08, PLATE_Z), 0.42, 7));
+        out.add(new Target(new Hit(Part.FIRST, -1), firstAt, 0.55, 7));
+        out.add(new Target(new Hit(Part.BEST, -1), bestAt, 0.55, 7));
+        out.add(new Target(new Hit(Part.THREAT, -1), new Vec3(0, 1.25, 0), 0.9, 7));
+        return out;
+    }
+
+    /**
+     * The part {@code p} looks at: the nearest spot its line of sight passes close enough to. A gaze that drifts just off the part it
+     * looked at (within {@link #HOLD} of its spot) keeps it, so the hover does not blink at a spot's edge.
+     */
+    private Hit lookedHit(ServerPlayer p, Hit was) {
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
-        AltarModels.Tiles t = AltarModels.layout().tiles();
         Hit best = null;
-        double bestAlong = 9.0;
-        for (int i = -1; i < t.z().size(); i++) {
-            Vec3 local = i < 0 ? new Vec3(-t.x(), 1.6, 0) : new Vec3(t.x(), t.y(), tileZ(t, i));
-            Vector3f w = new Vector3f((float) local.x, (float) local.y, (float) local.z);
+        double bestAlong = Double.MAX_VALUE;
+        boolean wasStill = false;
+        for (Target target : targets()) {
+            Vector3f w = new Vector3f((float) target.at().x, (float) target.at().y, (float) target.at().z);
             turn.transform(w);
             Vec3 to = new Vec3(base.x + w.x - eye.x, base.y + w.y - eye.y, base.z + w.z - eye.z);
             double along = to.dot(look);
-            if (along <= 0 || along > bestAlong) continue;
-            if (to.subtract(look.scale(along)).length() < (i < 0 ? 1.4 : 0.45)) {
-                best = i < 0 ? new Hit(Part.RULES, -1) : new Hit(Part.TILE, i);
+            if (along <= 0 || along > target.reach()) continue;
+            double off = to.subtract(look.scale(along)).length();
+            if (target.hit().equals(was) && off < target.radius() * HOLD) wasStill = true;
+            if (off < target.radius() && along < bestAlong) {
+                best = target.hit();
                 bestAlong = along;
             }
         }
-        if (best != null) return best;
-        Part part = looked(p);
-        return part == null ? null : new Hit(part, -1);
+        return best != null ? best : wasStill ? was : null;                // a part clearly looked at wins; the wider spot only holds on
     }
 
-    private Part looked(ServerPlayer p) {
-        Vec3 eye = p.getEyePosition();
-        Vec3 look = p.getLookAngle();
-        Part best = null;
-        double bestAlong = 7.0;
-        Vec3 threatAt = new Vec3(0, 1.25, 0);
-        for (Part part : new Part[] {Part.THREAT, Part.FIRST, Part.BEST}) {          // the altar's own parts (the boards are looked at above)
-            Vec3 local = switch (part) { case FIRST -> firstAt; case BEST -> bestAt; default -> threatAt; };
-            Vector3f w = new Vector3f((float) local.x, (float) local.y, (float) local.z);
-            turn.transform(w);
-            Vec3 to = new Vec3(base.x + w.x - eye.x, base.y + w.y - eye.y, base.z + w.z - eye.z);
-            double along = to.dot(look);
-            if (along <= 0 || along > bestAlong) continue;
-            double off = to.subtract(look.scale(along)).length();
-            if (off < (part == Part.THREAT ? 0.9 : 0.55)) {
-                best = part;
-                bestAlong = along;
-            }
-        }
-        return best;
+    /** What a look at a part would change for the player looking (the Threat a click would set, a mode's rules). */
+    void preview(BiFunction<ServerPlayer, Hit, Preview> what) {
+        preview = what;
     }
 
     @Override
@@ -432,12 +560,25 @@ final class GateAltar extends ElementHolder {
         if (age % 10 == 0) poseMotes(true);
         if (age % 4 != 0) return;
         Map<UUID, Hit> now = new HashMap<>();
+        java.util.Set<UUID> watching = new java.util.HashSet<>();
         for (ServerGamePacketListenerImpl c : getWatchingPlayers()) {
             ServerPlayer p = c.getPlayer();
-            Hit hit = lookedHit(p);
-            if (hit == null) continue;
+            watching.add(p.getUUID());
+            Hit was = gazing.get(p.getUUID());
+            Hit hit = lookedHit(p, was);
+            GateHover hover = hovers.get(p.getUUID());
+            if (hit == null) {
+                if (hover != null && (was != null || hover.stale(shown))) hover.show(null, Preview.NONE);
+                continue;
+            }
             now.put(p.getUUID(), hit);
-            if (!hit.equals(gazing.get(p.getUUID()))) {
+            if (hover == null) {
+                hover = new GateHover(this, p.getUUID());
+                hover.startWatching(c);                        // the player is already in the chunk: show it to them now
+                hovers.put(p.getUUID(), hover);
+            }
+            if (!hit.equals(was) || hover.stale(shown)) hover.show(hit, preview.apply(p, hit));
+            if (!hit.equals(was)) {
                 String h = hint.apply(p, hit);
                 if (!h.isEmpty()) p.displayClientMessage(Component.literal(h), true);
                 p.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.3f, hit.part() == Part.THREAT ? 1.0f : hit.part() == Part.BEST ? 1.4f : 1.2f);
@@ -445,5 +586,17 @@ final class GateAltar extends ElementHolder {
         }
         gazing.clear();
         gazing.putAll(now);
+        hovers.entrySet().removeIf(e -> {                     // a player gone from the altar's sight has no hover left behind
+            if (watching.contains(e.getKey())) return false;
+            e.getValue().destroy();
+            return true;
+        });
+    }
+
+    @Override
+    public void destroy() {
+        for (GateHover h : hovers.values()) h.destroy();
+        hovers.clear();
+        super.destroy();
     }
 }
