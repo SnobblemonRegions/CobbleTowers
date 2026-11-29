@@ -336,7 +336,7 @@ public final class PartyService {
         Optional<Party> party = holder(actor, portal);
         if (party.isEmpty()) return;
         if (!party.get().leader().equals(actor.getUUID())) {
-            bar(actor, "Your leader sets the Threat. Vote on a crystal: First floor or Best.");
+            bar(actor, "Your leader sets the Threat. Vote on the altar's plates: First floor or Best.");
             return;
         }
         active(portal, actor.getUUID());
@@ -880,6 +880,7 @@ static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(Strin
             if (altar != null) altar.destroy();
             altar = new GateAltar(hub.level(), new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), spot.yaw(), portal.tower().getPath());
             altar.hint((p, part) -> hintFor(p, portal, part));
+            altar.preview((p, part) -> previewFor(p, portal, part));
             GateAltar drawn = altar;
             altar.onClick((p, where) -> {
                 GateAltar.Hit part = drawn.hitAt(where);
@@ -895,7 +896,7 @@ static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(Strin
                     Component.literal("Gather your party round the altar to set the run").withColor(0xC8C8D2), -1,
                     Component.literal("Pick a mode").withColor(0xF2C744),
                     Component.literal("A party at this gate picks its mode on the board across the path.").withColor(0xE6E8F0),
-                    Component.literal("Standard, Hardcore, Level Cap 50, Monotype, Underdog, Solo Gauntlet, Rental Draft").withColor(0xA0A6B4)));
+                    Component.literal("Standard, Hardcore, Level Cap 50, Monotype, Underdog, Solo Gauntlet, Rental Draft").withColor(0xA0A6B4), ascends, false, 0));
             return;
         }
         int threat = threatOn ? party.threat() : 0;
@@ -921,7 +922,29 @@ static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(Strin
                 Component.literal(GateAltar.MODE_NAMES.getOrDefault(mode, mode).toUpperCase(java.util.Locale.ROOT))
                         .withColor(mode.equals("hardcore") ? 0xFF7A6E : 0xF2C744),
                 Component.literal(rules).withColor(0xE8EAF2),
-                Component.literal("Chosen by " + name(server, party.leader()) + " (leader)  ·  right-click a tile to change").withColor(0xA0A6B4)));
+                Component.literal("Chosen by " + name(server, party.leader()) + " (leader)  ·  right-click a tile to change").withColor(0xA0A6B4), ascends, pick.best(), best));
+    }
+
+    /**
+     * What looking at a part of a gate's altar would change for {@code p} (owner, 29 Nov 2026): for the leader of the party holding the
+     * gate, the Threat one click on the runes sets; for anyone, a mode tile's rules.
+     */
+    private static GateAltar.Preview previewFor(ServerPlayer p, HubLayout.Portal portal, GateAltar.Hit hit) {
+        if (hit.part() == GateAltar.Part.THREAT) {
+            Optional<Party> party = BOOK.partyOf(p.getUUID());
+            Hold hold = HOLDS.get(portal.tower());
+            boolean leads = party.isPresent() && hold != null && hold.party() == party.get() && party.get().leader().equals(p.getUUID());
+            if (!leads || !AscensionLibScouting.threatEnabled()) return GateAltar.Preview.NONE;
+            int next = (party.get().threat() + 1) % (com.cobbletowers.ascension.ThreatPolicy.MAX_ENTRY + 1);
+            return new GateAltar.Preview(next, Component.empty(), Component.empty());
+        }
+        if (hit.part() == GateAltar.Part.TILE) {
+            String mode = AltarModels.layout().tiles().modes().get(hit.tile());
+            String rules = playlistOf(mode).map(com.cobbletowers.definition.PlaylistDefinition::description).orElse("The tower as it stands: no house rules.");
+            return new GateAltar.Preview(-1, Component.literal(GateAltar.MODE_NAMES.getOrDefault(mode, mode).toUpperCase(java.util.Locale.ROOT))
+                    .withColor(0xA88A40), Component.literal(rules).withColor(0xB4B8C4));
+        }
+        return GateAltar.Preview.NONE;
     }
 
     private static String hintFor(ServerPlayer p, HubLayout.Portal portal, GateAltar.Hit hit) {
