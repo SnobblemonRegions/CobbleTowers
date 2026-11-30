@@ -63,8 +63,8 @@ import org.joml.Vector3f;
 /**
  * The Records Hall's live parts (owner, 20 Nov 2026). Everyone sees the same leaderboard wall (today's Daily and this week's Weekly top
  * ten, and each tower's deepest Ascension) and the season's top three as statues on the rank dais. Each player inside sees only their
- * own season track (the tier marks they have passed lit in the floor ring, and the Season Chest on the dais's front step, whose lid opens as
- * they walk up and whose screen holds the track), their own trophies on every tower's case, and their own rank at the door. Display entities only, never saved; rebuilt from the stores every few seconds.
+ * own season track (the tier marks they have passed lit in the floor ring, and the Season Keep on the dais's front step, a little castle
+ * whose roof lifts off as they walk up, whose turrets' crystals light for each tower they have conquered, and whose screen holds the track), their own trophies on every tower's case, and their own rank at the door. Display entities only, never saved; rebuilt from the stores every few seconds.
  */
 final class RecordsHall {
 
@@ -73,10 +73,15 @@ final class RecordsHall {
     private static final int BOARD_ROWS = 10;
     /** How long an earned trophy takes to turn a quarter, in ticks. */
     private static final int SPIN_TICKS = 40;
-    /** The Season Chest: how near opens it (blocks), its lid's angles (degrees), how long the lid takes to swing, and the preview's bob. */
-    private static final double NEAR = 4.0;
-    private static final float OPEN_AT = 75, AJAR_AT = 10;
-    private static final int LID_TICKS = 12, BOB_TICKS = 30;
+    /** The Season Keep: how near lifts its roof (blocks), how long the roof takes to rise, and the preview's bob. */
+    private static final double NEAR = 4.5;
+    private static final int LID_TICKS = 14, BOB_TICKS = 30;
+    /** The crane's winch wheel turns in steps while the roof moves: how long each step takes (ticks) and how far it turns (degrees; under
+     *  180, so the display turns the way it is told). */
+    private static final int WHEEL_TICKS = 5;
+    private static final float WHEEL_STEP = 100;
+    /** The size of the keep's displays' culling box (blocks): it is near three blocks across and two and a half high. */
+    private static final float KEEP_SIZE = 3.4f;
 
     private static Wall wall;
     private static final Map<UUID, View> VIEWS = new HashMap<>();
@@ -363,13 +368,22 @@ final class RecordsHall {
         long due;
         private int openedAt = Integer.MIN_VALUE / 2;
         private final List<ItemDisplayElement> inlays = new ArrayList<>();
-        /** The Season Chest: its lid (turned about its hinge), the light inside, the next reward floating over it, and where it is. */
-        private final ItemDisplayElement chestLid, chestGlow, chestPreview;
+        /** The Season Keep: its roof (the lid, and its lit window and gem), the hoard under it, the next reward floating over the hoard, each
+         *  turret's crystal (lit once the viewer has cleared a full cycle of that tower), and where the keep is. */
+        private final ItemDisplayElement chestLid, chestLidGlow, chestHoard, chestPreview;
+        /** The crane: its winch wheel (turned in steps) and the rope from its pulley to the hook (stretched as the roof moves). */
+        private final ItemDisplayElement chestWheel, chestRope;
+        private float wheelAngle;
+        private int wheelSteps, wheelDir;
+        private long wheelDue;
+        private final Map<String, ItemDisplayElement> crystals = new HashMap<>();
+        private final Map<String, Boolean> crystalLit = new HashMap<>();
+        private final List<Target> crystalTargets = new ArrayList<>();
         private final Vec3 chestAt;
         private final float chestFacing;
         private ItemStack preview = ItemStack.EMPTY;
         private int ready;
-        /** The lid's angle as last sent (degrees), when the motes and sparkles next rise, and the preview's bob. */
+        /** How high the roof was last sent (blocks; -1 before the first), when the motes and sparkles next rise, and the preview's bob. */
         private float lid = -1;
         private long moteDue, bobDue;
         private boolean bobUp;
@@ -395,7 +409,8 @@ final class RecordsHall {
             }
         }
 
-        /** Something on a case the viewer can look at: where its middle is (world), how near the gaze must pass, and what it is. */
+        /** Something the viewer can look at: where its middle is (world), how near the gaze must pass, and what it is (a case's trophy or
+         *  medal; or, with no case, a turret's crystal, whose feat is the tower's path). */
         private record Target(Vec3 at, double radius, Case c, String feat) {}
 
         View(ServerLevel level, Vec3 centre, HubLayout.Records r, UUID owner) {
@@ -407,13 +422,33 @@ final class RecordsHall {
             chestFacing = r.chestFacing();
             Vec3 base = local(r.chest(), r);
             chestAt = centre.add(base);
-            part(this, SeasonChestModels.part("body"), base, chestFacing, false, 2.2f);
-            Vector3f hinge = new Quaternionf().rotateY((float) Math.toRadians(chestFacing))
-                    .transform(new Vector3f(0, (float) SeasonChestModels.HINGE_Y, (float) SeasonChestModels.HINGE_Z));
-            chestLid = part(this, SeasonChestModels.part("lid"), base.add(hinge.x, hinge.y, hinge.z), chestFacing, false, 2.2f);
-            chestLid.setInterpolationDuration(LID_TICKS);
-            chestGlow = part(this, ItemStack.EMPTY, base, chestFacing, true, 2.2f);
-            chestPreview = item(this, base.add(0, 1.35, 0), 0.5f);
+            Vec3 up = base.add(0, SeasonChestModels.MODEL_UP, 0);               // every keep model is drawn from 1.5 blocks under its origin
+            part(this, SeasonChestModels.part("keep_body"), up, chestFacing, false, KEEP_SIZE);
+            part(this, SeasonChestModels.part("keep_body_glow"), up, chestFacing, true, KEEP_SIZE);
+            chestLid = part(this, SeasonChestModels.part("keep_lid"), up, chestFacing, false, KEEP_SIZE);
+            chestLidGlow = part(this, SeasonChestModels.part("keep_lid_glow"), up, chestFacing, true, KEEP_SIZE);
+            for (ItemDisplayElement e : new ItemDisplayElement[] {chestLid, chestLidGlow}) e.setInterpolationDuration(LID_TICKS);
+            chestHoard = part(this, ItemStack.EMPTY, up, chestFacing, true, KEEP_SIZE);
+            Quaternionf facing = new Quaternionf().rotateY((float) Math.toRadians(chestFacing));
+            for (Map.Entry<String, Vec3> c : SeasonChestModels.CRYSTALS.entrySet()) {
+                Vec3 in = c.getValue();
+                Vector3f at = facing.transform(new Vector3f((float) in.x, (float) in.y, (float) in.z));
+                Vec3 o = base.add(at.x, at.y, at.z);
+                ItemDisplayElement e = part(this, SeasonChestModels.crystal(c.getKey(), false), o, chestFacing, false, 1.0f);
+                e.setInterpolationDuration(SPIN_TICKS + 2);
+                crystals.put(c.getKey(), e);
+                crystalTargets.add(new Target(centre.add(o), 0.35, null, c.getKey()));
+            }
+            part(this, SeasonChestModels.part("keep_crane_lo"), base.add(0, SeasonChestModels.CRANE_LO_UP, 0), chestFacing, false, KEEP_SIZE);
+            part(this, SeasonChestModels.part("keep_crane_hi"), base.add(0, SeasonChestModels.CRANE_HI_UP, 0), chestFacing, false, KEEP_SIZE);
+            Vec3 wIn = SeasonChestModels.WHEEL;
+            Vector3f w = facing.transform(new Vector3f((float) wIn.x, (float) wIn.y, (float) wIn.z));
+            chestWheel = part(this, SeasonChestModels.part("keep_crane_wheel"), base.add(w.x, w.y, w.z), chestFacing, false, 1.0f);
+            chestWheel.setInterpolationDuration(WHEEL_TICKS);
+            chestRope = part(this, SeasonChestModels.part("keep_crane_rope"), base.add(0, SeasonChestModels.PULLEY_Y, 0), chestFacing, false, 2.0f);
+            chestRope.setScale(new Vector3f(1, SeasonChestModels.ropeFor(0), 1));        // hangs from the pulley down to the hook
+            chestRope.setInterpolationDuration(LID_TICKS);
+            chestPreview = item(this, base.add(0, 1.78, 0), 0.5f);          // over the heaped hoard, under the risen roof
             chestPreview.setInterpolationDuration(BOB_TICKS);
             InteractionElement hit = new InteractionElement(new VirtualElement.InteractionHandler() {
                 @Override
@@ -425,7 +460,7 @@ final class RecordsHall {
                     SeasonChest.open(player);
                 }
             });
-            hit.setSize(2.1f, 1.5f);
+            hit.setSize(2.5f, 2.3f);
             hit.setOffset(base.add(0, -0.05, 0));
             addElement(hit);
             TrophyModels.Layout at = TrophyModels.layout();
@@ -463,6 +498,7 @@ final class RecordsHall {
 
         void refresh(MinecraftServer server, ServerPlayer player) {
             track(server, player);
+            crystals(server, player);
             shelves(server, player);
             rank(server, player);
         }
@@ -480,38 +516,69 @@ final class RecordsHall {
             TrackStatePayload.Node show = nodes.stream().filter(n -> n.state() == TrackStatePayload.CLAIMABLE).findFirst()
                     .orElse(nodes.stream().filter(n -> n.state() == TrackStatePayload.LOCKED).findFirst().orElse(null));
             preview = show == null ? ItemStack.EMPTY : SeasonChest.icon(show);
-            if (lid == OPEN_AT) chestPreview.setItem(preview);
+            if (lid == SeasonChestModels.LIFT_OPEN) chestPreview.setItem(preview);
         }
 
-        /** The lid: wide open while the viewer is near; ajar with a glint at its seam when something is ready to claim; else shut. */
+        /** Each turret's crystal: lit (full bright, turning with the trophies) once the viewer has cleared a full cycle of that tower. */
+        private void crystals(MinecraftServer server, ServerPlayer player) {
+            TowerMasteryStore store = TowerMasteryStore.get(server);
+            for (Map.Entry<String, ItemDisplayElement> e : crystals.entrySet()) {
+                ResourceLocation tower = ResourceLocation.fromNamespaceAndPath("cobbletowers", e.getKey());
+                boolean lit = store.progressOf(player.getUUID(), tower).cyclesCleared() > 0;
+                if (Boolean.valueOf(lit).equals(crystalLit.get(e.getKey()))) continue;
+                crystalLit.put(e.getKey(), lit);
+                e.getValue().setItem(SeasonChestModels.crystal(e.getKey(), lit));
+                e.getValue().setBrightness(lit ? FULL : CASE_LIGHT);
+            }
+        }
+
+        /** The roof: risen a block while the viewer is near, showing the hoard; lifted off its seat with a glint under the eave when
+         *  something is ready to claim; else down. */
         private void chest(ServerPlayer player, long now) {
             boolean near = player.position().distanceToSqr(chestAt) < NEAR * NEAR;
-            float want = near ? OPEN_AT : ready > 0 ? AJAR_AT : 0;
+            float open = SeasonChestModels.LIFT_OPEN;
+            float want = near ? open : ready > 0 ? SeasonChestModels.LIFT_AJAR : 0;
             if (want != lid) {
-                if (lid >= 0 && (want == OPEN_AT) != (lid == OPEN_AT)) {
-                    player.playNotifySound(want == OPEN_AT ? SoundEvents.CHEST_OPEN : SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.5f, 1.0f);
+                if (lid >= 0 && (want == open) != (lid == open)) {                                // the crane's chain rattles
+                    player.playNotifySound(SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.7f, want == open ? 1.1f : 0.8f);
+                    player.playNotifySound(want == open ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.6f, 1.2f);
+                }
+                if (lid >= 0) {                                                                    // the winch turns while the rope runs
+                    wheelDir = want > lid ? 1 : -1;
+                    wheelSteps = Math.abs(want - lid) > 0.5f ? 3 : 1;
+                    wheelDue = now;
                 }
                 lid = want;
-                // drawn half turned like every part, so the turn about x is in the model's own frame: a positive angle lifts the front
-                chestLid.setLeftRotation(new Quaternionf().rotateY((float) Math.toRadians(chestFacing + 180)).rotateX((float) Math.toRadians(want)));
-                chestLid.startInterpolation();
-                chestGlow.setItem(want == OPEN_AT ? SeasonChestModels.part("glow") : ItemStack.EMPTY);
-                chestPreview.setItem(want == OPEN_AT ? preview : ItemStack.EMPTY);
+                chestRope.setScale(new Vector3f(1, SeasonChestModels.ropeFor(want), 1));
+                chestRope.startInterpolation();
+                for (ItemDisplayElement e : new ItemDisplayElement[] {chestLid, chestLidGlow}) {
+                    e.setTranslation(new Vector3f(0, want, 0));
+                    e.startInterpolation();
+                }
+                chestHoard.setItem(want == open ? SeasonChestModels.part("keep_hoard") : ItemStack.EMPTY);
+                chestPreview.setItem(want == open ? preview : ItemStack.EMPTY);
             }
-            if (now >= bobDue && lid == OPEN_AT) {
+            if (wheelSteps > 0 && now >= wheelDue) {
+                wheelSteps--;
+                wheelDue = now + WHEEL_TICKS;
+                wheelAngle = (wheelAngle + wheelDir * WHEEL_STEP) % 360;
+                chestWheel.setLeftRotation(new Quaternionf().rotateY((float) Math.toRadians(chestFacing + 180)).rotateX((float) Math.toRadians(wheelAngle)));
+                chestWheel.startInterpolation();
+            }
+            if (now >= bobDue && lid == open) {
                 bobDue = now + BOB_TICKS;
                 bobUp = !bobUp;
                 chestPreview.setTranslation(new Vector3f(0, bobUp ? 0.12f : 0, 0));
                 chestPreview.startInterpolation();
             }
             if (now >= moteDue && lid > 0) {
-                moteDue = now + (lid == OPEN_AT ? 6 : 24);
+                moteDue = now + (lid == open ? 6 : 24);
                 ServerLevel level = player.serverLevel();
-                if (lid == OPEN_AT) {                                                         // motes rising out of the light inside
-                    level.sendParticles(player, ParticleTypes.END_ROD, false, chestAt.x, chestAt.y + 0.75, chestAt.z, 1, 0.45, 0.05, 0.2, 0.015);
-                } else {                                                                      // a glint at the seam: something to claim
-                    Vector3f front = new Quaternionf().rotateY((float) Math.toRadians(chestFacing)).transform(new Vector3f(0, 0, 0.55f));
-                    level.sendParticles(player, ParticleTypes.WAX_ON, false, chestAt.x + front.x, chestAt.y + 0.85, chestAt.z + front.z, 2, 0.4, 0.05, 0.05, 0);
+                if (lid == open) {                                                            // motes rising off the hoard
+                    level.sendParticles(player, ParticleTypes.END_ROD, false, chestAt.x, chestAt.y + 1.4, chestAt.z, 1, 0.5, 0.05, 0.3, 0.015);
+                } else {                                                                      // a glint under the eave: something to claim
+                    Vector3f front = new Quaternionf().rotateY((float) Math.toRadians(chestFacing)).transform(new Vector3f(0, 0, 0.62f));
+                    level.sendParticles(player, ParticleTypes.WAX_ON, false, chestAt.x + front.x, chestAt.y + 1.0, chestAt.z + front.z, 2, 0.6, 0.03, 0.05, 0);
                 }
             }
         }
@@ -551,6 +618,12 @@ final class RecordsHall {
             if (now >= spinDue) {
                 spinDue = now + SPIN_TICKS;
                 spin = (spin + 90) % 360;
+                Quaternionf crystalTurn = new Quaternionf().rotateY((float) Math.toRadians(chestFacing + 180 + spin));
+                for (Map.Entry<String, ItemDisplayElement> e : crystals.entrySet()) {
+                    if (!Boolean.TRUE.equals(crystalLit.get(e.getKey()))) continue;
+                    e.getValue().setLeftRotation(crystalTurn);
+                    e.getValue().startInterpolation();
+                }
                 for (Case c : cases.values()) {
                     Quaternionf turn = new Quaternionf().rotateY((float) Math.toRadians(c.shelf.facing() + 180 + spin));
                     for (String family : TrophyModels.FAMILIES) {
@@ -572,6 +645,13 @@ final class RecordsHall {
             if (seen != gazed || now >= hintDue) {
                 gazed = seen;
                 hintDue = now + 40;
+                if (seen.c() == null) {                                                         // a turret's crystal
+                    String name = towerName(ResourceLocation.fromNamespaceAndPath("cobbletowers", seen.feat()));
+                    player.displayClientMessage(Boolean.TRUE.equals(crystalLit.get(seen.feat()))
+                            ? Component.literal(name + "'s crystal \u00b7 conquered").withColor(0xF2C744)
+                            : Component.literal(name + "'s crystal \u00b7 clear a full cycle there to light it").withColor(0xDCE0EC), true);
+                    return;
+                }
                 Set<String> held = TowerMasteryStore.get(player.server).progressOf(player.getUUID(), seen.c().shelf.tower()).unlocked().keySet()
                         .stream().map(ResourceLocation::getPath).collect(Collectors.toSet());
                 player.displayClientMessage(Trophies.hint(seen.feat(), held), true);
@@ -584,8 +664,11 @@ final class RecordsHall {
             Vec3 look = player.getLookAngle();
             Target best = null;
             double bestAlong = 8;
-            for (Case c : cases.values()) {
-                for (Target t : c.targets) {
+            List<List<Target>> all = new ArrayList<>();
+            all.add(crystalTargets);
+            for (Case c : cases.values()) all.add(c.targets);
+            for (List<Target> targets : all) {
+                for (Target t : targets) {
                     Vec3 to = t.at().subtract(eye);
                     double along = to.dot(look);
                     if (along <= 0 || along >= bestAlong) continue;

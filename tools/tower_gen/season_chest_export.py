@@ -1,13 +1,9 @@
-"""Exports the Records Hall's Season Chest (owner, 23 Nov 2026) as item models for the mod: a dark wood chest with gold bands on the front
-step of the rank dais, whose lid swings open as a player walks up, and the gold tier marks lit in the floor ring as the season goes on.
+"""Exports the Records Hall's floor ring mark and the season screen's two icons (owner, 23 Nov 2026). The chest itself became the Season Keep
+on 30 Nov 2026 and is drawn by season_keep_export.py.
 
-Frames, in 1/16 block:
-  body, glow  the chest's foot: the middle of its underside, +z its front (toward the door), y up
-  lid         its hinge: the back top edge of the body (body y 13, z -8), +z toward the front; it opens by turning about x
-  inlay       a flat mark, centred on itself
-Each model's point (8, 8, 8) is its display's origin. Written:
-  models/season_chest/body.json, lid.json, glow.json, inlay.json
-  textures/item/season_chest.png
+Frames, in 1/16 block: inlay is a flat mark, centred on itself; its point (8, 8, 8) is its display's origin. Written:
+  models/season_chest/inlay.json, locked.json, claimed.json
+  textures/item/season_chest.png (the inlay's atlas), season_chest_locked.png, season_chest_claimed.png
 
     python tools/tower_gen/season_chest_export.py
 """
@@ -23,52 +19,7 @@ MODELS = ROOT / "src/main/resources/assets/cobbletowers/models/season_chest"
 TEXTURE = ROOT / "src/main/resources/assets/cobbletowers/textures/item/season_chest.png"
 M = GA.mat
 
-W, D, H = 15, 8, 13                     # the body's half width, half depth, height
 CENTRE = (8, 8, 8)
-
-
-def ring(x0, x1, y0, y1, z0, z1, t, mat):
-    """Four boxes round a rectangle, t thick: a rim or a band that leaves the middle open."""
-    return [((x0, y0, z0), (x1, y1, z0 + t), mat), ((x0, y0, z1 - t), (x1, y1, z1), mat),
-            ((x0, y0, z0 + t), (x0 + t, y1, z1 - t), mat), ((x1 - t, y0, z0 + t), (x1, y1, z1 - t), mat)]
-
-
-def body() -> list[tuple]:
-    els = [((-W, 2, -D), (W, 10, D), "wood")]                           # the solid chest up to the cavity's floor
-    els += ring(-W, W, 10, H, -D, D, 1.5, "wood")                       # the cavity's walls
-    els.append(((-W + 1.5, 9.9, -D + 1.5), (W - 1.5, 10, D - 1.5), "inside"))
-    els += ring(-W - 0.4, W + 0.4, 2, 3.5, -D - 0.4, D + 0.4, 0.4, "band")          # the foot band
-    els += ring(-W - 0.4, W + 0.4, H - 1.2, H, -D - 0.4, D + 0.4, 1.9, "band")      # the rim, gold all round the opening
-    for sx in (-1, 1):
-        x = sx * 10
-        els += [((x - 1, 3.5, D), (x + 1, H - 1.2, D + 0.4), "band"), ((x - 1, 3.5, -D - 0.4), (x + 1, H - 1.2, -D), "band")]
-        for sz in (-1, 1):
-            cx, cz = sx * (W - 0.5), sz * (D - 0.5)                     # corner straps and feet
-            els.append(((cx - 1, 3.5, cz - 1), (cx + 1, H - 1.2, cz + 1), "band"))
-            els.append(((cx - 1.8, 0, cz - 1.8), (cx + 1.8, 2, cz + 1.8), "foot"))
-    els.append(((-3, 6.5, D), (3, H - 1.2, D + 0.8), "band"))           # the lock plate
-    els.append(((-1.6, 7.5, D + 0.8), (1.6, 10.7, D + 1.1), "crest"))   # its gold crest, lit
-    els.append(((-0.5, 8, D + 1.1), (0.5, 9.5, D + 1.2), "inside"))     # the keyhole
-    return els
-
-
-def lid() -> list[tuple]:
-    els = [((-W, 0, 0), (W, 3, 2 * D), "lid"), ((-W, 3, 1), (W, 5, 2 * D - 1), "lid"), ((-W, 5, 3), (W, 6.5, 2 * D - 3), "lid")]
-    els.append(((-W + 1.5, -0.1, 1.5), (W - 1.5, 0, 2 * D - 1.5), "inside"))      # the lid's underside, seen when it is open
-    els += ring(-W - 0.4, W + 0.4, 0, 1.2, -0.4, 2 * D + 0.4, 0.4, "band")         # the lid's edge band
-    for sx in (-1, 1):                                                   # the two bands over the top, stepping with it
-        x = sx * 10
-        els += [((x - 1, 0, -0.4), (x + 1, 3.3, 2 * D + 0.4), "band"), ((x - 1, 3, 0.6), (x + 1, 5.3, 2 * D - 0.6), "band"),
-                ((x - 1, 5, 2.6), (x + 1, 6.8, 2 * D - 2.6), "band")]
-        for sz in (0.3, 2 * D - 0.3):                                    # the lid's corner caps
-            els.append(((sx * (W - 0.5) - 1, 0, sz - 1), (sx * (W - 0.5) + 1, 3.2, sz + 1), "band"))
-    els.append(((-2.2, -2.5, 2 * D), (2.2, 1.5, 2 * D + 0.9), "band"))   # the hasp, hanging over the lock plate
-    return els
-
-
-def glow() -> list[tuple]:
-    """The light inside, shown while the lid is open: the cavity's floor, bright (the mod sends motes rising off it)."""
-    return [((-W + 1.6, 10.05, -D + 1.6), (W - 1.6, 10.3, D - 1.6), "light")]
 
 
 def inlay() -> list[tuple]:
@@ -89,7 +40,7 @@ def main() -> int:
     TEXTURE.parent.mkdir(parents=True, exist_ok=True)
     atlas.img.save(TEXTURE)
     tex = "cobbletowers:item/season_chest"
-    for name, build in (("body", body), ("lid", lid), ("glow", glow), ("inlay", inlay)):
+    for name, build in (("inlay", inlay),):
         els = [x for lo, hi, mat in build() for x in element(lo, hi, mat, atlas, CENTRE, mat)]
         write(MODELS / f"{name}.json", model(els, tex))
     for name, rows, pal in (("locked", LOCKED, LOCKED_PAL), ("claimed", CLAIMED, CLAIMED_PAL)):
