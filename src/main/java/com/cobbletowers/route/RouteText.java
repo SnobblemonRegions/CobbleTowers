@@ -27,7 +27,9 @@ public final class RouteText {
     /** A stop as a player reads it: "Battle" for a plain fight, the room's name otherwise; "Stop" when the kind was not kept. */
     public static String stopName(String kind) {
         if (kind == null || kind.isEmpty()) return "Stop";
-        return RouteGraph.Kind.parse(kind).room().map(RouteText::roomName).orElse("Battle");
+        RouteGraph.Kind k = RouteGraph.Kind.parse(kind);
+        if (k == RouteGraph.Kind.BLACK_MARKET) return "Black Market";
+        return k.room().map(RouteText::roomName).orElse("Battle");
     }
 
     /**

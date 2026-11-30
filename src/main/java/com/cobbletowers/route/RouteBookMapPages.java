@@ -81,7 +81,7 @@ public final class RouteBookMapPages {
             case LIBRARY -> "Study, and take a scouting relic.";
             case VAULT -> "Crack it: a purse for everyone, or an ambush.";
             case POOL -> "Dive, and swap a relic for a different one.";
-            case MERCHANT -> "Buy from the tower's goblin.";
+            case MERCHANT -> "Relics from the Gilded Merchant, for Tower Tokens.";
             case TRICK_OR_TREAT -> "Open the Jack-o'-Lantern Vault: a treat, or a mimic.";
             case BOSS -> "The floor's boss. Beat it to go on.";
         };

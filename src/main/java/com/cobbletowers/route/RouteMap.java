@@ -32,6 +32,15 @@ public final class RouteMap {
     public static final Set<Stop> PLAYABLE = EnumSet.of(Stop.START, Stop.BATTLE, Stop.REST, Stop.SHRINE, Stop.FORGE, Stop.LIBRARY,
             Stop.VAULT, Stop.POOL, Stop.TRICK_OR_TREAT, Stop.BOSS);
 
+    /** The playable stops with the Black Market (the Merchant stop), for a run whose vendor is open (owner, 30 Nov 2026). */
+    public static final Set<Stop> WITH_MARKET = withMarket();
+
+    private static Set<Stop> withMarket() {
+        Set<Stop> stops = EnumSet.copyOf(PLAYABLE);
+        stops.add(Stop.MERCHANT);
+        return java.util.Collections.unmodifiableSet(stops);
+    }
+
     public record Node(int row, int lane, Stop stop) {}
 
     /** A link from lane {@code fromLane} of row {@code row} to lane {@code toLane} of the row above. */

@@ -216,7 +216,8 @@ public final class DraftService {
     /** Where the run stands on its tower's branching map (P56); only for a tower with {@code route_map}. */
     public static com.cobbletowers.route.RouteMapView.Spot mapSpot(TowerContent content, com.cobbletowers.definition.TowerDefinition tower, PersistedRun run) {
         return com.cobbletowers.route.RouteMapView.at(run.seed(), run.floorIndex(), tower.floorCount(), tower.window().isPresent(),
-                row -> content.milestoneAt(run.towerId(), row).isPresent(), run.modifiers()::laneAt);
+                row -> content.milestoneAt(run.towerId(), row).isPresent(), run.modifiers()::laneAt,
+                com.cobbletowers.blackmarket.BlackMarket.allowed(run) ? com.cobbletowers.route.RouteMap.WITH_MARKET : com.cobbletowers.route.RouteMap.PLAYABLE);
     }
 
     /**
@@ -414,6 +415,22 @@ public final class DraftService {
                     ? com.cobbletowers.intermission.IntermissionEvents.roomForNode(content, after, draft.floorIndex(), echo, balances(server),
                             com.cobbletowers.route.RouteGraph.Kind.parse(draft.kinds().get(result.cardIndex())).room())
                     : com.cobbletowers.intermission.IntermissionEvents.roomFor(content, after, draft.floorIndex(), echo, balances(server));
+            if (draft.route() && com.cobbletowers.route.RouteGraph.Kind.parse(draft.kinds().get(result.cardIndex()))
+                    == com.cobbletowers.route.RouteGraph.Kind.BLACK_MARKET) {
+                // the Black Market (owner, 30 Nov 2026): no cards on the pedestals; the Gilded Merchant in this hall sells relics
+                for (var participant : after.participants()) {
+                    var member = server.getPlayerList().getPlayer(participant.playerId());
+                    if (member == null) continue;
+                    member.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "The Gilded Merchant opens his Black Market. Right-click him to see the relics for sale."));
+                    member.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(6, 50, 14));
+                    member.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(
+                            net.minecraft.network.chat.Component.literal("Relics for sale at the Gilded Merchant")));
+                    member.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(
+                            net.minecraft.network.chat.Component.literal("BLACK MARKET").withColor(0xF2C744)));
+                }
+                TowerLog.info("Run {} took the Black Market at floor {}", runId, draft.floorIndex());
+            }
             if (room.isPresent()) {
                 after = after.withModifiers(next.withDraft(PersistedDraft.openingEvent(draft.floorIndex(),
                         com.cobbletowers.intermission.IntermissionEvents.cardsOf(room.get()))), now);

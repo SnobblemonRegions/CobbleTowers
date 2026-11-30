@@ -175,7 +175,16 @@ public final class TowerNetworking {
             case STAY -> IntermissionService.cashOut(server, player, false);
             case VENDOR -> IntermissionService.vendor(server, player);
             case REFRESH -> "";
+            case MARKET_BUY -> com.cobbletowers.blackmarket.BlackMarket.buy(server, player, payload.argument());
+            case MARKET_AGREE -> com.cobbletowers.blackmarket.BlackMarket.agree(server, player);
+            case MARKET_NO -> com.cobbletowers.blackmarket.BlackMarket.decline(server, player);
         };
+        if (payload.action().name().startsWith("MARKET_")) {
+            // the shop stays up: its own refresh carries the reply (BlackMarket.refreshShops); the line also reaches the action bar
+            if (!reply.isEmpty()) player.displayClientMessage(net.minecraft.network.chat.Component.literal(reply), true);
+            com.cobbletowers.runtime.TowerRuns.forPlayer(player.getUUID()).ifPresent(run -> sendVendorCatalog(server, player, run, reply));
+            return;
+        }
         if (payload.action() != IntermissionActionPayload.Action.VENDOR) {
             IntermissionService.openScreen(server, player, reply);
         }

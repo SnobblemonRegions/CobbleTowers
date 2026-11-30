@@ -39,7 +39,7 @@ public final class SealDoorModels {
 
     /** The stop whose icon a lane of {@code kind} shows on its door. A kind with no stop of its own shows the battle icon. */
     public static RouteMap.Stop stopOf(RouteGraph.Kind kind) {
-        if (kind == RouteGraph.Kind.GAMBLER) return RouteMap.Stop.MERCHANT;
+        if (kind == RouteGraph.Kind.GAMBLER || kind == RouteGraph.Kind.BLACK_MARKET) return RouteMap.Stop.MERCHANT;
         try {
             return RouteMap.Stop.valueOf(kind.name());
         } catch (IllegalArgumentException none) {

@@ -40,6 +40,7 @@ class RouteGraphTest {
         for (int floor = 1; floor <= 3000; floor++) for (Kind k : RouteGraph.kindsAt(5, floor, Rules.NONE)) counts.merge(k, 1, Integer::sum);
         for (Kind k : Kind.values()) {
             if (k == Kind.TRICK_OR_TREAT) continue;   // only an event tower's route offers it, tested below
+            if (k == Kind.BLACK_MARKET) continue;     // only the route map offers it, never the per-step draw
             assertTrue(counts.getOrDefault(k, 0) > 100, k + " appears: " + counts);
         }
         assertTrue(counts.get(Kind.BATTLE) > counts.get(Kind.POOL), counts.toString());
@@ -95,7 +96,11 @@ class RouteGraphTest {
     @Test
     void kindsMapToRoomsAndBack() {
         assertEquals(Optional.empty(), Kind.BATTLE.room());
-        for (Kind kind : Kind.values()) assertEquals(kind, Kind.of(kind.room().orElse(null)));
+        for (Kind kind : Kind.values()) {
+            if (kind == Kind.BLACK_MARKET) continue;          // a stop with no room: the Gilded Merchant sells instead
+            assertEquals(kind, Kind.of(kind.room().orElse(null)));
+        }
+        assertEquals(Optional.empty(), Kind.BLACK_MARKET.room());
         assertEquals(Kind.BATTLE, Kind.parse("nonsense"));
         assertEquals(Kind.FORGE, Kind.parse("FORGE"));
     }
