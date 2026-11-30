@@ -35,7 +35,12 @@ public final class RouteGraph {
         BATTLE(null), REST(Room.REST), SHRINE(Room.SHRINE), GAMBLER(Room.GAMBLER), FORGE(Room.FORGE),
         LIBRARY(Room.LIBRARY), VAULT(Room.VAULT), POOL(Room.POOL),
         /** The Jack-o'-Lantern Vault of an event tower: even odds of a treat or a mimic (P55). Only offered where {@link Rules#trickOrTreat} says so. */
-        TRICK_OR_TREAT(Room.TRICK_OR_TREAT);
+        TRICK_OR_TREAT(Room.TRICK_OR_TREAT),
+        /**
+         * The Black Market (owner, 30 Nov 2026): no room of its own; once the party takes its door, the Gilded Merchant's shop in that hall lays out
+         * relics for sale ({@link com.cobbletowers.blackmarket.BlackMarket}).
+         */
+        BLACK_MARKET(null);
 
         private final Room room;
 
@@ -92,6 +97,7 @@ public final class RouteGraph {
         boolean relicOnly = rules.relicFloors() && floorIndex % 2 == 0;
         List<Kind> pool = new ArrayList<>();
         for (Kind kind : Kind.values()) {
+            if (kind == Kind.BLACK_MARKET) continue;              // only ever a stop on the route map, never a per-step draw
             if (kind == Kind.REST && rules.noRest()) continue;
             if (kind == Kind.TRICK_OR_TREAT && !rules.trickOrTreat()) continue;
             if (relicOnly && kind != Kind.SHRINE && kind != Kind.FORGE && kind != Kind.LIBRARY) continue;

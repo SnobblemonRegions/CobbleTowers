@@ -73,6 +73,29 @@ public final class ShopView {
             if (!mon.status().isEmpty()) statused++;
         }
         String line = MerchantLines.pick(new MerchantLines.Context(place, floor, fainted, hurt, lowestName, statused, balance, cheapest));
-        return new VendorCatalogPayload.Shop(towerName, floor, floors, place == VendorPlace.PREP ? "prep" : "atrium", line, goods, parties);
+        return new VendorCatalogPayload.Shop(towerName, floor, floors, place == VendorPlace.PREP ? "prep" : "atrium", line, goods, parties,
+                market(server, player, run));
+    }
+
+    /** The Black Market's part of the counter: the relics, what was sold, and the purchase waiting for the party. */
+    static VendorCatalogPayload.Market market(MinecraftServer server, ServerPlayer player, PersistedRun run) {
+        if (!com.cobbletowers.blackmarket.BlackMarket.open(run)) return VendorCatalogPayload.Market.NONE;
+        List<VendorCatalogPayload.Relic> relics = new ArrayList<>();
+        for (var c : com.cobbletowers.blackmarket.BlackMarket.cards(run)) {
+            relics.add(new VendorCatalogPayload.Relic(c.id(), c.name(), c.about(), c.rarity(), c.price(), c.fullPrice(), c.deal()));
+        }
+        String sold = com.cobbletowers.blackmarket.BlackMarket.sold(run)
+                .flatMap(id -> com.cobbletowers.definition.TowerDefinitionRegistry.content().modifier(id))
+                .map(com.cobbletowers.definition.ModifierDefinition::displayName).orElse("");
+        var pending = com.cobbletowers.blackmarket.BlackMarket.pending(run);
+        int voters = com.cobbletowers.modifier.DraftService.voters(run).size();
+        String buyer = pending.map(p -> {
+            ServerPlayer b = server.getPlayerList().getPlayer(p.buyer());
+            return b == null ? "A party member" : b.getGameProfile().getName();
+        }).orElse("");
+        return new VendorCatalogPayload.Market(true, relics, sold, pending.map(com.cobbletowers.blackmarket.BlackMarket.Pending::offer).orElse(-1),
+                buyer, pending.map(p -> p.agreed().size()).orElse(0), voters,
+                pending.map(p -> p.agreed().contains(player.getUUID())).orElse(false),
+                pending.map(p -> p.buyer().equals(player.getUUID())).orElse(false));
     }
 }

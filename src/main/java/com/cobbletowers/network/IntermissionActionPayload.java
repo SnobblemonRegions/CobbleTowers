@@ -12,7 +12,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  */
 public record IntermissionActionPayload(Action action, int argument) implements CustomPacketPayload {
 
-    public enum Action { PICK_CARD, READY, UNREADY, CASH_OUT, STAY, VENDOR, REFRESH }
+    public enum Action { PICK_CARD, READY, UNREADY, CASH_OUT, STAY, VENDOR, REFRESH, MARKET_BUY, MARKET_AGREE, MARKET_NO }
 
     public static final CustomPacketPayload.Type<IntermissionActionPayload> TYPE = new CustomPacketPayload.Type<>(
             CobbleTowers.id("intermission_action"));

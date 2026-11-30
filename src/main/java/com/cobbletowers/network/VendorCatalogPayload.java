@@ -36,8 +36,12 @@ public record VendorCatalogPayload(long cobbleDollars, List<Entry> services, Lis
      * @param goods every good in the catalog, sold here or not, with its description
      * @param parties each teammate's party health, in {@code team} order
      */
-    public record Shop(String tower, int floor, int floors, String place, String line, List<Good> goods, List<Party> parties) {
-        public static final Shop NONE = new Shop("", 0, 0, "", "", List.of(), List.of());
+    public record Shop(String tower, int floor, int floors, String place, String line, List<Good> goods, List<Party> parties, Market market) {
+        public static final Shop NONE = new Shop("", 0, 0, "", "", List.of(), List.of(), Market.NONE);
+
+        public Shop(String tower, int floor, int floors, String place, String line, List<Good> goods, List<Party> parties) {
+            this(tower, floor, floors, place, line, goods, parties, Market.NONE);
+        }
         static final StreamCodec<RegistryFriendlyByteBuf, Shop> CODEC = StreamCodec.of(
                 (buf, s) -> {
                     ByteBufCodecs.stringUtf8(64).encode(buf, s.tower());
@@ -47,10 +51,57 @@ public record VendorCatalogPayload(long cobbleDollars, List<Entry> services, Lis
                     ByteBufCodecs.stringUtf8(256).encode(buf, s.line());
                     Good.CODEC.apply(ByteBufCodecs.list(32)).encode(buf, s.goods());
                     Party.CODEC.apply(ByteBufCodecs.list(8)).encode(buf, s.parties());
+                    Market.CODEC.encode(buf, s.market());
                 },
                 buf -> new Shop(ByteBufCodecs.stringUtf8(64).decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                         ByteBufCodecs.stringUtf8(16).decode(buf), ByteBufCodecs.stringUtf8(256).decode(buf),
-                        Good.CODEC.apply(ByteBufCodecs.list(32)).decode(buf), Party.CODEC.apply(ByteBufCodecs.list(8)).decode(buf)));
+                        Good.CODEC.apply(ByteBufCodecs.list(32)).decode(buf), Party.CODEC.apply(ByteBufCodecs.list(8)).decode(buf),
+                        Market.CODEC.decode(buf)));
+    }
+
+    /**
+     * The Black Market on the counter (owner, 30 Nov 2026), empty unless the party just took its door.
+     * @param open whether the merchant is selling relics here
+     * @param relics the cards on the shelf
+     * @param sold the name of the relic already bought here, if any (one per Black Market)
+     * @param pending the card waiting for the party (-1 for none), who asked, how many of how many agreed, and whether the viewer has
+     */
+    public record Market(boolean open, List<Relic> relics, String sold, int pending, String buyer, int agreed, int voters, boolean iAgreed,
+                         boolean iAsked) {
+        public static final Market NONE = new Market(false, List.of(), "", -1, "", 0, 0, false, false);
+        static final StreamCodec<RegistryFriendlyByteBuf, Market> CODEC = StreamCodec.of(
+                (buf, m) -> {
+                    ByteBufCodecs.BOOL.encode(buf, m.open());
+                    Relic.CODEC.apply(ByteBufCodecs.list(8)).encode(buf, m.relics());
+                    ByteBufCodecs.stringUtf8(64).encode(buf, m.sold());
+                    ByteBufCodecs.VAR_INT.encode(buf, m.pending() + 1);
+                    ByteBufCodecs.stringUtf8(32).encode(buf, m.buyer());
+                    ByteBufCodecs.VAR_INT.encode(buf, m.agreed());
+                    ByteBufCodecs.VAR_INT.encode(buf, m.voters());
+                    ByteBufCodecs.BOOL.encode(buf, m.iAgreed());
+                    ByteBufCodecs.BOOL.encode(buf, m.iAsked());
+                },
+                buf -> new Market(ByteBufCodecs.BOOL.decode(buf), Relic.CODEC.apply(ByteBufCodecs.list(8)).decode(buf),
+                        ByteBufCodecs.stringUtf8(64).decode(buf), ByteBufCodecs.VAR_INT.decode(buf) - 1, ByteBufCodecs.stringUtf8(32).decode(buf),
+                        ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.BOOL.decode(buf),
+                        ByteBufCodecs.BOOL.decode(buf)));
+    }
+
+    /** One relic on the Black Market's shelf: what each player pays ({@code price}), before any sale ({@code fullPrice}). */
+    public record Relic(ResourceLocation id, String name, String about, String rarity, int price, int fullPrice, boolean deal) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Relic> CODEC = StreamCodec.of(
+                (buf, r) -> {
+                    ResourceLocation.STREAM_CODEC.encode(buf, r.id());
+                    ByteBufCodecs.stringUtf8(64).encode(buf, r.name());
+                    ByteBufCodecs.stringUtf8(512).encode(buf, r.about());
+                    ByteBufCodecs.stringUtf8(16).encode(buf, r.rarity());
+                    ByteBufCodecs.VAR_INT.encode(buf, r.price());
+                    ByteBufCodecs.VAR_INT.encode(buf, r.fullPrice());
+                    ByteBufCodecs.BOOL.encode(buf, r.deal());
+                },
+                buf -> new Relic(ResourceLocation.STREAM_CODEC.decode(buf), ByteBufCodecs.stringUtf8(64).decode(buf),
+                        ByteBufCodecs.stringUtf8(512).decode(buf), ByteBufCodecs.stringUtf8(16).decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+                        ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.BOOL.decode(buf)));
     }
 
     /**

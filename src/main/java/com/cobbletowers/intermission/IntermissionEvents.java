@@ -419,6 +419,11 @@ public final class IntermissionEvents {
     }
 
     /** Relics the run could take now, in the pool's stable order. */
+    /** The relics a run could take now (not held, not excluded by one it holds): the Black Market sells from these. */
+    public static List<ModifierDefinition> relicsTheRunCanTake(TowerContent content, RunModifierState state) {
+        return relicChoices(content, state);
+    }
+
     private static List<ModifierDefinition> relicChoices(TowerContent content, RunModifierState state) {
         List<ModifierDefinition> held = new ArrayList<>();
         for (ResourceLocation id : state.relics()) content.modifier(id).ifPresent(held::add);

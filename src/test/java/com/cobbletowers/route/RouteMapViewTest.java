@@ -56,7 +56,7 @@ class RouteMapViewTest {
     @Test
     void stopsWithoutARoomYetReadAsABattle() {
         assertEquals(Kind.BATTLE, RouteMapView.kindOf(Stop.ELITE));
-        assertEquals(Kind.BATTLE, RouteMapView.kindOf(Stop.MERCHANT));
+        assertEquals(Kind.BLACK_MARKET, RouteMapView.kindOf(Stop.MERCHANT));
         assertEquals(Kind.BATTLE, RouteMapView.kindOf(null));
         assertEquals(Kind.FORGE, RouteMapView.kindOf(Stop.FORGE));
         assertEquals(Kind.REST, RouteMapView.kindOf(Stop.REST));
