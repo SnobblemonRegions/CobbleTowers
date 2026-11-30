@@ -895,8 +895,8 @@ static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(Strin
             altar.show(new GateAltar.Shown(0, 0, 0, 0, null, title,
                     Component.literal("Gather your party round the altar to set the run").withColor(0xC8C8D2), -1,
                     Component.literal("Pick a mode").withColor(0xF2C744),
-                    Component.literal("A party at this gate picks its mode on the board across the path.").withColor(0xE6E8F0),
-                    Component.literal("Standard, Hardcore, Level Cap 50, Monotype, Underdog, Solo Gauntlet, Rental Draft").withColor(0xA0A6B4), ascends, false, 0));
+                    Component.literal("Choose one on the board across the path.").withColor(0xE6E8F0),
+                    Component.literal("Gather your party at the altar first").withColor(0xA0A6B4), ascends, false, 0));
             return;
         }
         int threat = threatOn ? party.threat() : 0;
@@ -916,13 +916,13 @@ static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(Strin
         if (!mode.equals("standard")) line.insert(0, GateAltar.MODE_NAMES.getOrDefault(mode, mode) + "  ·  ");
         Optional<com.cobbletowers.definition.PlaylistDefinition> playlist = playlistOf(mode);
         int modeIndex = AltarModels.layout().tiles().modes().indexOf(mode);
-        String rules = playlist.map(com.cobbletowers.definition.PlaylistDefinition::description).orElse("The tower as it stands: no house rules.");
+        String rules = GateAltar.modeLine(mode, playlist.map(com.cobbletowers.definition.PlaylistDefinition::description).orElse("The tower as it stands. No house rules."));
         altar.show(new GateAltar.Shown(threat, Math.min(4, ready), pick.forFirst(), pick.forBest(), settled, title,
                 Component.literal(line.toString()).withColor(0xE6E8F0), modeIndex,
                 Component.literal(GateAltar.MODE_NAMES.getOrDefault(mode, mode).toUpperCase(java.util.Locale.ROOT))
                         .withColor(mode.equals("hardcore") ? 0xFF7A6E : 0xF2C744),
                 Component.literal(rules).withColor(0xE8EAF2),
-                Component.literal("Chosen by " + name(server, party.leader()) + " (leader)  ·  right-click a tile to change").withColor(0xA0A6B4), ascends, pick.best(), best));
+                Component.literal("Chosen by " + name(server, party.leader())).withColor(0xA0A6B4), ascends, pick.best(), best));
     }
 
     /**
@@ -940,7 +940,7 @@ static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(Strin
         }
         if (hit.part() == GateAltar.Part.TILE) {
             String mode = AltarModels.layout().tiles().modes().get(hit.tile());
-            String rules = playlistOf(mode).map(com.cobbletowers.definition.PlaylistDefinition::description).orElse("The tower as it stands: no house rules.");
+            String rules = GateAltar.modeLine(mode, playlistOf(mode).map(com.cobbletowers.definition.PlaylistDefinition::description).orElse("The tower as it stands. No house rules."));
             return new GateAltar.Preview(-1, Component.literal(GateAltar.MODE_NAMES.getOrDefault(mode, mode).toUpperCase(java.util.Locale.ROOT))
                     .withColor(0xA88A40), Component.literal(rules).withColor(0xB4B8C4));
         }

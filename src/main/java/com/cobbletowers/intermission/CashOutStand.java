@@ -43,8 +43,13 @@ final class CashOutStand extends ElementHolder {
     /** One click arrives as two interaction events; a player's clicks closer together than this are one. */
     private static final int CLICK_TICKS = 6;
 
+    /** Where a player looks to mean the stand (its plate and cap, blocks above the floor), how near the line of sight must pass, how far off. */
+    private static final double LOOK_Y = 1.7, LOOK_RADIUS = 0.75, LOOK_REACH = 10;
+
     private final ServerLevel level;
     private final UUID runId;
+    private Vec3 at;
+    private final java.util.Map<UUID, Hover> hovers = new java.util.HashMap<>();
     private final TextDisplayElement count;
     private final java.util.Map<UUID, Integer> clicked = new java.util.HashMap<>();
     private String countShown = "";
@@ -58,9 +63,13 @@ final class CashOutStand extends ElementHolder {
         box(trim, -0.5, 0, -0.5, 1.0, 0.2, 1.0);                                       // foot
         box(trim, -0.32, 0.2, -0.32, 0.64, 0.8, 0.64);                                // column
         box(Blocks.GOLD_BLOCK.defaultBlockState(), -0.42, 1.0, -0.42, 0.84, 0.12, 0.84);   // cap
-        line(2.05, 1.0f, "Cash out", GOLD);
-        line(1.72, 0.6f, "Keep your loot", INK);
-        count = line(1.42, 0.5f, "", DIM);
+        // read from across the hall (owner, 30 Nov 2026): the name on a dark plate, larger lines under it
+        TextDisplayElement name = line(2.25, 1.6f, " Cash out ", GOLD);
+        name.setBackground(0xFF16121C);
+        name.setShadow(false);
+        line(1.86, 0.85f, "Keep your loot", INK);
+        count = line(1.5, 0.65f, "", DIM);
+        this.at = at;
         InteractionElement click = new InteractionElement(new VirtualElement.InteractionHandler() {
             @Override
             public void interact(ServerPlayer player, InteractionHand hand) {
@@ -85,6 +94,8 @@ final class CashOutStand extends ElementHolder {
     @Override
     public void destroy() {
         gone = true;
+        hovers.values().forEach(Hover::destroy);
+        hovers.clear();
         super.destroy();
     }
 
@@ -98,6 +109,8 @@ final class CashOutStand extends ElementHolder {
         if (!reply.isEmpty()) player.displayClientMessage(Component.literal(reply), true);
         player.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.6f, want ? 1.4f : 0.9f);
         refreshCount();
+        Hover hover = hovers.get(player.getUUID());
+        if (hover != null) hover.show(want);
     }
 
     private void refreshCount() {
@@ -112,6 +125,7 @@ final class CashOutStand extends ElementHolder {
     @Override
     protected void onTick() {
         age++;
+        if (age % 4 == 0) looks();
         if (age % 10 != 0) return;
         Optional<PersistedRun> run = TowerRuns.get(runId);
         if (run.isEmpty() || run.get().state() != RunState.INTERMISSION || CycleEnd.nextAscension(run.get()) <= 0) {
@@ -119,6 +133,72 @@ final class CashOutStand extends ElementHolder {
             return;
         }
         refreshCount();
+    }
+
+    // ---- looks ---------------------------------------------------------------------------------------------------------------------
+
+    /** Each watching player who looks at the stand gets their own hover (an outline round the cap and what a click does); it goes when they look away. */
+    private void looks() {
+        java.util.Set<UUID> watching = new java.util.HashSet<>();
+        for (net.minecraft.server.network.ServerGamePacketListenerImpl c : getWatchingPlayers()) {
+            ServerPlayer p = c.getPlayer();
+            watching.add(p.getUUID());
+            boolean looking = looksAt(p);
+            Hover hover = hovers.get(p.getUUID());
+            if (looking && hover == null) {
+                hover = new Hover(p.getUUID());
+                hover.startWatching(c);
+                hovers.put(p.getUUID(), hover);
+                hover.show(IntermissionService.votedCashOut(runId, p.getUUID()));
+                p.displayClientMessage(Component.literal("Right-click: vote to cash out. The party keeps its banked loot."), true);
+                p.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.3f, 1.2f);
+            } else if (!looking && hover != null) {
+                hovers.remove(p.getUUID()).destroy();
+            }
+        }
+        hovers.entrySet().removeIf(e -> {
+            if (watching.contains(e.getKey())) return false;
+            e.getValue().destroy();
+            return true;
+        });
+    }
+
+    private boolean looksAt(ServerPlayer p) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 to = new Vec3(at.x, at.y + LOOK_Y, at.z).subtract(eye);
+        Vec3 look = p.getLookAngle();
+        double along = to.dot(look);
+        return along > 0 && along < LOOK_REACH && to.subtract(look.scale(along)).length() < LOOK_RADIUS;
+    }
+
+    /** One player's hover: a white outline round the gold cap and, over the name, what a click does. Shown to that player alone. */
+    private final class Hover extends ElementHolder {
+        private final UUID owner;
+        private final TextDisplayElement what;
+
+        Hover(UUID owner) {
+            this.owner = owner;
+            BlockDisplayElement cap = new BlockDisplayElement(Blocks.GOLD_BLOCK.defaultBlockState());
+            cap.setTranslation(new Vector3f(-0.42f, 1.0f, -0.42f));
+            cap.setScale(new Vector3f(0.84f, 0.12f, 0.84f));
+            cap.setGlowing(true);
+            cap.setGlowColorOverride(0xFFFFFF);
+            cap.setViewRange(0.8f);
+            cap.setShadowRadius(0);
+            addElement(cap);
+            what = line(this, 2.78, 0.6f, "", 0xFFFFFF);
+            ChunkAttachment.of(this, level, at);
+        }
+
+        @Override
+        public boolean startWatching(net.minecraft.server.network.ServerGamePacketListenerImpl handler) {
+            return handler.getPlayer().getUUID().equals(owner) && super.startWatching(handler);
+        }
+
+        void show(boolean voted) {
+            what.setText(lettered(voted ? "Right-click to take it back" : "Right-click to vote", 0xFFFFFF));
+            tick();
+        }
     }
 
     // ---- building ----------------------------------------------------------------------------------------------------------------
@@ -133,6 +213,10 @@ final class CashOutStand extends ElementHolder {
     }
 
     private TextDisplayElement line(double y, float scale, String text, int rgb) {
+        return line(this, y, scale, text, rgb);
+    }
+
+    private static TextDisplayElement line(ElementHolder holder, double y, float scale, String text, int rgb) {
         TextDisplayElement t = new TextDisplayElement(lettered(text, rgb));
         t.setBillboardMode(Display.BillboardConstraints.VERTICAL);
         t.setTextAlignment(Display.TextDisplay.Align.CENTER);
@@ -143,7 +227,7 @@ final class CashOutStand extends ElementHolder {
         t.setViewRange(0.8f);
         t.setScale(new Vector3f(scale, scale, scale));
         t.setOffset(new Vec3(0, y, 0));
-        return addElement(t);
+        return holder.addElement(t);
     }
 
     private static Component lettered(String text, int rgb) {

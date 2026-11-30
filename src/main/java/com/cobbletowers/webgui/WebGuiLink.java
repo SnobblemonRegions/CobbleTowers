@@ -173,6 +173,16 @@ final class WebGuiLink {
         }
     }
 
+    /** The Snobblemon page {@code player} has open, or null (none, or no Snobblemon bridge). Never throws. */
+    public static String openPageOf(ServerPlayer player) {
+        if (!direct() || bOpenPage == null) return null;
+        try {
+            return (String) bOpenPage.invokeExact(player);
+        } catch (Throwable ex) {
+            return null;
+        }
+    }
+
     private static RuntimeException rethrow(Throwable ex) {
         if (ex instanceof RuntimeException runtime) return runtime;
         if (ex instanceof Error error) throw error;

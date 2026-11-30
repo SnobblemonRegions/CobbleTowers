@@ -50,26 +50,64 @@ public final class CycleEnd {
         return tower.ascensionOf(run.floorIndex()) + 1;
     }
 
-    /** The party has just walked into the hall: at the end of a cycle, the title, the sound and the sparks. */
+    /**
+     * The party has just walked into the hall: at the end of a cycle, the sound and the sparks at once, and the title as soon as each player can see
+     * it. The Tower Completion screen opens at the same moment and would cover it (owner, 30 Nov 2026), so a player's title waits until that screen
+     * is closed: a short wait for it to open, then a look every half second.
+     */
     static void onArrival(MinecraftServer server, PersistedRun run) {
         int next = nextAscension(run);
         if (next <= 0) return;
-        Component title = Component.literal("TOWER CONQUERED").setStyle(Style.EMPTY.withColor(0xF2C744).withBold(true));
-        Component subtitle = Component.literal("Your loot is banked. Ascend for more, or cash out.").setStyle(Style.EMPTY.withColor(0xFFFFFF));
+        long now = System.currentTimeMillis();
         for (PersistedParticipant participant : IntermissionService.members(run)) {
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
             if (player == null) continue;
-            player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
-            player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
-            player.connection.send(new ClientboundSetTitleTextPacket(title));
             player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 0.9f, 1.0f);
             if (player.level() instanceof ServerLevel level) {
                 Vec3 at = player.position();
                 level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.x, at.y + 1.2, at.z, 40, 0.6, 0.8, 0.6, 0.35);
                 level.sendParticles(ParticleTypes.FIREWORK, at.x, at.y + 2.2, at.z, 24, 0.8, 0.4, 0.8, 0.08);
             }
+            TITLES.put(player.getUUID(), new Waiting(run.runId(), now + TITLE_WAIT_MILLIS, now + TITLE_GIVE_UP_MILLIS));
         }
         TowerLog.info("Run {} conquered its tower: the doors lead into Ascension {}", run.runId(), next);
+    }
+
+    /** The page that covers the title while it is open. */
+    static final String COMPLETION_PAGE = "ascensionlib_completion";
+    /** How long a title waits for the completion screen to open before it shows anyway; how long it waits for the screen to close at most. */
+    static final long TITLE_WAIT_MILLIS = 3_000, TITLE_GIVE_UP_MILLIS = 10 * 60_000;
+
+    private record Waiting(UUID runId, long from, long until) {}
+
+    private static final Map<UUID, Waiting> TITLES = new ConcurrentHashMap<>();
+    private static long lastLook;
+
+    /** Every half second: shows each waiting title whose player has nothing covering it. */
+    static void tick(MinecraftServer server, long now) {
+        if (TITLES.isEmpty() || now - lastLook < 500) return;
+        lastLook = now;
+        for (Map.Entry<UUID, Waiting> e : List.copyOf(TITLES.entrySet())) {
+            Waiting w = e.getValue();
+            ServerPlayer player = server.getPlayerList().getPlayer(e.getKey());
+            var run = com.cobbletowers.runtime.TowerRuns.get(w.runId());
+            if (player == null || now > w.until() || run.isEmpty() || nextAscension(run.get()) <= 0) {
+                TITLES.remove(e.getKey());
+                continue;
+            }
+            if (now < w.from() || COMPLETION_PAGE.equals(com.cobbletowers.webgui.WebGuiBridge.openPage(player))) continue;
+            TITLES.remove(e.getKey());
+            title(player, nextAscension(run.get()));
+        }
+    }
+
+    static void title(ServerPlayer player, int next) {
+        Component title = Component.literal("TOWER CONQUERED").setStyle(Style.EMPTY.withColor(0xF2C744).withBold(true));
+        Component subtitle = Component.literal("Ascend into Ascension " + next + " for more, or cash out at the stand.").setStyle(Style.EMPTY.withColor(0xFFFFFF));
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
+        player.connection.send(new ClientboundSetTitleTextPacket(title));
+        player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.MASTER, 0.6f, 1.2f);
     }
 
     /** Puts up (or keeps) the run's cash-out stand while it sits in the hall at the end of a cycle; takes it down anywhere else. */

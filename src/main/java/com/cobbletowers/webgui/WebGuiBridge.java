@@ -129,6 +129,11 @@ public final class WebGuiBridge {
     // ---- server to page
     // ----------------------------------------------------------------------------------------------
 
+    /** The Snobblemon page {@code player} has open, or null. */
+    public static String openPage(net.minecraft.server.level.ServerPlayer player) {
+        return WebGuiLink.openPageOf(player);
+    }
+
     /** The player asked for a screen by command: the next screen payload opens their page even if it looks open. */
     public static void userAsked(ServerPlayer player) {
         if (!linked) return;

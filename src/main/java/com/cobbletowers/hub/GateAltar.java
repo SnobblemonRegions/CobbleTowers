@@ -189,8 +189,9 @@ final class GateAltar extends ElementHolder {
         flat(new Vec3(t.x() + 0.2, 3.62, 0), 90, 0.9f, Component.literal("MODE").withColor(0xF2C744));
         flat(new Vec3(-t.x() - 0.2, 3.62, 0), -90, 0.9f, Component.literal("RULES").withColor(0xF2C744));
         rulesTitle = flat(new Vec3(-t.x() - 0.16, 2.25, 0), -90, 1.0f, Component.empty());
-        rulesBody = flat(new Vec3(-t.x() - 0.16, 1.45, 0), -90, 0.55f, Component.empty());
-        rulesFoot = flat(new Vec3(-t.x() - 0.16, 0.95, 0), -90, 0.45f, Component.empty());
+        rulesBody = flat(new Vec3(-t.x() - 0.16, 1.5, 0), -90, RULES_SCALE, Component.empty());           // one short line, read from the path
+        rulesBody.setLineWidth(300);
+        rulesFoot = flat(new Vec3(-t.x() - 0.16, 0.98, 0), -90, 0.5f, Component.empty());
         poseMotes(false);
         // The altar's body (owner, 25 Nov 2026: the barriers' outline showed over the lowered altar): one barrier block in its middle
         // column, which the model closes in on every side and from above so its outline never shows; anyone stepping onto the altar's
@@ -231,6 +232,18 @@ final class GateAltar extends ElementHolder {
         t.setScale(new Vector3f(scale, scale, scale));
         t.setOffset(new Vec3(0, y, 0));
         return addElement(t);
+    }
+
+    /** The rules board's one line per mode (owner, 30 Nov 2026: the full descriptions were too small to read from the path). */
+    static final java.util.Map<String, String> MODE_LINES = java.util.Map.of("standard", "The tower as it stands. No house rules.",
+            "hardcore", "Vendor closed. No items in boss fights.", "level_cap_50", "Everyone, foes too, capped at level 50.",
+            "monotype", "Every Pokémon must share one type.", "underdog", "No fully evolved or legendary Pokémon.",
+            "solo_gauntlet", "One player, three Pokémon at most.", "rental", "Draft a borrowed team from three packs.");
+    /** The size of that line on the rules board. */
+    static final float RULES_SCALE = 0.9f;
+
+    static String modeLine(String mode, String fallback) {
+        return MODE_LINES.getOrDefault(mode, fallback);
     }
 
     static final java.util.Map<String, String> MODE_NAMES = java.util.Map.of("standard", "Standard", "hardcore", "Hardcore", "level_cap_50",
