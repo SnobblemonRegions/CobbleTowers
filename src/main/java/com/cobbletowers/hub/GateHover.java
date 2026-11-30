@@ -64,8 +64,8 @@ final class GateHover extends ElementHolder {
         rulesCover = slab();
         rulesCover.setBrightness(new Brightness(4, 4));
         rulesTitle = text(1.0f, -90);
-        rulesBody = text(0.55f, -90);
-        rulesBody.setLineWidth(220);
+        rulesBody = text(GateAltar.RULES_SCALE, -90);
+        rulesBody.setLineWidth(300);
         rulesFoot = text(0.5f, -90);
         ChunkAttachment.ofTicking(this, altar.level(), altar.base());
     }
@@ -129,8 +129,8 @@ final class GateHover extends ElementHolder {
             box(rulesCover, new Vec3(fx - 0.005, 0.78, -2.75), new Vec3(0.01, 1.86, 5.5));
             rulesCover.setBlockState(Blocks.BLACK_CONCRETE.defaultBlockState());
             at(rulesTitle, new Vec3(fx - 0.01, 2.25, 0), -90);
-            at(rulesBody, new Vec3(fx - 0.01, 1.45, 0), -90);
-            at(rulesFoot, new Vec3(fx - 0.01, 0.95, 0), -90);
+            at(rulesBody, new Vec3(fx - 0.01, 1.5, 0), -90);
+            at(rulesFoot, new Vec3(fx - 0.01, 0.98, 0), -90);
             rulesTitle.setText(preview.modeTitle());
             rulesBody.setText(preview.modeRules());
             rulesFoot.setText(GateAltar.lettered("Preview", GateAltar.WHITE));

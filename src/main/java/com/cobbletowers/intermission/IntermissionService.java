@@ -233,6 +233,7 @@ public final class IntermissionService {
     }
 
     static void tick(MinecraftServer server, long now) {
+        CycleEnd.tick(server, now);
         for (UUID runId : List.copyOf(ROUNDS.keySet())) {
             // One run's fault must not stall the countdowns of the others.
             try {
