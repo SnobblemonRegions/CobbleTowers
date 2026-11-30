@@ -93,4 +93,22 @@ class RouteWallLayoutTest {
         assertEquals(4, b.links().stream().filter(l -> l.rgb() == RouteWallLayout.WALKED).count(), "one gold link per floor climbed");
         assertTrue(b.links().stream().anyMatch(l -> l.rgb() == RouteWallLayout.NEXT), "the ways on from here are lit");
     }
+
+    @Test
+    void theEndOfACycleBoardSaysTheTowerIsBeatenAndWhatComesNext() {
+        for (double[] size : new double[][] {{41, 3}, {41, 4}, {24, 7}}) {
+            RouteWallLayout.Board board = RouteWallLayout.banner(2, size[0], size[1]);
+            assertTrue(board.tiles().isEmpty() && board.links().isEmpty() && board.rings().isEmpty());
+            java.util.List<String> lines = board.labels().stream().map(RouteWallLayout.Label::text).toList();
+            assertEquals(java.util.List.of("TOWER CONQUERED", "ASCENSION 2 AHEAD", "STRONGER FOES · RICHER LOOT"), lines);
+            double above = Double.MAX_VALUE;
+            for (RouteWallLayout.Label l : board.labels()) {
+                assertTrue(l.v() + l.height() <= size[1] && l.v() - l.height() >= 0, "a line leaves the board: " + l);
+                assertTrue(l.v() < above, "the lines read top to bottom");
+                above = l.v();
+                // the draft face's capitals are about 6/7 as wide as tall, with a pixel between letters
+                assertTrue(l.text().length() * l.height() * 0.95 < size[0], "a line is wider than the board: " + l);
+            }
+        }
+    }
 }

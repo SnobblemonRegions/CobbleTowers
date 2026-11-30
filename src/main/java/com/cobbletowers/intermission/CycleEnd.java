@@ -1,0 +1,114 @@
+package com.cobbletowers.intermission;
+
+import com.cobbletowers.TowerLog;
+import com.cobbletowers.api.tower.RunState;
+import com.cobbletowers.ascension.AscensionPolicy;
+import com.cobbletowers.definition.FloorDoor;
+import com.cobbletowers.definition.FloorLayout;
+import com.cobbletowers.definition.TowerDefinition;
+import com.cobbletowers.definition.TowerDefinitionRegistry;
+import com.cobbletowers.persistence.PersistedParticipant;
+import com.cobbletowers.persistence.PersistedRun;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The end of an Ascension cycle (owner, 29 Nov 2026): the party has beaten the tower's last floor, its loot is banked, and the doors climb on into a
+ * harder Ascension with richer loot. The moment is told three ways: a title with a victory sound and sparks as the party arrives in the hall, the
+ * board over the doors turned into a banner ({@link com.cobbletowers.route.wall.RouteWalls}), and a cash-out stand in the hall for a party that
+ * would rather stop ({@link CashOutStand}).
+ */
+public final class CycleEnd {
+
+    /** How far into the hall the cash-out stand stands, from the doors' pedestals: well clear of the route cards and the way to each door. */
+    static final double STAND_OUT = 6.0;
+
+    private static final Map<UUID, CashOutStand> STANDS = new ConcurrentHashMap<>();
+
+    private CycleEnd() {}
+
+    /** The Ascension the doors lead into when the run sits in the hall at the end of a cycle; 0 anywhere else. */
+    public static int nextAscension(PersistedRun run) {
+        if (run.state() != RunState.INTERMISSION || run.options().isTrial()) return 0;
+        TowerDefinition tower = TowerDefinitionRegistry.content().towers().get(run.towerId());
+        if (tower == null || !tower.ascension() || !AscensionPolicy.isCycleEnd(run.floorIndex(), tower.floorCount())) return 0;
+        return tower.ascensionOf(run.floorIndex()) + 1;
+    }
+
+    /** The party has just walked into the hall: at the end of a cycle, the title, the sound and the sparks. */
+    static void onArrival(MinecraftServer server, PersistedRun run) {
+        int next = nextAscension(run);
+        if (next <= 0) return;
+        Component title = Component.literal("TOWER CONQUERED").setStyle(Style.EMPTY.withColor(0xF2C744).withBold(true));
+        Component subtitle = Component.literal("Your loot is banked. Ascend for more, or cash out.").setStyle(Style.EMPTY.withColor(0xFFFFFF));
+        for (PersistedParticipant participant : IntermissionService.members(run)) {
+            ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
+            if (player == null) continue;
+            player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
+            player.connection.send(new ClientboundSetTitleTextPacket(title));
+            player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 0.9f, 1.0f);
+            if (player.level() instanceof ServerLevel level) {
+                Vec3 at = player.position();
+                level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.x, at.y + 1.2, at.z, 40, 0.6, 0.8, 0.6, 0.35);
+                level.sendParticles(ParticleTypes.FIREWORK, at.x, at.y + 2.2, at.z, 24, 0.8, 0.4, 0.8, 0.08);
+            }
+        }
+        TowerLog.info("Run {} conquered its tower: the doors lead into Ascension {}", run.runId(), next);
+    }
+
+    /** Puts up (or keeps) the run's cash-out stand while it sits in the hall at the end of a cycle; takes it down anywhere else. */
+    static void stand(ServerLevel level, PersistedRun run, FloorLayout layout, BlockPos origin) {
+        CashOutStand shown = STANDS.get(run.runId());
+        if (nextAscension(run) <= 0 || layout.doors().isEmpty()) {
+            if (shown != null) drop(run.runId());
+            return;
+        }
+        if (shown != null && !shown.isGone()) return;
+        Vec3 at = spot(layout.doors(), origin);
+        STANDS.put(run.runId(), new CashOutStand(level, run.runId(), run.towerId(), at));
+        TowerLog.info("Run {}: cash-out stand put up at {}", run.runId(), BlockPos.containing(at).toShortString());
+    }
+
+    /**
+     * In the hall, {@value #STAND_OUT} blocks out from the pedestals, half way between the first door's and the middle door's: in sight of the party as
+     * it turns from the doors, and never in front of a route card or on the way to a door.
+     */
+    static Vec3 spot(List<FloorDoor> doors, BlockPos origin) {
+        FloorDoor middle = doors.get(doors.size() / 2);
+        BlockPos stand = middle.pedestal().in(origin);
+        BlockPos low = middle.open().minIn(origin);
+        BlockPos high = middle.open().maxIn(origin);
+        double dx = stand.getX() + 0.5 - (low.getX() + high.getX() + 1) / 2.0;
+        double dz = stand.getZ() + 0.5 - (low.getZ() + high.getZ() + 1) / 2.0;
+        double len = Math.max(0.001, Math.hypot(dx, dz));
+        BlockPos first = doors.get(0).pedestal().in(origin);
+        double sideX = doors.size() > 1 ? (first.getX() - stand.getX()) / 2.0 : 0, sideZ = doors.size() > 1 ? (first.getZ() - stand.getZ()) / 2.0 : 0;
+        return new Vec3(stand.getX() + 0.5 + dx / len * STAND_OUT + sideX, stand.getY(), stand.getZ() + 0.5 + dz / len * STAND_OUT + sideZ);
+    }
+
+    /** The run has left the hall or ended: its stand goes. */
+    public static void drop(UUID runId) {
+        CashOutStand shown = STANDS.remove(runId);
+        if (shown != null) shown.destroy();
+    }
+
+    static void forgetGone() {
+        STANDS.entrySet().removeIf(e -> e.getValue().isGone());
+    }
+}

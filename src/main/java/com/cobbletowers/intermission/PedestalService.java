@@ -205,6 +205,7 @@ public final class PedestalService {
         // A walkable tower: the chambers behind the doors are dressed for the stops the lanes lead to.
         com.cobbletowers.route.RoomDresser.dress(server, run, layout.get(), origin.get());
         com.cobbletowers.route.wall.RouteWalls.hall(level, run, layout.get(), origin.get());
+        CycleEnd.stand(level, run, layout.get(), origin.get());
         com.cobbletowers.trick.TrickOrTreatService.tend(server, run);
 
         BlockPos vendor = layout.get().exit().in(origin.get());
