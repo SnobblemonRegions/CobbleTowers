@@ -117,7 +117,7 @@ public final class RouteWalls {
     }
 
     /** The trim block of the hall board's frame: the tower's own trim (tools/tower_gen/themes.py). */
-    static BlockState trimOf(String trim) {
+    public static BlockState trimOf(String trim) {
         return switch (trim) {
             case "duskvale" -> Blocks.CALCITE.defaultBlockState();
             case "rootvale" -> Blocks.STRIPPED_OAK_WOOD.defaultBlockState();
@@ -128,11 +128,17 @@ public final class RouteWalls {
 
     private static void draw(Map<UUID, Shown> walls, ServerLevel level, PersistedRun run, BlockPos key, Vec3 corner, double width, double height,
                              Optional<RouteWallDisplay.Frame> frame) {
-        var snapshot = RouteBookService.snapshot(TowerDefinitionRegistry.content(), run);
-        if (snapshot.isEmpty()) return;
-        var s = snapshot.get();
-        int floorOffset = s.cycle() * s.map().rows();
-        RouteWallLayout.Board board = RouteWallLayout.layout(s.map(), s.trail(), s.reveal(), floorOffset, width, height);
+        RouteWallLayout.Board board;
+        int next = walls == HALL ? com.cobbletowers.intermission.CycleEnd.nextAscension(run) : 0;
+        if (next > 0) {
+            board = RouteWallLayout.banner(next, width, height);          // the route is walked: the board over the doors says so
+        } else {
+            var snapshot = RouteBookService.snapshot(TowerDefinitionRegistry.content(), run);
+            if (snapshot.isEmpty()) return;
+            var s = snapshot.get();
+            int floorOffset = s.cycle() * s.map().rows();
+            board = RouteWallLayout.layout(s.map(), s.trail(), s.reveal(), floorOffset, width, height);
+        }
         Object signature = List.of(board, key, corner, width, height, frame);
         Shown shown = walls.get(run.runId());
         if (shown != null && shown.signature().equals(signature)) return;

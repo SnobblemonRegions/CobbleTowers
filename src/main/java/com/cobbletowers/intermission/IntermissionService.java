@@ -83,6 +83,7 @@ public final class IntermissionService {
             // A tower that votes at pedestals makes its choices in the room: the screen is sent so an open page stays current, but a floor
             // clear never opens it over the world (it is still a button and a command away). A menu tower opens it as before.
             broadcast(server, run, cycleEndMessage(run), !PedestalService.enabled(run));
+            CycleEnd.onArrival(server, run);
         });
     }
 
@@ -184,6 +185,22 @@ public final class IntermissionService {
     private static Component button(String label, String command) {
         return Component.literal(label).withStyle(style -> style.withColor(ChatFormatting.AQUA).withUnderlined(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command)));
+    }
+
+    /** How many of the run's voters want to cash out, and how many voters there are: {votes, voters}. */
+    public static int[] cashOutTally(MinecraftServer server, UUID runId) {
+        Optional<PersistedRun> run = TowerRuns.get(runId);
+        IntermissionRound round = ROUNDS.get(runId);
+        if (run.isEmpty() || round == null) return new int[] {0, 0};
+        List<UUID> electorate = DraftService.voters(run.get());
+        int votes = (int) electorate.stream().filter(round::votedCashOut).count();
+        return new int[] {votes, electorate.size()};
+    }
+
+    /** Whether {@code player} has voted to cash out of the run's intermission. */
+    public static boolean votedCashOut(UUID runId, UUID player) {
+        IntermissionRound round = ROUNDS.get(runId);
+        return round != null && round.votedCashOut(player);
     }
 
     /** True when {@code player} is in a run that is at an intermission. */

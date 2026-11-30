@@ -95,6 +95,19 @@ public final class RouteWallLayout {
         return new Board(List.copyOf(tiles), List.copyOf(rings), List.copyOf(labels), List.copyOf(links));
     }
 
+    /**
+     * The board at the end of a cycle (owner, 29 Nov 2026): the party has walked the whole route, so the board over the doors tells them they beat
+     * the tower and that the doors climb on into Ascension {@code next}, harder and richer. Three centred lines, the first the largest.
+     */
+    public static Board banner(int next, double width, double height) {
+        double title = Math.min(height * 0.26, width * 0.045);
+        List<Label> labels = List.of(
+                new Label("TOWER CONQUERED", width / 2, height * 0.70, title, GOLD),
+                new Label("ASCENSION " + next + " AHEAD", width / 2, height * 0.41, title * 0.55, INK),
+                new Label("STRONGER FOES · RICHER LOOT", width / 2, height * 0.18, title * 0.42, DIM_INK));
+        return new Board(List.of(), List.of(), labels, List.of());
+    }
+
     static double u(int row, double margin, double colW) {
         return margin + (row + 0.5) * colW;
     }
