@@ -15,8 +15,12 @@
 // texture "season_keep.png" and a copy to season_keep/season_keep.png.
 (async function () {
   const fs = require('fs');
-  const ROOT = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/season_keep/';
-  const seed = JSON.parse(fs.readFileSync(ROOT + 'seed_parts.json', 'utf8'));
+  // window.BAKE_CONFIG lets another project use this painter (the Gate Altars: tools/tower_gen/gate_altar_bb): its folder, seed file,
+  // output texture, which top groups shade which (sets), and top groups never painted (skip). Unset, it bakes the Season Keep as always.
+  const CFG = Object.assign({ root: 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/season_keep/', seed: 'seed_parts.json',
+    out: 'season_keep.png', sets: null, skip: [], sparkleMin: 1.4 }, window.BAKE_CONFIG || {});   // sparkleMin: the smallest gold face given a sparkle
+  const ROOT = CFG.root;
+  const seed = JSON.parse(fs.readFileSync(ROOT + CFG.seed, 'utf8'));
   const MATS = seed.materials;
   const O = [8, 0, 8];
   const PX = 4;                                  // texels a unit
@@ -105,9 +109,9 @@
 
   // ---------------------------------------------------------------------------------------------------------------- occluders
   // a face is darkened only by parts always shown with it and never moving against it
-  const cubes = Cube.all.filter(c => MATS[c.name.split('|')[1]]);
+  const cubes = Cube.all.filter(c => MATS[c.name.split('|')[1]] && !CFG.skip.includes(topGroup(c)));
   const info = new Map(cubes.map(c => { const [a, b] = keepBox(c); return [c, { a, b, g: topGroup(c), rot: c.rotation.some(v => v !== 0) }]; }));
-  const SETS = {
+  const SETS = CFG.sets || {
     keep_body: ['keep_body', 'keep_body_glow', 'keep_crane'], keep_body_glow: ['keep_body', 'keep_body_glow', 'keep_crane'],
     keep_crane: ['keep_body', 'keep_body_glow', 'keep_crane'], keep_lid: ['keep_lid', 'keep_lid_glow'], keep_lid_glow: ['keep_lid', 'keep_lid_glow'],
     keep_hoard: ['keep_hoard', 'keep_body', 'keep_body_glow'],
@@ -255,7 +259,7 @@
     const { f, u, v, su, sv } = ctx;
     const s = isSide(f) ? ctx.h + ctx.p[1] * 0.8 : ctx.p[0] + ctx.p[2] * 0.8;
     const m = ((s % 4.5) + 4.5) % 4.5;
-    if (su >= 1.4 && sv >= 1.4) {                                    // a sparkle on bigger pieces
+    if (su >= CFG.sparkleMin && sv >= CFG.sparkleMin) {              // a sparkle on bigger pieces
       const sx = Math.floor(su * 0.3 * 4) / 4 + 0.125, sy = Math.floor(sv * 0.35 * 4) / 4 + 0.125;
       const dx = Math.abs(u - sx), dy = Math.abs(v - sy);
       if ((dx < 0.13 && dy < 0.4) || (dy < 0.13 && dx < 0.4)) return 3;
@@ -344,7 +348,31 @@
     if (d < 0.28) return m + dv < 0 ? 2 : 1;                         // round studs round the band (diamonds clipped into T shapes)
     return d < 0.4 ? -1 : 0;
   }
+  // ---- the Gate Altars' stone (tools/tower_gen/gate_altar_bb)
+  function polished(ctx) {                                         // smooth marble: a few soft veins, never speckle
+    const s = isSide(ctx.f) ? ctx.h + ctx.p[1] * 0.6 : ctx.p[0] + ctx.p[2] * 0.6;
+    if (ctx.part === 'dial' && ctx.f === 'up') {                     // a sundial engraved round the table's middle
+      const dx = ctx.p[0], dz = ctx.p[2], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+      const spoke = Math.abs(((a / (Math.PI / 8)) % 1 + 1) % 1 - 0.5) * 2;   // 0 on a spoke's line
+      if (r > 4.2 && r < 15.2 && spoke * r < 0.32) return { mat: 'dial_line', t: 0 };
+      if (Math.abs(r - 15.6) < 0.25 || Math.abs(r - 9.6) < 0.2) return { mat: 'dial_line', t: -1 };
+    }
+    const v = vnoise(s * 0.18, (isSide(ctx.f) ? ctx.p[1] : ctx.p[2]) * 0.5, 9);
+    return v > 0.78 ? 1 : 0;                                       // only soft highlights: grey patches read as dirt on marble
+  }
+  function fluted(ctx) {                                           // upright flutes: lit edge, the channel, its shade
+    if (!isSide(ctx.f)) return polished(ctx);
+    const k = ((ctx.h % 1.5) + 1.5) % 1.5;
+    return k < 0.25 ? 2 : k < 0.5 ? 0 : k < 1.0 ? -1 : k < 1.25 ? -2 : 0;
+  }
+  function moss(ctx) {                                             // soft clumps, lit on top
+    const s = isSide(ctx.f) ? ctx.h : ctx.p[0], t = isSide(ctx.f) ? ctx.p[1] : ctx.p[2];
+    const v = vnoise(s * 0.6, t * 0.6, 17);
+    if (isSide(ctx.f) && ctx.v > ctx.sv - 0.5 && hash(Math.floor(s * 2), 0, 18) < 0.5) return -2;   // ragged hanging edge
+    return v > 0.62 ? 1 : v < 0.3 ? -1 : 0;
+  }
   const SHADER = {
+    courses: c => courses(c, 1.25, 3.0), polished, fluted, moss,
     plaster: c => c.mat === 'plaster' ? plaster(c) : courses(c, 1.0, 2.5),
     cobble: c => cobble(c, c.mat === 'cobble_dk' ? 3.0 : 2.6),      // big cobbles: small ones read as gravel (critique)
     roof: c => shingles(c) + (c.part.startsWith('hat_') ? hatForm(c) : 0),
@@ -353,7 +381,7 @@
     rope, coinrim: coinRim, coinface: coinFace, coins: coinBed,
     flat: c => c.mat.startsWith('band_') ? band(c) : c.mat === 'iron' ? iron(c) : 0,
   };
-  const OUTLINED = new Set(['plaster', 'cobble', 'gold', 'wood', 'cloth', 'flat']);   // roofs draw their own shingle edges
+  const OUTLINED = new Set(['plaster', 'cobble', 'gold', 'wood', 'cloth', 'flat', 'courses', 'polished', 'fluted', 'moss']);   // roofs draw their own shingle edges
 
   // ---- emblems, one a tower, upscaled to 12 x 12 with an ink outline, on the banner's top panel
   const EMBLEM = {
@@ -501,9 +529,9 @@
   canvas.width = W; canvas.height = H;
   canvas.getContext('2d').putImageData(img, 0, 0);
   const url = canvas.toDataURL('image/png');
-  fs.writeFileSync(ROOT + 'season_keep.png', Buffer.from(url.split(',')[1], 'base64'));
+  fs.writeFileSync(ROOT + CFG.out, Buffer.from(url.split(',')[1], 'base64'));
   for (const t of [...Texture.all]) t.remove(true);
-  const tex = new Texture({ name: 'season_keep.png' }).fromDataURL(url).add(false);   // from memory: a path would hit Blockbench's image cache
+  const tex = new Texture({ name: CFG.out }).fromDataURL(url).add(false);   // from memory: a path would hit Blockbench's image cache
   Project.texture_width = W;
   Project.texture_height = H;
   for (const F of faces) {

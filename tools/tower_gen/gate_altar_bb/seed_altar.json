@@ -1,0 +1,2629 @@
+{
+ "materials": {
+  "neutral_base": {
+   "kind": "courses",
+   "rgb": "#d8d2c4",
+   "glow": false
+  },
+  "neutral_base2": {
+   "kind": "polished",
+   "rgb": "#ebe6da",
+   "glow": false
+  },
+  "ready_off": {
+   "kind": "polished",
+   "rgb": "#26262e",
+   "glow": false
+  },
+  "neutral_core": {
+   "kind": "fluted",
+   "rgb": "#f0ece2",
+   "glow": false
+  },
+  "neutral_trim": {
+   "kind": "gold",
+   "rgb": "#e0b23a",
+   "glow": false
+  },
+  "neutral_top": {
+   "kind": "polished",
+   "rgb": "#f4f1ea",
+   "glow": false
+  },
+  "rune_off": {
+   "kind": "polished",
+   "rgb": "#2a2a33",
+   "glow": false
+  },
+  "first": {
+   "kind": "crystal",
+   "rgb": "#dfe6f0",
+   "glow": true
+  },
+  "best": {
+   "kind": "crystal",
+   "rgb": "#ffd34d",
+   "glow": true
+  },
+  "neutral_focus": {
+   "kind": "gold",
+   "rgb": "#f2c744",
+   "glow": false
+  },
+  "neutral_focus_glow": {
+   "kind": "glow",
+   "rgb": "#ffd65a",
+   "glow": true
+  },
+  "neutral_accent": {
+   "kind": "gold",
+   "rgb": "#b8362e",
+   "glow": false
+  },
+  "neutral_floor": {
+   "kind": "courses",
+   "rgb": "#a9a49a",
+   "glow": false
+  },
+  "tideforge_base": {
+   "kind": "courses",
+   "rgb": "#3f8a86",
+   "glow": false
+  },
+  "tideforge_base2": {
+   "kind": "polished",
+   "rgb": "#5aa8a0",
+   "glow": false
+  },
+  "tideforge_core": {
+   "kind": "fluted",
+   "rgb": "#2f6f78",
+   "glow": false
+  },
+  "tideforge_trim": {
+   "kind": "gold",
+   "rgb": "#d9e6e8",
+   "glow": false
+  },
+  "tideforge_top": {
+   "kind": "polished",
+   "rgb": "#6cc0b6",
+   "glow": false
+  },
+  "tideforge_focus": {
+   "kind": "crystal",
+   "rgb": "#3fa9f5",
+   "glow": true
+  },
+  "tideforge_accent": {
+   "kind": "polished",
+   "rgb": "#e8806e",
+   "glow": false
+  },
+  "tideforge_floor": {
+   "kind": "courses",
+   "rgb": "#4e7d86",
+   "glow": false
+  },
+  "tideforge_focus_glow": {
+   "kind": "glow",
+   "rgb": "#bfe9ff",
+   "glow": true
+  },
+  "duskvale_base": {
+   "kind": "courses",
+   "rgb": "#3a3446",
+   "glow": false
+  },
+  "duskvale_base2": {
+   "kind": "polished",
+   "rgb": "#4a4258",
+   "glow": false
+  },
+  "duskvale_core": {
+   "kind": "fluted",
+   "rgb": "#2c2736",
+   "glow": false
+  },
+  "duskvale_trim": {
+   "kind": "gold",
+   "rgb": "#9a6ad8",
+   "glow": false
+  },
+  "duskvale_top": {
+   "kind": "polished",
+   "rgb": "#524a62",
+   "glow": false
+  },
+  "duskvale_focus_glow": {
+   "kind": "glow",
+   "rgb": "#c58cff",
+   "glow": true
+  },
+  "duskvale_focus": {
+   "kind": "flat",
+   "rgb": "#0d0b12",
+   "glow": false
+  },
+  "duskvale_accent": {
+   "kind": "crystal",
+   "rgb": "#b57bea",
+   "glow": true
+  },
+  "duskvale_floor": {
+   "kind": "courses",
+   "rgb": "#34303e",
+   "glow": false
+  },
+  "rootvale_base": {
+   "kind": "cobble",
+   "rgb": "#7d7464",
+   "glow": false
+  },
+  "rootvale_base2": {
+   "kind": "moss",
+   "rgb": "#5f8a3c",
+   "glow": false
+  },
+  "rootvale_core": {
+   "kind": "wood",
+   "rgb": "#6b4a2e",
+   "glow": false
+  },
+  "rootvale_trim": {
+   "kind": "wood",
+   "rgb": "#8f6a40",
+   "glow": false
+  },
+  "rootvale_top": {
+   "kind": "wood",
+   "rgb": "#9c7a4e",
+   "glow": false
+  },
+  "rootvale_focus": {
+   "kind": "glow",
+   "rgb": "#9be86a",
+   "glow": true
+  },
+  "rootvale_focus_glow": {
+   "kind": "moss",
+   "rgb": "#3f6f2a",
+   "glow": false
+  },
+  "rootvale_accent": {
+   "kind": "moss",
+   "rgb": "#4f7a32",
+   "glow": false
+  },
+  "rootvale_floor": {
+   "kind": "cobble",
+   "rgb": "#6e6a5c",
+   "glow": false
+  },
+  "rootvale_root": {
+   "kind": "fluted",
+   "rgb": "#5a3a22",
+   "glow": false
+  },
+  "dial_line": {
+   "kind": "gold",
+   "rgb": "#c9971f",
+   "glow": false
+  }
+ },
+ "towers": {
+  "neutral": {
+   "body": [
+    {
+     "part": "base",
+     "material": "neutral_base",
+     "from": [
+      -24,
+      0,
+      -24
+     ],
+     "to": [
+      24,
+      3,
+      24
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "neutral_base2",
+     "from": [
+      -21,
+      3,
+      -21
+     ],
+     "to": [
+      21,
+      6,
+      21
+     ]
+    },
+    {
+     "part": "core",
+     "material": "neutral_core",
+     "from": [
+      -12,
+      6,
+      -12
+     ],
+     "to": [
+      12,
+      14,
+      12
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      -13,
+      9,
+      -13
+     ],
+     "to": [
+      13,
+      10.5,
+      13
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      -13,
+      12,
+      -13
+     ],
+     "to": [
+      13,
+      14,
+      13
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "neutral_base2",
+     "from": [
+      -15,
+      6,
+      -15
+     ],
+     "to": [
+      -11,
+      12,
+      -11
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "neutral_base2",
+     "from": [
+      -15,
+      6,
+      11
+     ],
+     "to": [
+      -11,
+      12,
+      15
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "neutral_base2",
+     "from": [
+      11,
+      6,
+      -15
+     ],
+     "to": [
+      15,
+      12,
+      -11
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "neutral_base2",
+     "from": [
+      11,
+      6,
+      11
+     ],
+     "to": [
+      15,
+      12,
+      15
+     ]
+    },
+    {
+     "part": "top",
+     "material": "neutral_top",
+     "from": [
+      -17,
+      14,
+      -17
+     ],
+     "to": [
+      17,
+      17,
+      17
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      -18,
+      16,
+      -18
+     ],
+     "to": [
+      18,
+      17.6,
+      -15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      -18,
+      16,
+      15.5
+     ],
+     "to": [
+      18,
+      17.6,
+      18
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      -18,
+      16,
+      -15.5
+     ],
+     "to": [
+      -15.5,
+      17.6,
+      15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      15.5,
+      16,
+      -15.5
+     ],
+     "to": [
+      18,
+      17.6,
+      15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      -3.5,
+      17.5,
+      -3.5
+     ],
+     "to": [
+      3.5,
+      20,
+      3.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      -19.5,
+      6,
+      -3
+     ],
+     "to": [
+      -12,
+      9,
+      3
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "neutral_base2",
+     "from": [
+      -24.0,
+      7,
+      -3.5
+     ],
+     "to": [
+      -17.0,
+      10,
+      3.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "neutral_trim",
+     "from": [
+      12,
+      6,
+      -3
+     ],
+     "to": [
+      19.5,
+      9,
+      3
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "neutral_base2",
+     "from": [
+      17.0,
+      7,
+      -3.5
+     ],
+     "to": [
+      24.0,
+      10,
+      3.5
+     ]
+    }
+   ],
+   "body_glow": [],
+   "focus": [
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      -6,
+      23,
+      -1
+     ],
+     "to": [
+      6,
+      35,
+      1
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      8.0,
+      28.0,
+      -0.6
+     ],
+     "to": [
+      10.0,
+      30.0,
+      0.6
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      5.364,
+      34.364,
+      -0.6
+     ],
+     "to": [
+      7.364,
+      36.364,
+      0.6
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      -1.0,
+      37.0,
+      -0.6
+     ],
+     "to": [
+      1.0,
+      39.0,
+      0.6
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      -7.364,
+      34.364,
+      -0.6
+     ],
+     "to": [
+      -5.364,
+      36.364,
+      0.6
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      -10.0,
+      28.0,
+      -0.6
+     ],
+     "to": [
+      -8.0,
+      30.0,
+      0.6
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      -7.364,
+      21.636,
+      -0.6
+     ],
+     "to": [
+      -5.364,
+      23.636,
+      0.6
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      -1.0,
+      19.0,
+      -0.6
+     ],
+     "to": [
+      1.0,
+      21.0,
+      0.6
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "neutral_focus",
+     "from": [
+      5.364,
+      21.636,
+      -0.6
+     ],
+     "to": [
+      7.364,
+      23.636,
+      0.6
+     ]
+    }
+   ],
+   "focus_glow": [
+    {
+     "part": "focus",
+     "material": "neutral_focus_glow",
+     "from": [
+      -3.5,
+      25.5,
+      -1.6
+     ],
+     "to": [
+      3.5,
+      32.5,
+      1.6
+     ]
+    }
+   ],
+   "ref": [
+    {
+     "part": "ready0",
+     "material": "ready_off",
+     "from": [
+      -17,
+      3,
+      -23.6
+     ],
+     "to": [
+      17,
+      3.6,
+      -21.4
+     ]
+    },
+    {
+     "part": "ready1",
+     "material": "ready_off",
+     "from": [
+      21.4,
+      3,
+      -17
+     ],
+     "to": [
+      23.6,
+      3.6,
+      17
+     ]
+    },
+    {
+     "part": "ready2",
+     "material": "ready_off",
+     "from": [
+      -17,
+      3,
+      21.4
+     ],
+     "to": [
+      17,
+      3.6,
+      23.6
+     ]
+    },
+    {
+     "part": "ready3",
+     "material": "ready_off",
+     "from": [
+      -23.6,
+      3,
+      -17
+     ],
+     "to": [
+      -21.4,
+      3.6,
+      17
+     ]
+    },
+    {
+     "part": "rune0",
+     "material": "rune_off",
+     "from": [
+      -1.8,
+      17.5,
+      10.7
+     ],
+     "to": [
+      1.8,
+      18.4,
+      14.3
+     ]
+    },
+    {
+     "part": "rune1",
+     "material": "rune_off",
+     "from": [
+      -11.5729,
+      17.5,
+      5.9936
+     ],
+     "to": [
+      -7.9729,
+      18.4,
+      9.5936
+     ]
+    },
+    {
+     "part": "rune2",
+     "material": "rune_off",
+     "from": [
+      -13.9866,
+      17.5,
+      -4.5815
+     ],
+     "to": [
+      -10.3866,
+      18.4,
+      -0.9815
+     ]
+    },
+    {
+     "part": "rune3",
+     "material": "rune_off",
+     "from": [
+      -7.2235,
+      17.5,
+      -13.0621
+     ],
+     "to": [
+      -3.6235,
+      18.4,
+      -9.4621
+     ]
+    },
+    {
+     "part": "rune4",
+     "material": "rune_off",
+     "from": [
+      3.6235,
+      17.5,
+      -13.0621
+     ],
+     "to": [
+      7.2235,
+      18.4,
+      -9.4621
+     ]
+    },
+    {
+     "part": "rune5",
+     "material": "rune_off",
+     "from": [
+      10.3866,
+      17.5,
+      -4.5815
+     ],
+     "to": [
+      13.9866,
+      18.4,
+      -0.9815
+     ]
+    },
+    {
+     "part": "rune6",
+     "material": "rune_off",
+     "from": [
+      7.9729,
+      17.5,
+      5.9936
+     ],
+     "to": [
+      11.5729,
+      18.4,
+      9.5936
+     ]
+    }
+   ]
+  },
+  "tideforge": {
+   "body": [
+    {
+     "part": "base",
+     "material": "tideforge_base",
+     "from": [
+      -24,
+      0,
+      -24
+     ],
+     "to": [
+      24,
+      3,
+      24
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "tideforge_base2",
+     "from": [
+      -21,
+      3,
+      -21
+     ],
+     "to": [
+      21,
+      6,
+      21
+     ]
+    },
+    {
+     "part": "core",
+     "material": "tideforge_core",
+     "from": [
+      -12,
+      6,
+      -12
+     ],
+     "to": [
+      12,
+      14,
+      12
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      -13,
+      9,
+      -13
+     ],
+     "to": [
+      13,
+      10.5,
+      13
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      -13,
+      12,
+      -13
+     ],
+     "to": [
+      13,
+      14,
+      13
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "tideforge_base2",
+     "from": [
+      -15,
+      6,
+      -15
+     ],
+     "to": [
+      -11,
+      12,
+      -11
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "tideforge_base2",
+     "from": [
+      -15,
+      6,
+      11
+     ],
+     "to": [
+      -11,
+      12,
+      15
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "tideforge_base2",
+     "from": [
+      11,
+      6,
+      -15
+     ],
+     "to": [
+      15,
+      12,
+      -11
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "tideforge_base2",
+     "from": [
+      11,
+      6,
+      11
+     ],
+     "to": [
+      15,
+      12,
+      15
+     ]
+    },
+    {
+     "part": "top",
+     "material": "tideforge_top",
+     "from": [
+      -17,
+      14,
+      -17
+     ],
+     "to": [
+      17,
+      17,
+      17
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      -18,
+      16,
+      -18
+     ],
+     "to": [
+      18,
+      17.6,
+      -15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      -18,
+      16,
+      15.5
+     ],
+     "to": [
+      18,
+      17.6,
+      18
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      -18,
+      16,
+      -15.5
+     ],
+     "to": [
+      -15.5,
+      17.6,
+      15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      15.5,
+      16,
+      -15.5
+     ],
+     "to": [
+      18,
+      17.6,
+      15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      -3.5,
+      17.5,
+      -3.5
+     ],
+     "to": [
+      3.5,
+      20,
+      3.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      -19.5,
+      6,
+      -3
+     ],
+     "to": [
+      -12,
+      9,
+      3
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "tideforge_base2",
+     "from": [
+      -24.0,
+      7,
+      -3.5
+     ],
+     "to": [
+      -17.0,
+      10,
+      3.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "tideforge_trim",
+     "from": [
+      12,
+      6,
+      -3
+     ],
+     "to": [
+      19.5,
+      9,
+      3
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "tideforge_base2",
+     "from": [
+      17.0,
+      7,
+      -3.5
+     ],
+     "to": [
+      24.0,
+      10,
+      3.5
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "tideforge_accent",
+     "from": [
+      -22,
+      6,
+      -22
+     ],
+     "to": [
+      -19,
+      10,
+      -19
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "tideforge_accent",
+     "from": [
+      -21,
+      10,
+      -21
+     ],
+     "to": [
+      -20,
+      13,
+      -20
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "tideforge_accent",
+     "from": [
+      -22,
+      6,
+      19
+     ],
+     "to": [
+      -19,
+      10,
+      22
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "tideforge_accent",
+     "from": [
+      -21,
+      10,
+      20
+     ],
+     "to": [
+      -20,
+      13,
+      21
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "tideforge_accent",
+     "from": [
+      19,
+      6,
+      -22
+     ],
+     "to": [
+      22,
+      10,
+      -19
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "tideforge_accent",
+     "from": [
+      20,
+      10,
+      -21
+     ],
+     "to": [
+      21,
+      13,
+      -20
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "tideforge_accent",
+     "from": [
+      19,
+      6,
+      19
+     ],
+     "to": [
+      22,
+      10,
+      22
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "tideforge_accent",
+     "from": [
+      20,
+      10,
+      20
+     ],
+     "to": [
+      21,
+      13,
+      21
+     ]
+    }
+   ],
+   "body_glow": [],
+   "focus": [
+    {
+     "part": "focus",
+     "material": "tideforge_trim",
+     "from": [
+      -6,
+      27,
+      -6
+     ],
+     "to": [
+      6,
+      29,
+      6
+     ]
+    }
+   ],
+   "focus_glow": [
+    {
+     "part": "focus",
+     "material": "tideforge_focus",
+     "from": [
+      -5,
+      23,
+      -5
+     ],
+     "to": [
+      5,
+      33,
+      5
+     ]
+    }
+   ],
+   "ref": [
+    {
+     "part": "ready0",
+     "material": "ready_off",
+     "from": [
+      -17,
+      3,
+      -23.6
+     ],
+     "to": [
+      17,
+      3.6,
+      -21.4
+     ]
+    },
+    {
+     "part": "ready1",
+     "material": "ready_off",
+     "from": [
+      21.4,
+      3,
+      -17
+     ],
+     "to": [
+      23.6,
+      3.6,
+      17
+     ]
+    },
+    {
+     "part": "ready2",
+     "material": "ready_off",
+     "from": [
+      -17,
+      3,
+      21.4
+     ],
+     "to": [
+      17,
+      3.6,
+      23.6
+     ]
+    },
+    {
+     "part": "ready3",
+     "material": "ready_off",
+     "from": [
+      -23.6,
+      3,
+      -17
+     ],
+     "to": [
+      -21.4,
+      3.6,
+      17
+     ]
+    },
+    {
+     "part": "rune0",
+     "material": "rune_off",
+     "from": [
+      -1.8,
+      17.5,
+      10.7
+     ],
+     "to": [
+      1.8,
+      18.4,
+      14.3
+     ]
+    },
+    {
+     "part": "rune1",
+     "material": "rune_off",
+     "from": [
+      -11.5729,
+      17.5,
+      5.9936
+     ],
+     "to": [
+      -7.9729,
+      18.4,
+      9.5936
+     ]
+    },
+    {
+     "part": "rune2",
+     "material": "rune_off",
+     "from": [
+      -13.9866,
+      17.5,
+      -4.5815
+     ],
+     "to": [
+      -10.3866,
+      18.4,
+      -0.9815
+     ]
+    },
+    {
+     "part": "rune3",
+     "material": "rune_off",
+     "from": [
+      -7.2235,
+      17.5,
+      -13.0621
+     ],
+     "to": [
+      -3.6235,
+      18.4,
+      -9.4621
+     ]
+    },
+    {
+     "part": "rune4",
+     "material": "rune_off",
+     "from": [
+      3.6235,
+      17.5,
+      -13.0621
+     ],
+     "to": [
+      7.2235,
+      18.4,
+      -9.4621
+     ]
+    },
+    {
+     "part": "rune5",
+     "material": "rune_off",
+     "from": [
+      10.3866,
+      17.5,
+      -4.5815
+     ],
+     "to": [
+      13.9866,
+      18.4,
+      -0.9815
+     ]
+    },
+    {
+     "part": "rune6",
+     "material": "rune_off",
+     "from": [
+      7.9729,
+      17.5,
+      5.9936
+     ],
+     "to": [
+      11.5729,
+      18.4,
+      9.5936
+     ]
+    }
+   ]
+  },
+  "duskvale": {
+   "body": [
+    {
+     "part": "base",
+     "material": "duskvale_base",
+     "from": [
+      -24,
+      0,
+      -24
+     ],
+     "to": [
+      24,
+      3,
+      24
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "duskvale_base2",
+     "from": [
+      -21,
+      3,
+      -21
+     ],
+     "to": [
+      21,
+      6,
+      21
+     ]
+    },
+    {
+     "part": "core",
+     "material": "duskvale_core",
+     "from": [
+      -12,
+      6,
+      -12
+     ],
+     "to": [
+      12,
+      14,
+      12
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      -13,
+      9,
+      -13
+     ],
+     "to": [
+      13,
+      10.5,
+      13
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      -13,
+      12,
+      -13
+     ],
+     "to": [
+      13,
+      14,
+      13
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "duskvale_base2",
+     "from": [
+      -15,
+      6,
+      -15
+     ],
+     "to": [
+      -11,
+      12,
+      -11
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "duskvale_base2",
+     "from": [
+      -15,
+      6,
+      11
+     ],
+     "to": [
+      -11,
+      12,
+      15
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "duskvale_base2",
+     "from": [
+      11,
+      6,
+      -15
+     ],
+     "to": [
+      15,
+      12,
+      -11
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "duskvale_base2",
+     "from": [
+      11,
+      6,
+      11
+     ],
+     "to": [
+      15,
+      12,
+      15
+     ]
+    },
+    {
+     "part": "top",
+     "material": "duskvale_top",
+     "from": [
+      -17,
+      14,
+      -17
+     ],
+     "to": [
+      17,
+      17,
+      17
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      -18,
+      16,
+      -18
+     ],
+     "to": [
+      18,
+      17.6,
+      -15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      -18,
+      16,
+      15.5
+     ],
+     "to": [
+      18,
+      17.6,
+      18
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      -18,
+      16,
+      -15.5
+     ],
+     "to": [
+      -15.5,
+      17.6,
+      15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      15.5,
+      16,
+      -15.5
+     ],
+     "to": [
+      18,
+      17.6,
+      15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      -3.5,
+      17.5,
+      -3.5
+     ],
+     "to": [
+      3.5,
+      20,
+      3.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      -19.5,
+      6,
+      -3
+     ],
+     "to": [
+      -12,
+      9,
+      3
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "duskvale_base2",
+     "from": [
+      -24.0,
+      7,
+      -3.5
+     ],
+     "to": [
+      -17.0,
+      10,
+      3.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "duskvale_trim",
+     "from": [
+      12,
+      6,
+      -3
+     ],
+     "to": [
+      19.5,
+      9,
+      3
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "duskvale_base2",
+     "from": [
+      17.0,
+      7,
+      -3.5
+     ],
+     "to": [
+      24.0,
+      10,
+      3.5
+     ]
+    }
+   ],
+   "body_glow": [
+    {
+     "part": "accent",
+     "material": "duskvale_accent",
+     "from": [
+      -22,
+      6,
+      -22
+     ],
+     "to": [
+      -18,
+      12,
+      -18
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "duskvale_accent",
+     "from": [
+      -21,
+      12,
+      -21
+     ],
+     "to": [
+      -19,
+      16,
+      -19
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "duskvale_accent",
+     "from": [
+      -22,
+      6,
+      18
+     ],
+     "to": [
+      -18,
+      12,
+      22
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "duskvale_accent",
+     "from": [
+      -21,
+      12,
+      19
+     ],
+     "to": [
+      -19,
+      16,
+      21
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "duskvale_accent",
+     "from": [
+      18,
+      6,
+      -22
+     ],
+     "to": [
+      22,
+      12,
+      -18
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "duskvale_accent",
+     "from": [
+      19,
+      12,
+      -21
+     ],
+     "to": [
+      21,
+      16,
+      -19
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "duskvale_accent",
+     "from": [
+      18,
+      6,
+      18
+     ],
+     "to": [
+      22,
+      12,
+      22
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "duskvale_accent",
+     "from": [
+      19,
+      12,
+      19
+     ],
+     "to": [
+      21,
+      16,
+      21
+     ]
+    }
+   ],
+   "focus": [
+    {
+     "part": "focus",
+     "material": "duskvale_focus",
+     "from": [
+      -6,
+      23,
+      -1
+     ],
+     "to": [
+      6,
+      35,
+      1
+     ]
+    }
+   ],
+   "focus_glow": [
+    {
+     "part": "focus",
+     "material": "duskvale_focus_glow",
+     "from": [
+      -7.5,
+      21.5,
+      -2
+     ],
+     "to": [
+      7.5,
+      36.5,
+      -1
+     ]
+    }
+   ],
+   "ref": [
+    {
+     "part": "ready0",
+     "material": "ready_off",
+     "from": [
+      -17,
+      3,
+      -23.6
+     ],
+     "to": [
+      17,
+      3.6,
+      -21.4
+     ]
+    },
+    {
+     "part": "ready1",
+     "material": "ready_off",
+     "from": [
+      21.4,
+      3,
+      -17
+     ],
+     "to": [
+      23.6,
+      3.6,
+      17
+     ]
+    },
+    {
+     "part": "ready2",
+     "material": "ready_off",
+     "from": [
+      -17,
+      3,
+      21.4
+     ],
+     "to": [
+      17,
+      3.6,
+      23.6
+     ]
+    },
+    {
+     "part": "ready3",
+     "material": "ready_off",
+     "from": [
+      -23.6,
+      3,
+      -17
+     ],
+     "to": [
+      -21.4,
+      3.6,
+      17
+     ]
+    },
+    {
+     "part": "rune0",
+     "material": "rune_off",
+     "from": [
+      -1.8,
+      17.5,
+      10.7
+     ],
+     "to": [
+      1.8,
+      18.4,
+      14.3
+     ]
+    },
+    {
+     "part": "rune1",
+     "material": "rune_off",
+     "from": [
+      -11.5729,
+      17.5,
+      5.9936
+     ],
+     "to": [
+      -7.9729,
+      18.4,
+      9.5936
+     ]
+    },
+    {
+     "part": "rune2",
+     "material": "rune_off",
+     "from": [
+      -13.9866,
+      17.5,
+      -4.5815
+     ],
+     "to": [
+      -10.3866,
+      18.4,
+      -0.9815
+     ]
+    },
+    {
+     "part": "rune3",
+     "material": "rune_off",
+     "from": [
+      -7.2235,
+      17.5,
+      -13.0621
+     ],
+     "to": [
+      -3.6235,
+      18.4,
+      -9.4621
+     ]
+    },
+    {
+     "part": "rune4",
+     "material": "rune_off",
+     "from": [
+      3.6235,
+      17.5,
+      -13.0621
+     ],
+     "to": [
+      7.2235,
+      18.4,
+      -9.4621
+     ]
+    },
+    {
+     "part": "rune5",
+     "material": "rune_off",
+     "from": [
+      10.3866,
+      17.5,
+      -4.5815
+     ],
+     "to": [
+      13.9866,
+      18.4,
+      -0.9815
+     ]
+    },
+    {
+     "part": "rune6",
+     "material": "rune_off",
+     "from": [
+      7.9729,
+      17.5,
+      5.9936
+     ],
+     "to": [
+      11.5729,
+      18.4,
+      9.5936
+     ]
+    }
+   ]
+  },
+  "rootvale": {
+   "body": [
+    {
+     "part": "base",
+     "material": "rootvale_base",
+     "from": [
+      -24,
+      0,
+      -24
+     ],
+     "to": [
+      24,
+      3,
+      24
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "rootvale_base2",
+     "from": [
+      -21,
+      3,
+      -21
+     ],
+     "to": [
+      21,
+      6,
+      21
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      -12,
+      6,
+      -12
+     ],
+     "to": [
+      12,
+      14,
+      12
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      -13,
+      9,
+      -13
+     ],
+     "to": [
+      13,
+      10.5,
+      13
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      -13,
+      12,
+      -13
+     ],
+     "to": [
+      13,
+      14,
+      13
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "rootvale_base2",
+     "from": [
+      -15,
+      6,
+      -15
+     ],
+     "to": [
+      -11,
+      12,
+      -11
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "rootvale_base2",
+     "from": [
+      -15,
+      6,
+      11
+     ],
+     "to": [
+      -11,
+      12,
+      15
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "rootvale_base2",
+     "from": [
+      11,
+      6,
+      -15
+     ],
+     "to": [
+      15,
+      12,
+      -11
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "rootvale_base2",
+     "from": [
+      11,
+      6,
+      11
+     ],
+     "to": [
+      15,
+      12,
+      15
+     ]
+    },
+    {
+     "part": "top",
+     "material": "rootvale_top",
+     "from": [
+      -17,
+      14,
+      -17
+     ],
+     "to": [
+      17,
+      17,
+      17
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      -18,
+      16,
+      -18
+     ],
+     "to": [
+      18,
+      17.6,
+      -15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      -18,
+      16,
+      15.5
+     ],
+     "to": [
+      18,
+      17.6,
+      18
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      -18,
+      16,
+      -15.5
+     ],
+     "to": [
+      -15.5,
+      17.6,
+      15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      15.5,
+      16,
+      -15.5
+     ],
+     "to": [
+      18,
+      17.6,
+      15.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      -3.5,
+      17.5,
+      -3.5
+     ],
+     "to": [
+      3.5,
+      20,
+      3.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      -19.5,
+      6,
+      -3
+     ],
+     "to": [
+      -12,
+      9,
+      3
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "rootvale_base2",
+     "from": [
+      -24.0,
+      7,
+      -3.5
+     ],
+     "to": [
+      -17.0,
+      10,
+      3.5
+     ]
+    },
+    {
+     "part": "trim",
+     "material": "rootvale_trim",
+     "from": [
+      12,
+      6,
+      -3
+     ],
+     "to": [
+      19.5,
+      9,
+      3
+     ]
+    },
+    {
+     "part": "base2",
+     "material": "rootvale_base2",
+     "from": [
+      17.0,
+      7,
+      -3.5
+     ],
+     "to": [
+      24.0,
+      10,
+      3.5
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      -14,
+      3,
+      -14
+     ],
+     "to": [
+      -12,
+      12,
+      -12
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      -18,
+      3,
+      -14
+     ],
+     "to": [
+      -14,
+      5,
+      -12
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      -14,
+      3,
+      12
+     ],
+     "to": [
+      -12,
+      12,
+      14
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      -18,
+      3,
+      12
+     ],
+     "to": [
+      -14,
+      5,
+      14
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      12,
+      3,
+      -14
+     ],
+     "to": [
+      14,
+      12,
+      -12
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      14,
+      3,
+      -14
+     ],
+     "to": [
+      18,
+      5,
+      -12
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      12,
+      3,
+      12
+     ],
+     "to": [
+      14,
+      12,
+      14
+     ]
+    },
+    {
+     "part": "core",
+     "material": "rootvale_core",
+     "from": [
+      14,
+      3,
+      12
+     ],
+     "to": [
+      18,
+      5,
+      14
+     ]
+    },
+    {
+     "part": "accent",
+     "material": "rootvale_accent",
+     "from": [
+      -20,
+      6,
+      -20
+     ],
+     "to": [
+      20,
+      6.6,
+      20
+     ]
+    }
+   ],
+   "body_glow": [],
+   "focus": [
+    {
+     "part": "focus",
+     "material": "rootvale_focus_glow",
+     "from": [
+      -7,
+      20,
+      -1.5
+     ],
+     "to": [
+      -3,
+      24,
+      1.5
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "rootvale_focus_glow",
+     "from": [
+      3,
+      20,
+      -1.5
+     ],
+     "to": [
+      7,
+      24,
+      1.5
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "rootvale_focus_glow",
+     "from": [
+      -1.5,
+      20,
+      -7
+     ],
+     "to": [
+      1.5,
+      24,
+      -3
+     ]
+    },
+    {
+     "part": "focus",
+     "material": "rootvale_focus_glow",
+     "from": [
+      -1.5,
+      20,
+      3
+     ],
+     "to": [
+      1.5,
+      24,
+      7
+     ]
+    }
+   ],
+   "focus_glow": [
+    {
+     "part": "focus",
+     "material": "rootvale_focus",
+     "from": [
+      -3.5,
+      22,
+      -3.5
+     ],
+     "to": [
+      3.5,
+      31,
+      3.5
+     ]
+    }
+   ],
+   "ref": [
+    {
+     "part": "ready0",
+     "material": "ready_off",
+     "from": [
+      -17,
+      3,
+      -23.6
+     ],
+     "to": [
+      17,
+      3.6,
+      -21.4
+     ]
+    },
+    {
+     "part": "ready1",
+     "material": "ready_off",
+     "from": [
+      21.4,
+      3,
+      -17
+     ],
+     "to": [
+      23.6,
+      3.6,
+      17
+     ]
+    },
+    {
+     "part": "ready2",
+     "material": "ready_off",
+     "from": [
+      -17,
+      3,
+      21.4
+     ],
+     "to": [
+      17,
+      3.6,
+      23.6
+     ]
+    },
+    {
+     "part": "ready3",
+     "material": "ready_off",
+     "from": [
+      -23.6,
+      3,
+      -17
+     ],
+     "to": [
+      -21.4,
+      3.6,
+      17
+     ]
+    },
+    {
+     "part": "rune0",
+     "material": "rune_off",
+     "from": [
+      -1.8,
+      17.5,
+      10.7
+     ],
+     "to": [
+      1.8,
+      18.4,
+      14.3
+     ]
+    },
+    {
+     "part": "rune1",
+     "material": "rune_off",
+     "from": [
+      -11.5729,
+      17.5,
+      5.9936
+     ],
+     "to": [
+      -7.9729,
+      18.4,
+      9.5936
+     ]
+    },
+    {
+     "part": "rune2",
+     "material": "rune_off",
+     "from": [
+      -13.9866,
+      17.5,
+      -4.5815
+     ],
+     "to": [
+      -10.3866,
+      18.4,
+      -0.9815
+     ]
+    },
+    {
+     "part": "rune3",
+     "material": "rune_off",
+     "from": [
+      -7.2235,
+      17.5,
+      -13.0621
+     ],
+     "to": [
+      -3.6235,
+      18.4,
+      -9.4621
+     ]
+    },
+    {
+     "part": "rune4",
+     "material": "rune_off",
+     "from": [
+      3.6235,
+      17.5,
+      -13.0621
+     ],
+     "to": [
+      7.2235,
+      18.4,
+      -9.4621
+     ]
+    },
+    {
+     "part": "rune5",
+     "material": "rune_off",
+     "from": [
+      10.3866,
+      17.5,
+      -4.5815
+     ],
+     "to": [
+      13.9866,
+      18.4,
+      -0.9815
+     ]
+    },
+    {
+     "part": "rune6",
+     "material": "rune_off",
+     "from": [
+      7.9729,
+      17.5,
+      5.9936
+     ],
+     "to": [
+      11.5729,
+      18.4,
+      9.5936
+     ]
+    }
+   ]
+  }
+ },
+ "layout": {
+  "body_up": 1.5,
+  "runes": [
+   [
+    0.0,
+    1.1219,
+    0.7812
+   ],
+   [
+    -0.6108,
+    1.1219,
+    0.4871
+   ],
+   [
+    -0.7617,
+    1.1219,
+    -0.1738
+   ],
+   [
+    -0.339,
+    1.1219,
+    -0.7039
+   ],
+   [
+    0.339,
+    1.1219,
+    -0.7039
+   ],
+   [
+    0.7617,
+    1.1219,
+    -0.1738
+   ],
+   [
+    0.6108,
+    1.1219,
+    0.4871
+   ]
+  ],
+  "ready": [
+   0.0,
+   0.2062,
+   -1.4062
+  ],
+  "plates": {
+   "x": 0.66,
+   "y": 0.93,
+   "z": 1.22
+  },
+  "focus": {
+   "neutral": [
+    0.0,
+    1.8125,
+    0.0
+   ],
+   "tideforge": [
+    0.0,
+    1.75,
+    0.0
+   ],
+   "duskvale": [
+    0.0,
+    1.8125,
+    -0.0312
+   ],
+   "rootvale": [
+    0.0,
+    1.5938,
+    0.0
+   ]
+  }
+ }
+}
