@@ -13,9 +13,9 @@ import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Season Keep's item models (owner, 30 Nov 2026: the Records Hall's chest became a little castle), written by
- * {@code tools/tower_gen/season_keep_export.py}; and the floor ring's lit tier mark and the screen's two icons, written by
- * {@code season_chest_export.py}.
+ * The Season Keep's item models (owner, 30 Nov 2026: the Records Hall's chest became a little castle), exported from the Blockbench
+ * project {@code tools/tower_gen/season_keep/season_keep.bbmodel} by {@code season_keep/export.js}, whose positions are in
+ * {@code season_keep/seed_parts.json}; and the floor ring's lit tier mark and the screen's two icons, written by {@code season_chest_export.py}.
  *
  * <p>The keep's parts are drawn from its foot (the middle of its underside, +z its front) moved so the display sits {@link #MODEL_UP} above
  * the foot: the body and its glowing bits, the roof (the lid, lifted by moving its display), and the hoard shown while the roof is up. Each
@@ -31,8 +31,9 @@ public final class SeasonChestModels {
     public static final Map<String, Vec3> CRYSTALS = new LinkedHashMap<>();
 
     static {
-        // on the tips of the witch-hat roofs, which bend outward (the export prints these)
-        double x = 1.0462, z = 0.7962, y = 2.5352;
+        // standing in the gold cups on the witch-hat roofs, over each turret's middle (tools/tower_gen/season_keep/seed_parts.json's
+        // crystals, in blocks)
+        double x = 0.9375, z = 0.6875, y = 2.17;
         CRYSTALS.put("neutral", new Vec3(-x, y, z));
         CRYSTALS.put("rootvale", new Vec3(x, y, z));
         CRYSTALS.put("tideforge", new Vec3(-x, y, -z));
@@ -43,7 +44,7 @@ public final class SeasonChestModels {
      *  its two halves' displays (an item model is at most three blocks tall), the winch wheel's middle, the bottom of the pulley at the
      *  boom's tip, and where the rope meets the hook on the roof's crown while the roof is down. */
     public static final double CRANE_LO_UP = 1.625, CRANE_HI_UP = 4.25, PULLEY_Y = 3.375, HOOK_TOP = 2.0375;
-    public static final Vec3 WHEEL = new Vec3(0.2125, 0.475, -0.9875);
+    public static final Vec3 WHEEL = new Vec3(-1.396875, 0.475, 0.0);   // on the winch cabin's outer face, beside the west wall
 
     /** How long the rope from the pulley to the hook is (blocks) with the roof lifted by {@code lift}. */
     public static float ropeFor(float lift) {

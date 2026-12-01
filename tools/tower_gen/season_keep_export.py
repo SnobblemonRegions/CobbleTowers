@@ -23,6 +23,11 @@ Written:
   models/season_chest/inlay.json, locked.json, claimed.json and their textures, as before (season_chest_export.py)
 
     py -3.12 tools/tower_gen/season_keep_export.py [--preview out.png]
+
+Blockbench owns the models now (owner's Blockbench detailing pass, 30 Nov 2026). Every model and the atlas listed above is written from
+tools/tower_gen/season_keep/season_keep.bbmodel by season_keep/export.js, so this script no longer writes them: run as it is, it only
+prints its constants and draws the preview. Its geometry is still the seed (season_keep/seed_parts.py reads it) and its paint makes the
+material tiles bake.js samples. Pass --overwrite-blockbench-models only to throw the Blockbench work away and go back to the generator's models.
 """
 from __future__ import annotations
 
@@ -631,6 +636,15 @@ def split_glow(parts):
 
 
 def main(argv) -> int:
+    if "--overwrite-blockbench-models" not in argv:
+        body()
+        print("season_keep_export: the models and atlas come from Blockbench now (season_keep/season_keep.bbmodel); nothing written.")
+        for t, (x, y, z) in CRYSTALS.items():
+            print(f"  crystal {t}: new Vec3({x / 16:.4f}, {y / 16:.4f}, {z / 16:.4f})")
+        if "--preview" in argv:
+            import keep_preview
+            keep_preview.sheet(Path(argv[argv.index("--preview") + 1]))
+        return 0
     atlas = Atlas(MATS)
     TEXTURE.parent.mkdir(parents=True, exist_ok=True)
     atlas.img.save(TEXTURE)
