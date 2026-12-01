@@ -85,7 +85,7 @@ class HubPortalsTest {
     }
 
     @Test
-    @DisplayName("Records Hall (20 Nov 2026): three board columns, three statues, sixteen tier marks in the floor ring, the Season Chest on the dais step, a trophy case per tower")
+    @DisplayName("Records Hall (20 Nov 2026): three board columns, three statues, sixteen tier marks in the floor ring, the Season Keep on the floor before the dais, a trophy case per tower")
     void records() {
         HubLayout.Records r = HubLayout.load().records().orElseThrow();
         assertEquals(3, r.board().size());
@@ -104,12 +104,18 @@ class HubPortalsTest {
             assertTrue(d > 7.4 && d < 9.4, "a tier mark off the ring path: " + d);
             assertEquals(c.y(), p.y(), 1e-9, "a tier mark not at floor level");
         }
-        // the Season Chest (2 wide, 1.1 deep) sits on the dais's front step (3.9 to 5.4 out, one block up) and faces the door
+        // the Season Keep (3 wide, 1.2 behind its middle, 1.4 in front with its steps) stands on the floor in front of the dais, so a standing
+        // player sees into it when its roof lifts (owner, 1 Dec 2026): its back clear of the dais's edge blocks (to ~5.9 out), its front inside
+        // the trophy cases (12.5), no tier mark under it, and it faces the door
         HubLayout.Point chest = r.chest();
         double cx = chest.x() - (c.x() + 0.5), cz = chest.z() - (c.z() + 0.5);
         double d = Math.hypot(cx, cz);
-        assertTrue(d - 0.55 >= 3.9 && Math.hypot(d + 0.55, 1.0) <= 5.4, "the chest hangs off the dais step: " + d);
-        assertEquals(c.y() + 1, chest.y(), 1e-9);
+        assertTrue(d - 1.2 >= 5.9, "the keep's back runs into the dais: " + d);
+        assertTrue(d + 1.4 <= 12.5, "the keep's front runs into the trophy cases: " + d);
+        assertEquals(c.y(), chest.y(), 1e-9, "the keep is not on the floor");
+        for (HubLayout.Point p : r.track()) {
+            assertTrue(Math.hypot(p.x() - chest.x(), p.z() - chest.z()) > 1.8, "a tier mark under the keep");
+        }
         double faces = Math.toRadians(r.chestFacing());
         assertTrue((Math.sin(faces) * cx + Math.cos(faces) * cz) / d > 0.99, "the chest's front does not face out from the dais");
         HubLayout.Point door = r.rank();

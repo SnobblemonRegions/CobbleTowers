@@ -1702,7 +1702,9 @@ def trials_pavilion(g: Grid, veil: bool = False) -> None:
 
 RECORDS_TRACK = 16                             # the season track's tier marks inlaid in the floor ring (the mod lights each viewer's own)
 TRACK_R = 8.5                                  # the ring's radius: inside the trophy cases (fronts at 12.5), outside the dais (5.4)
-CHEST_R = 4.6                                  # the Season Chest, on the dais's front step (3.9 to 5.4), facing the door
+CHEST_R = 7.3                                  # the Season Keep, on the floor in front of the dais (5.4, its edge blocks to ~5.9) toward the door, clear of the
+                                               # dais (owner, 1 Dec 2026: "on the ground so players can see inside when it opens"; it stood on
+                                               # the dais's front step at 4.6, a block up, so a standing player's eye was level with its walls)
 INLAY = "minecraft:chiseled_polished_blackstone"
 MASTERY_ORDER = ("neutral", "tideforge", "duskvale", "rootvale")
 
@@ -1748,7 +1750,7 @@ def records_layout() -> dict:
                           "facing": round(math.degrees(math.atan2(-ax, -az)), 1)}
     return {"centre": [px, G, pz], "radius": R, "board": columns, "board_facing": round(math.degrees(math.atan2(ux, uz)), 1),
             "statues": statues, "track": track, "shelves": shelves,
-            "chest": pt(px + 0.5 + ux * CHEST_R, G + 1, pz + 0.5 + uz * CHEST_R), "chest_facing": round(math.degrees(math.atan2(ux, uz)), 1), "rank": pt(px + 0.5 + ux * (R - 3.5), G + 3, pz + 0.5 + uz * (R - 3.5))}
+            "chest": pt(px + 0.5 + ux * CHEST_R, G, pz + 0.5 + uz * CHEST_R), "chest_facing": round(math.degrees(math.atan2(ux, uz)), 1), "rank": pt(px + 0.5 + ux * (R - 3.5), G + 3, pz + 0.5 + uz * (R - 3.5))}
 
 
 def records_hall(g: Grid) -> None:
