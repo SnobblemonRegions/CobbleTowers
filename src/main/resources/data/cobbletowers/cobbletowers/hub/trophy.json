@@ -515,20 +515,36 @@
   },
   "glow": {
     "neutral": [
+      "challenger_ascended",
       "depth_ascended",
-      "flawless_ascended"
+      "flawless_ascended",
+      "score_ascended",
+      "solo_ascended",
+      "speed_ascended"
     ],
     "tideforge": [
+      "challenger_ascended",
       "depth_ascended",
-      "flawless_ascended"
+      "flawless_ascended",
+      "score_ascended",
+      "solo_ascended",
+      "speed_ascended"
     ],
     "duskvale": [
+      "challenger_ascended",
       "depth_ascended",
-      "flawless_ascended"
+      "flawless_ascended",
+      "score_ascended",
+      "solo_ascended",
+      "speed_ascended"
     ],
     "rootvale": [
+      "challenger_ascended",
       "depth_ascended",
-      "flawless_ascended"
+      "flawless_ascended",
+      "score_ascended",
+      "solo_ascended",
+      "speed_ascended"
     ]
   },
   "ladders": {
@@ -538,7 +554,7 @@
       1.375
     ],
     "flawless": [
-      0.0,
+      0,
       2.125,
       1.375
     ],
@@ -553,7 +569,7 @@
       2.375
     ],
     "challenger": [
-      0.0,
+      0,
       1.125,
       2.375
     ],

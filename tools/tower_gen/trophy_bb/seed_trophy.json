@@ -1,0 +1,644 @@
+{
+ "materials": {
+  "neutral_t_stone": {
+   "kind": "polished",
+   "rgb": "#a19eaa",
+   "glow": false
+  },
+  "neutral_t_stone_dk": {
+   "kind": "polished",
+   "rgb": "#7c7987",
+   "glow": false
+  },
+  "neutral_ebony": {
+   "kind": "polished",
+   "rgb": "#3b3040",
+   "glow": false
+  },
+  "neutral_blade": {
+   "kind": "gold",
+   "rgb": "#e3e8ee",
+   "glow": false
+  },
+  "neutral_blade_stone": {
+   "kind": "polished",
+   "rgb": "#b9b6c2",
+   "glow": false
+  },
+  "neutral_sand": {
+   "kind": "polished",
+   "rgb": "#ecd08a",
+   "glow": false
+  },
+  "neutral_glass": {
+   "kind": "window",
+   "rgb": "#cfe6ee",
+   "glow": false
+  },
+  "neutral_linen": {
+   "kind": "cloth",
+   "rgb": "#d9ccaa",
+   "glow": false
+  },
+  "neutral_cloth": {
+   "kind": "cloth",
+   "rgb": "#c23a30",
+   "glow": false
+  },
+  "neutral_enamel": {
+   "kind": "polished",
+   "rgb": "#c23a30",
+   "glow": false
+  },
+  "neutral_gem_glow": {
+   "kind": "crystal",
+   "rgb": "#ffd65a",
+   "glow": true
+  },
+  "neutral_glow": {
+   "kind": "glow",
+   "rgb": "#ffd65a",
+   "glow": true
+  },
+  "neutral_halo": {
+   "kind": "glow",
+   "rgb": "#ffd65a",
+   "glow": true
+  },
+  "neutral_sand_glow": {
+   "kind": "glow",
+   "rgb": "#ffe7a0",
+   "glow": true
+  },
+  "neutral_t_bronze": {
+   "kind": "gold",
+   "rgb": "#c47a3a",
+   "glow": false
+  },
+  "neutral_t_silver": {
+   "kind": "gold",
+   "rgb": "#d2d8e2",
+   "glow": false
+  },
+  "neutral_t_gold": {
+   "kind": "gold",
+   "rgb": "#f0c23c",
+   "glow": false
+  },
+  "neutral_t_ascended": {
+   "kind": "gold",
+   "rgb": "#fbe7a6",
+   "glow": false
+  },
+  "neutral_gem_stone": {
+   "kind": "crystal",
+   "rgb": "#a7a4b4",
+   "glow": false
+  },
+  "neutral_gem_bronze": {
+   "kind": "crystal",
+   "rgb": "#f0a050",
+   "glow": false
+  },
+  "neutral_gem_silver": {
+   "kind": "crystal",
+   "rgb": "#bfe0ff",
+   "glow": false
+  },
+  "neutral_gem_gold": {
+   "kind": "crystal",
+   "rgb": "#e8394e",
+   "glow": false
+  },
+  "neutral_case_base": {
+   "kind": "courses",
+   "rgb": "#d8d2c4",
+   "glow": false
+  },
+  "neutral_case_base2": {
+   "kind": "polished",
+   "rgb": "#ebe6da",
+   "glow": false
+  },
+  "neutral_case_core": {
+   "kind": "fluted",
+   "rgb": "#f0ece2",
+   "glow": false
+  },
+  "neutral_case_trim": {
+   "kind": "gold",
+   "rgb": "#e0b23a",
+   "glow": false
+  },
+  "neutral_case_top": {
+   "kind": "polished",
+   "rgb": "#f4f1ea",
+   "glow": false
+  },
+  "neutral_case_accent": {
+   "kind": "gold",
+   "rgb": "#b8362e",
+   "glow": false
+  },
+  "neutral_case_floor": {
+   "kind": "courses",
+   "rgb": "#a9a49a",
+   "glow": false
+  },
+  "neutral_case_strip": {
+   "kind": "glow",
+   "rgb": "#ffd65a",
+   "glow": true
+  },
+  "tideforge_t_stone": {
+   "kind": "polished",
+   "rgb": "#a19eaa",
+   "glow": false
+  },
+  "tideforge_t_stone_dk": {
+   "kind": "polished",
+   "rgb": "#7c7987",
+   "glow": false
+  },
+  "tideforge_ebony": {
+   "kind": "polished",
+   "rgb": "#3b3040",
+   "glow": false
+  },
+  "tideforge_blade": {
+   "kind": "gold",
+   "rgb": "#e3e8ee",
+   "glow": false
+  },
+  "tideforge_blade_stone": {
+   "kind": "polished",
+   "rgb": "#b9b6c2",
+   "glow": false
+  },
+  "tideforge_sand": {
+   "kind": "polished",
+   "rgb": "#ecd08a",
+   "glow": false
+  },
+  "tideforge_glass": {
+   "kind": "window",
+   "rgb": "#cfe6ee",
+   "glow": false
+  },
+  "tideforge_linen": {
+   "kind": "cloth",
+   "rgb": "#d9ccaa",
+   "glow": false
+  },
+  "tideforge_cloth": {
+   "kind": "cloth",
+   "rgb": "#2a78c8",
+   "glow": false
+  },
+  "tideforge_enamel": {
+   "kind": "polished",
+   "rgb": "#2a78c8",
+   "glow": false
+  },
+  "tideforge_gem_glow": {
+   "kind": "crystal",
+   "rgb": "#46b4ff",
+   "glow": true
+  },
+  "tideforge_glow": {
+   "kind": "glow",
+   "rgb": "#46b4ff",
+   "glow": true
+  },
+  "tideforge_halo": {
+   "kind": "glow",
+   "rgb": "#46b4ff",
+   "glow": true
+  },
+  "tideforge_sand_glow": {
+   "kind": "glow",
+   "rgb": "#ffe7a0",
+   "glow": true
+  },
+  "tideforge_t_bronze": {
+   "kind": "gold",
+   "rgb": "#c47a3a",
+   "glow": false
+  },
+  "tideforge_t_silver": {
+   "kind": "gold",
+   "rgb": "#d2d8e2",
+   "glow": false
+  },
+  "tideforge_t_gold": {
+   "kind": "gold",
+   "rgb": "#f0c23c",
+   "glow": false
+  },
+  "tideforge_t_ascended": {
+   "kind": "gold",
+   "rgb": "#fbe7a6",
+   "glow": false
+  },
+  "tideforge_gem_stone": {
+   "kind": "crystal",
+   "rgb": "#a7a4b4",
+   "glow": false
+  },
+  "tideforge_gem_bronze": {
+   "kind": "crystal",
+   "rgb": "#f0a050",
+   "glow": false
+  },
+  "tideforge_gem_silver": {
+   "kind": "crystal",
+   "rgb": "#bfe0ff",
+   "glow": false
+  },
+  "tideforge_gem_gold": {
+   "kind": "crystal",
+   "rgb": "#e8394e",
+   "glow": false
+  },
+  "tideforge_case_base": {
+   "kind": "courses",
+   "rgb": "#3f8a86",
+   "glow": false
+  },
+  "tideforge_case_base2": {
+   "kind": "polished",
+   "rgb": "#5aa8a0",
+   "glow": false
+  },
+  "tideforge_case_core": {
+   "kind": "fluted",
+   "rgb": "#2f6f78",
+   "glow": false
+  },
+  "tideforge_case_trim": {
+   "kind": "gold",
+   "rgb": "#d9e6e8",
+   "glow": false
+  },
+  "tideforge_case_top": {
+   "kind": "polished",
+   "rgb": "#6cc0b6",
+   "glow": false
+  },
+  "tideforge_case_accent": {
+   "kind": "cobble",
+   "rgb": "#e8806e",
+   "glow": false
+  },
+  "tideforge_case_floor": {
+   "kind": "courses",
+   "rgb": "#4e7d86",
+   "glow": false
+  },
+  "tideforge_case_strip": {
+   "kind": "glow",
+   "rgb": "#46b4ff",
+   "glow": true
+  },
+  "duskvale_t_stone": {
+   "kind": "polished",
+   "rgb": "#a19eaa",
+   "glow": false
+  },
+  "duskvale_t_stone_dk": {
+   "kind": "polished",
+   "rgb": "#7c7987",
+   "glow": false
+  },
+  "duskvale_ebony": {
+   "kind": "polished",
+   "rgb": "#3b3040",
+   "glow": false
+  },
+  "duskvale_blade": {
+   "kind": "gold",
+   "rgb": "#e3e8ee",
+   "glow": false
+  },
+  "duskvale_blade_stone": {
+   "kind": "polished",
+   "rgb": "#b9b6c2",
+   "glow": false
+  },
+  "duskvale_sand": {
+   "kind": "polished",
+   "rgb": "#ecd08a",
+   "glow": false
+  },
+  "duskvale_glass": {
+   "kind": "window",
+   "rgb": "#cfe6ee",
+   "glow": false
+  },
+  "duskvale_linen": {
+   "kind": "cloth",
+   "rgb": "#d9ccaa",
+   "glow": false
+  },
+  "duskvale_cloth": {
+   "kind": "cloth",
+   "rgb": "#7a3fc0",
+   "glow": false
+  },
+  "duskvale_enamel": {
+   "kind": "polished",
+   "rgb": "#7a3fc0",
+   "glow": false
+  },
+  "duskvale_gem_glow": {
+   "kind": "crystal",
+   "rgb": "#c08af0",
+   "glow": true
+  },
+  "duskvale_glow": {
+   "kind": "glow",
+   "rgb": "#c08af0",
+   "glow": true
+  },
+  "duskvale_halo": {
+   "kind": "glow",
+   "rgb": "#c08af0",
+   "glow": true
+  },
+  "duskvale_sand_glow": {
+   "kind": "glow",
+   "rgb": "#ffe7a0",
+   "glow": true
+  },
+  "duskvale_t_bronze": {
+   "kind": "gold",
+   "rgb": "#c47a3a",
+   "glow": false
+  },
+  "duskvale_t_silver": {
+   "kind": "gold",
+   "rgb": "#d2d8e2",
+   "glow": false
+  },
+  "duskvale_t_gold": {
+   "kind": "gold",
+   "rgb": "#f0c23c",
+   "glow": false
+  },
+  "duskvale_t_ascended": {
+   "kind": "gold",
+   "rgb": "#fbe7a6",
+   "glow": false
+  },
+  "duskvale_gem_stone": {
+   "kind": "crystal",
+   "rgb": "#a7a4b4",
+   "glow": false
+  },
+  "duskvale_gem_bronze": {
+   "kind": "crystal",
+   "rgb": "#f0a050",
+   "glow": false
+  },
+  "duskvale_gem_silver": {
+   "kind": "crystal",
+   "rgb": "#bfe0ff",
+   "glow": false
+  },
+  "duskvale_gem_gold": {
+   "kind": "crystal",
+   "rgb": "#e8394e",
+   "glow": false
+  },
+  "duskvale_case_base": {
+   "kind": "courses",
+   "rgb": "#3a3446",
+   "glow": false
+  },
+  "duskvale_case_base2": {
+   "kind": "polished",
+   "rgb": "#4a4258",
+   "glow": false
+  },
+  "duskvale_case_core": {
+   "kind": "fluted",
+   "rgb": "#2c2736",
+   "glow": false
+  },
+  "duskvale_case_trim": {
+   "kind": "gold",
+   "rgb": "#9a6ad8",
+   "glow": false
+  },
+  "duskvale_case_top": {
+   "kind": "polished",
+   "rgb": "#524a62",
+   "glow": false
+  },
+  "duskvale_case_accent": {
+   "kind": "crystal",
+   "rgb": "#b57bea",
+   "glow": true
+  },
+  "duskvale_case_floor": {
+   "kind": "courses",
+   "rgb": "#34303e",
+   "glow": false
+  },
+  "duskvale_case_strip": {
+   "kind": "glow",
+   "rgb": "#c08af0",
+   "glow": true
+  },
+  "rootvale_t_stone": {
+   "kind": "polished",
+   "rgb": "#a19eaa",
+   "glow": false
+  },
+  "rootvale_t_stone_dk": {
+   "kind": "polished",
+   "rgb": "#7c7987",
+   "glow": false
+  },
+  "rootvale_ebony": {
+   "kind": "polished",
+   "rgb": "#3b3040",
+   "glow": false
+  },
+  "rootvale_blade": {
+   "kind": "gold",
+   "rgb": "#e3e8ee",
+   "glow": false
+  },
+  "rootvale_blade_stone": {
+   "kind": "polished",
+   "rgb": "#b9b6c2",
+   "glow": false
+  },
+  "rootvale_sand": {
+   "kind": "polished",
+   "rgb": "#ecd08a",
+   "glow": false
+  },
+  "rootvale_glass": {
+   "kind": "window",
+   "rgb": "#cfe6ee",
+   "glow": false
+  },
+  "rootvale_linen": {
+   "kind": "cloth",
+   "rgb": "#d9ccaa",
+   "glow": false
+  },
+  "rootvale_cloth": {
+   "kind": "cloth",
+   "rgb": "#3f8a34",
+   "glow": false
+  },
+  "rootvale_enamel": {
+   "kind": "polished",
+   "rgb": "#3f8a34",
+   "glow": false
+  },
+  "rootvale_gem_glow": {
+   "kind": "crystal",
+   "rgb": "#86de5e",
+   "glow": true
+  },
+  "rootvale_glow": {
+   "kind": "glow",
+   "rgb": "#86de5e",
+   "glow": true
+  },
+  "rootvale_halo": {
+   "kind": "glow",
+   "rgb": "#86de5e",
+   "glow": true
+  },
+  "rootvale_sand_glow": {
+   "kind": "glow",
+   "rgb": "#ffe7a0",
+   "glow": true
+  },
+  "rootvale_t_bronze": {
+   "kind": "gold",
+   "rgb": "#c47a3a",
+   "glow": false
+  },
+  "rootvale_t_silver": {
+   "kind": "gold",
+   "rgb": "#d2d8e2",
+   "glow": false
+  },
+  "rootvale_t_gold": {
+   "kind": "gold",
+   "rgb": "#f0c23c",
+   "glow": false
+  },
+  "rootvale_t_ascended": {
+   "kind": "gold",
+   "rgb": "#fbe7a6",
+   "glow": false
+  },
+  "rootvale_gem_stone": {
+   "kind": "crystal",
+   "rgb": "#a7a4b4",
+   "glow": false
+  },
+  "rootvale_gem_bronze": {
+   "kind": "crystal",
+   "rgb": "#f0a050",
+   "glow": false
+  },
+  "rootvale_gem_silver": {
+   "kind": "crystal",
+   "rgb": "#bfe0ff",
+   "glow": false
+  },
+  "rootvale_gem_gold": {
+   "kind": "crystal",
+   "rgb": "#e8394e",
+   "glow": false
+  },
+  "rootvale_case_base": {
+   "kind": "cobble",
+   "rgb": "#7d7464",
+   "glow": false
+  },
+  "rootvale_case_base2": {
+   "kind": "moss",
+   "rgb": "#5f8a3c",
+   "glow": false
+  },
+  "rootvale_case_core": {
+   "kind": "wood",
+   "rgb": "#6b4a2e",
+   "glow": false
+  },
+  "rootvale_case_trim": {
+   "kind": "wood",
+   "rgb": "#8f6a40",
+   "glow": false
+  },
+  "rootvale_case_top": {
+   "kind": "wood",
+   "rgb": "#9c7a4e",
+   "glow": false
+  },
+  "rootvale_case_accent": {
+   "kind": "moss",
+   "rgb": "#4f7a32",
+   "glow": false
+  },
+  "rootvale_case_floor": {
+   "kind": "cobble",
+   "rgb": "#6e6a5c",
+   "glow": false
+  },
+  "rootvale_case_strip": {
+   "kind": "glow",
+   "rgb": "#86de5e",
+   "glow": true
+  },
+  "common_gold": {
+   "kind": "gold",
+   "rgb": "#f0c23c",
+   "glow": false
+  },
+  "common_silver": {
+   "kind": "gold",
+   "rgb": "#d2d8e2",
+   "glow": false
+  },
+  "common_dark": {
+   "kind": "polished",
+   "rgb": "#2a2530",
+   "glow": false
+  },
+  "common_dark_rim": {
+   "kind": "polished",
+   "rgb": "#3a3442",
+   "glow": false
+  },
+  "common_ribbon_a": {
+   "kind": "cloth",
+   "rgb": "#b8362e",
+   "glow": false
+  },
+  "common_ribbon_b": {
+   "kind": "cloth",
+   "rgb": "#2f5fae",
+   "glow": false
+  },
+  "common_ribbon_dark": {
+   "kind": "cloth",
+   "rgb": "#231f29",
+   "glow": false
+  },
+  "common_pool": {
+   "kind": "glow",
+   "rgb": "#fff1c0",
+   "glow": true
+  }
+ }
+}
