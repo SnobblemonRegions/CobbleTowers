@@ -12,7 +12,7 @@
 // Refuses to write anything if an element leaves -16..32 or turns by other than a 22.5 degree step on one axis.
 (function () {
   const fs = require('fs');
-  const REPO = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/';
+  const REPO = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })());
   const seed = JSON.parse(fs.readFileSync(REPO + 'tools/tower_gen/season_keep/seed_parts.json', 'utf8'));
   const C = seed.constants;
   const MODELS = REPO + 'src/main/resources/assets/cobbletowers/models/season_chest/';

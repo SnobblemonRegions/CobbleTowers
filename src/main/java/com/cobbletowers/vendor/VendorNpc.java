@@ -52,6 +52,11 @@ public final class VendorNpc {
             if (!level.dimension().equals(TowerDimension.LEVEL)) return;
             if (!entity.getTags().contains(VendorNpcRules.VENDOR_TAG)) return;
             if (!isLive(entity)) {
+                // a goblin of a run that ended over a restart: her stall goes with her (its record was memory only)
+                if (entity instanceof Witch) {
+                    runOf(entity).ifPresent(runId -> MerchantBooth.takeDown(level, runId, entity.blockPosition(),
+                            net.minecraft.core.Direction.fromYRot(entity.getYRot())));
+                }
                 entity.discard();
                 return;
             }
@@ -77,13 +82,16 @@ public final class VendorNpc {
         return VendorNpcRules.openPlace(run.state(), com.cobbletowers.prep.PrepRoomService.isInPrep(run.runId()));
     }
 
+    /** Each click, at debug (TowerLog has no debug level), under TowerLog's logger name. */
+    private static final org.slf4j.Logger CLICKS = org.slf4j.LoggerFactory.getLogger("CobbleTowers");
+
     public static void use(ServerPlayer player, Entity vendor) {
         Optional<UUID> vendorRun = runOf(vendor);
         if (vendorRun.isEmpty()) return;
         Optional<PersistedRun> playerRun = TowerRuns.forPlayer(player.getUUID());
         VendorNpcRules.Access access = VendorNpcRules.access(vendorRun.get(), playerRun.map(PersistedRun::runId),
                 playerRun.flatMap(VendorNpc::openPlace).isPresent());
-        TowerLog.info("Vendor of run {}: {} used it ({})", vendorRun.get(), player.getGameProfile().getName(), access);
+        CLICKS.debug("Vendor of run {}: {} used it ({})", vendorRun.get(), player.getGameProfile().getName(), access);
         if (access != VendorNpcRules.Access.ALLOWED) {
             player.displayClientMessage(Component.literal(VendorNpcRules.describe(access)), true);
             return;
@@ -198,8 +206,14 @@ public final class VendorNpc {
 
     /** Removes the run's vendor, if it has one. Safe to call at any time and more than once. */
     public static void despawn(MinecraftServer server, PersistedRun run) {
-        for (Entity vendor : vendorsOf(server, run)) vendor.discard();
         ServerLevel level = TowerDimension.level(server);
+        for (Entity vendor : vendorsOf(server, run)) {
+            // found from the goblin herself, so a stall raised before a restart comes down too
+            if (vendor instanceof Witch && level != null) {
+                MerchantBooth.takeDown(level, run.runId(), vendor.blockPosition(), net.minecraft.core.Direction.fromYRot(vendor.getYRot()));
+            }
+            vendor.discard();
+        }
         if (level != null) MerchantBooth.takeDown(level, run.runId());
     }
 

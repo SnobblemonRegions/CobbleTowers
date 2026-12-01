@@ -57,8 +57,12 @@ public final class LobbyService {
         });
         // DISCONNECT fires on a Netty thread; the lobbies are plain server-thread state.
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            UUID id = handler.getPlayer().getUUID();
+            ServerPlayer player = handler.getPlayer();
+            UUID id = player.getUUID();
             com.cobbletowers.runtime.ServerThread.run(server, () -> {
+                // a fast relog: this is the old connection's disconnect, and the player is back (as TowerPresence does)
+                ServerPlayer current = server.getPlayerList().getPlayer(id);
+                if (current != null && current != player) return;
                 try {
                     onDisconnect(server, id);
                 } catch (RuntimeException ex) {
@@ -107,6 +111,8 @@ public final class LobbyService {
         if (!TowerDefinitionRegistry.content().towers().containsKey(towerId)) {
             return "No tower " + towerId + " is loaded.";
         }
+        // the Tutorial and rotating trial towers start only from their own paths (first walk-in, a trial), never by id
+        if (TowerContent.unlisted(towerId)) return towerName(towerId) + " cannot be picked.";
         if (!TowerDefinitionRegistry.content().towers().get(towerId).isOpen(System.currentTimeMillis())) {
             return towerName(towerId) + " is not open right now.";
         }
@@ -131,7 +137,7 @@ public final class LobbyService {
             return created;
         });
         RentalDraftService.clearAll(lobby);
-        lobby.selectTower(towerId);
+        lobby.selectTower(towerId, System.currentTimeMillis());
         broadcast(server, lobby, "");
         return "Tower set to " + towerName(towerId) + ".";
     }
@@ -239,7 +245,7 @@ public final class LobbyService {
             return playlist.displayName() + " allows " + playlist.maxPlayers() + " player(s); the team is larger.";
         }
         RentalDraftService.clearAll(lobby);
-        lobby.selectTower(trial.entry().tower());
+        lobby.selectTower(trial.entry().tower(), System.currentTimeMillis());
         lobby.setPlaylist(trial.entry().playlist());
         lobby.setTrial(Optional.of(trial));
         broadcast(server, lobby, "");
@@ -247,7 +253,7 @@ public final class LobbyService {
         return trial.title() + " selected: " + trial.floors() + " floors on " + towerName(trial.entry().tower())
                 + (playlist == null ? "" : ", " + playlist.displayName())
                 + (scored ? ". This will be your scored attempt: it cannot be retried. Confirm the mode, then start, on the play screen."
-                        : ". Someone on the team has already used this trial's attempt, so this run is practice and will not post. Use /tower confirm, then /tower start.");
+                        : ". Someone on the team has already used this trial's attempt, so this run is practice and will not post. Confirm the mode, then start, on the play screen.");
     }
 
     /** The code of the last run each player started, for {@code /tower play code}. In memory only. */
@@ -275,6 +281,7 @@ public final class LobbyService {
         if (!TowerDefinitionRegistry.content().towers().containsKey(code.tower())) {
             return "That code is for " + code.tower() + ", which this server does not have.";
         }
+        if (TowerContent.unlisted(code.tower())) return "That code is for a tower that cannot be picked.";
         if (code.playlist().isPresent() && PlaylistRegistry.get(code.playlist().get()).isEmpty()) {
             return "That code uses the mode " + code.playlist().get() + ", which this server does not have.";
         }
@@ -293,7 +300,7 @@ public final class LobbyService {
         broadcast(server, lobby, "");
         return "Run code accepted: " + towerName(code.tower()) + ", " + playlistName(lobby.playlist())
                 + (code.ascension() > 0 ? ", Ascension " + code.ascension() : "")
-                + ". You will get the same opponents, bosses and draft cards as the player who shared it. Use /tower confirm, then /tower start.";
+                + ". You will get the same opponents, bosses and draft cards as the player who shared it. Confirm the mode, then start, on the play screen.";
     }
 
     /** The host picks the playlist (P32): its house rules apply to the whole team. {@code "standard"} clears it. */
@@ -413,33 +420,17 @@ public final class LobbyService {
         TowerDefinition tower = TowerDefinitionRegistry.content().towers().get(towerId);
         if (tower == null) return "No tower " + towerId + " is loaded.";
         if (!tower.isOpen(System.currentTimeMillis())) return towerName(towerId) + " is not open right now.";
-        for (UUID id : team) {
-            ServerPlayer member = server.getPlayerList().getPlayer(id);
-            String who = member == null ? "A party member" : name(member);
-            if (member == null) return who + " is not online.";
-            if (inRun(id)) return who + " is already in a tower run.";
-            if (lobbyOf(id).isPresent()) return who + " is in a team from the Tower Hall; /tower leave it first.";
-        }
+        String refused = partyRefusal(server, team);
+        if (refused != null) return refused;
         long now = System.currentTimeMillis();
-        TowerLobby lobby = new TowerLobby(leader.getUUID(), towerId);
-        for (UUID id : team) {
-            if (id.equals(leader.getUUID())) continue;
-            lobby.invite(id, now);
-            lobby.accept(id, now);
-        }
-        BY_HOST.put(leader.getUUID(), lobby);
+        TowerLobby lobby = partyLobby(leader, towerId, team, now);
         if (com.cobbletowers.economy.AscensionLibScouting.threatEnabled()) {
             lobby.setEntryThreat(Math.max(0, Math.min(com.cobbletowers.ascension.ThreatPolicy.MAX_ENTRY, threat)));
         }
         if (tower.ascension()) lobby.setAscension(Math.max(0, Math.min(ascension, maxAscension(server, lobby))));
         lobby.setPlaylist(playlist);
         lobby.confirmMode();
-        if (RentalDraftService.isRentalLobby(lobby) && !drafted.isEmpty() && drafted.keySet().containsAll(team)) {
-            for (UUID id : team) {
-                RentalDraftService.adopt(id, drafted.get(id));
-                lobby.setReady(id, true);
-            }
-        } else if (RentalDraftService.isRentalLobby(lobby) && !com.cobbletowers.tutorial.Tutorial.isTutorial(towerId)) {
+        if (!adoptDrafts(lobby, team, drafted) && RentalDraftService.isRentalLobby(lobby) && !com.cobbletowers.tutorial.Tutorial.isTutorial(towerId)) {
             // a Rental Draft: everyone drafts first (the one screen that stays); the leader's next walk-in starts the run
             // (the Tutorial Tower lends a fixed team: nothing to draft)
             broadcast(server, lobby, "Rental Draft: draft your team from the packs, then ready up. Your leader walks in again to go.");
@@ -477,31 +468,15 @@ public final class LobbyService {
         if (playlist != null && playlist.maxPlayers() > 0 && team.size() > playlist.maxPlayers()) {
             return trial.title() + " is " + playlist.displayName() + ": " + playlist.maxPlayers() + " player(s) at most.";
         }
-        for (UUID id : team) {
-            ServerPlayer member = server.getPlayerList().getPlayer(id);
-            String who = member == null ? "A party member" : name(member);
-            if (member == null) return who + " is not online.";
-            if (inRun(id)) return who + " is already in a tower run.";
-            if (lobbyOf(id).isPresent()) return who + " is in a team from the Tower Hall; /tower leave it first.";
-        }
+        String refused = partyRefusal(server, team);
+        if (refused != null) return refused;
         long now = System.currentTimeMillis();
-        TowerLobby lobby = new TowerLobby(leader.getUUID(), towerId);
-        for (UUID id : team) {
-            if (id.equals(leader.getUUID())) continue;
-            lobby.invite(id, now);
-            lobby.accept(id, now);
-        }
-        BY_HOST.put(leader.getUUID(), lobby);
+        TowerLobby lobby = partyLobby(leader, towerId, team, now);
         lobby.setPlaylist(trial.entry().playlist());
         lobby.setTrial(Optional.of(trial));
         lobby.confirmMode();
         boolean scored = com.cobbletowers.trial.TrialService.wouldBeScored(server, new ArrayList<>(team), trial.id());
-        if (RentalDraftService.isRentalLobby(lobby) && !drafted.isEmpty() && drafted.keySet().containsAll(team)) {
-            for (UUID id : team) {
-                RentalDraftService.adopt(id, drafted.get(id));
-                lobby.setReady(id, true);
-            }
-        } else if (RentalDraftService.isRentalLobby(lobby)) {
+        if (!adoptDrafts(lobby, team, drafted) && RentalDraftService.isRentalLobby(lobby)) {
             broadcast(server, lobby, trial.title() + " is a Rental Draft: draft your team, ready up, then walk in again.");
             RentalDraftService.promptAll(server, lobby);
             return "Drafting.";
@@ -510,6 +485,39 @@ public final class LobbyService {
         broadcast(server, lobby, "Going into " + trial.title() + " (" + trial.floors() + " floors) in " + COUNTDOWN_MILLIS / 1000 + " seconds: "
                 + (scored ? "your scored attempt." : "practice, it will not post (an attempt has been used).") + " /tower leave drops out.");
         return "Starting.";
+    }
+
+    /** Why a hub party cannot go in (a member offline, in a run, or in a Hall team), or null when it can. */
+    private static String partyRefusal(MinecraftServer server, List<UUID> team) {
+        for (UUID id : team) {
+            ServerPlayer member = server.getPlayerList().getPlayer(id);
+            if (member == null) return "A party member is not online.";
+            if (inRun(id)) return name(member) + " is already in a tower run.";
+            if (lobbyOf(id).isPresent()) return name(member) + " is in a team from the Tower Hall; /tower leave it first.";
+        }
+        return null;
+    }
+
+    /** The team a hub party already forms, with no invites to answer, registered under its leader. */
+    private static TowerLobby partyLobby(ServerPlayer leader, ResourceLocation towerId, List<UUID> team, long now) {
+        TowerLobby lobby = new TowerLobby(leader.getUUID(), towerId);
+        for (UUID id : team) {
+            if (id.equals(leader.getUUID())) continue;
+            lobby.invite(id, now);
+            lobby.accept(id, now);
+        }
+        BY_HOST.put(leader.getUUID(), lobby);
+        return lobby;
+    }
+
+    /** A rental team that finished every member's draft on the board: adopt them and ready everyone. False otherwise. */
+    private static boolean adoptDrafts(TowerLobby lobby, List<UUID> team, Map<UUID, RentalDraft> drafted) {
+        if (!RentalDraftService.isRentalLobby(lobby) || drafted.isEmpty() || !drafted.keySet().containsAll(team)) return false;
+        for (UUID id : team) {
+            RentalDraftService.adopt(id, drafted.get(id));
+            lobby.setReady(id, true);
+        }
+        return true;
     }
 
     /** The deepest Ascension these players may all start this tower at: the lowest record among them. */

@@ -6,7 +6,7 @@
 // is named "<part>|<material>"; bake.js paints by material and export.js writes each top group as its own item model.
 (function () {
   const fs = require('fs');
-  const ROOT = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/season_keep/';
+  const ROOT = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })()) + 'tools/tower_gen/season_keep/';
   const seed = JSON.parse(fs.readFileSync(ROOT + 'seed_parts.json', 'utf8'));
   const O = [8, 0, 8];
   settings.deactivate_size_limit.set(true);       // the assembled keep is 4 blocks tall; export.js enforces -16..32 per model

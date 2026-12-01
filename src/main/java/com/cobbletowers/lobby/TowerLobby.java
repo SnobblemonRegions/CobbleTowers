@@ -148,7 +148,8 @@ public final class TowerLobby {
         cancelCountdown();
     }
 
-    public void selectTower(ResourceLocation next) {
+    /** {@code now} restarts the re-asked members' invites, so an old acceptance does not lapse on the next tick. */
+    public void selectTower(ResourceLocation next, long now) {
         this.tower = next;
         // Records are per tower, so the Ascension chosen for the old one means nothing for the new one.
         this.ascension = 0;
@@ -158,7 +159,7 @@ public final class TowerLobby {
         modeConfirmed = false;
         ready.clear();
         // A different tower is a different offer: anyone who already accepted agreed to the old one.
-        members.replaceAll((id, member) -> new Member(Response.INVITED, member.invitedAt()));
+        members.replaceAll((id, member) -> new Member(Response.INVITED, now));
         cancelCountdown();
     }
 

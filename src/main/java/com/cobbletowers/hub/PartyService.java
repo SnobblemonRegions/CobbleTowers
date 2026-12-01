@@ -85,8 +85,7 @@ public final class PartyService {
 
     /** The holding party did something at this gate: its hold is kept from going idle. */
     private static void active(HubLayout.Portal portal, UUID who) {
-        Hold hold = HOLDS.get(portal.tower());
-        if (hold != null && hold.party().contains(who)) HOLDS.put(portal.tower(), new Hold(hold.party(), hold.lastSeen(), System.currentTimeMillis()));
+        active(portal.tower(), who);
     }
 
     /** {@link #active} for a gate named by its tower (the draft board reports its own clicks). */
@@ -369,12 +368,12 @@ public final class PartyService {
         bar(actor, "Mode: " + GateAltar.MODE_NAMES.getOrDefault(mode, mode) + (playlist.map(p -> ". " + p.description()).orElse(".")));
     }
 
-        /** Whether a party's mode is a Rental Draft (its playlist lends the team). */
+    /** Whether a party's mode is a Rental Draft (its playlist lends the team). */
     static boolean rental(String mode) {
         return playlistOf(mode).map(com.cobbletowers.definition.PlaylistDefinition::rental).orElse(false);
     }
 
-static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(String mode) {
+    static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(String mode) {
         if (mode.equals("standard")) return Optional.empty();
         return com.cobbletowers.definition.PlaylistRegistry.get(com.cobbletowers.CobbleTowers.id(mode));
     }
@@ -1053,11 +1052,7 @@ static Optional<com.cobbletowers.definition.PlaylistDefinition> playlistOf(Strin
     }
 
     static String name(MinecraftServer server, UUID id) {
-        ServerPlayer online = server.getPlayerList().getPlayer(id);
-        if (online != null) return name(online);
-        var cache = server.getProfileCache();
-        return cache == null ? id.toString().substring(0, 8)
-                : cache.get(id).map(com.mojang.authlib.GameProfile::getName).orElse(id.toString().substring(0, 8));
+        return PlayerNames.orElse(server, id, id.toString().substring(0, 8));
     }
 
     /** The short name a gate goes by: "Neutral" for "Neutral Tower", so "Neutral gate" fits the roster card and the altar's plate. */

@@ -757,6 +757,20 @@ public final class PedestalService {
         return false;
     }
 
+    /**
+     * Whether the cards standing are the round being voted on: not celebrating a settled round, and showing the same
+     * cards as the open draft. A card index only means something against the cards the player saw.
+     */
+    private static boolean currentRound(MinecraftServer server, PersistedRun run, Placed placed) {
+        if (placed == null || placed.hold() > server.getTickCount()) return false;
+        List<IntermissionStatePayload.Card> open = IntermissionService.draftOf(run, NO_VIEWER).cards();
+        if (open.size() != placed.draftCards().size()) return false;
+        for (int i = 0; i < open.size(); i++) {
+            if (!open.get(i).id().equals(placed.draftCards().get(i).id())) return false;
+        }
+        return true;
+    }
+
     public static void click(ServerPlayer player, Entity entity) {
         if (repeatedClick(player)) return;
         Optional<UUID> pedestalRun = entity.getTags().stream().map(PedestalRules::runOf).flatMap(Optional::stream).findFirst();
@@ -770,7 +784,8 @@ public final class PedestalService {
             message = "You can vote between floors.";
         } else {
             Placed placed = PLACED.get(pedestalRun.get());
-            String name = placed != null && card.get() < placed.names().size() ? placed.names().get(card.get()) : "";
+            if (!currentRound(player.server, playerRun.get(), placed)) return;   // old cards still up: the index would vote on the next round
+            String name = card.get() < placed.names().size() ? placed.names().get(card.get()) : "";
             message = IntermissionService.pick(player.server, player, card.get());
             if ("Vote recorded.".equals(message) && !name.isEmpty()) message = "You voted for " + name + ".";
         }

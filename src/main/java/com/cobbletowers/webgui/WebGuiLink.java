@@ -42,19 +42,8 @@ final class WebGuiLink {
         return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(BRIDGE_MOD);
     }
 
-    /** Whether something that can show the screens is installed: the bridge. */
-    static boolean installed() {
-        return bridgeInstalled();
-    }
-
-    /** Whether the bridge is bound and shows the screens (known once {@link #install()} has run). */
-    static boolean direct() {
-        return direct;
-    }
-
     /**
-     * Whether this player's game can show a page: with the bridge, it has the Snobblemon Client and the server's art; with WebGUI, it announced WebGUI's hello
-     * channel.
+     * Whether this player's game can show a page: it has the Snobblemon Client and the server's art (the bridge's {@code available}).
      */
     static boolean clientReady(ServerPlayer player) {
         if (!direct) return false;
@@ -91,7 +80,7 @@ final class WebGuiLink {
         bHudPage = lookup.findStatic(api, "hudPage", MethodType.methodType(String.class, ServerPlayer.class));
         bEmitJson = lookup.findStatic(api, "emitJson", MethodType.methodType(void.class, ServerPlayer.class, String.class, String.class, String.class));
         MethodHandle onMessage = lookup.findStatic(api, "onMessage", MethodType.methodType(void.class, String.class, BiConsumer.class));
-        BiConsumer<ServerPlayer, String> handler = WebGuiBridge::onPage;
+        BiConsumer<ServerPlayer, String> handler = WebGuiBridge::received;
         onMessage.invoke(CHANNEL, handler);
         direct = true;
     }
@@ -175,7 +164,7 @@ final class WebGuiLink {
 
     /** The Snobblemon page {@code player} has open, or null (none, or no Snobblemon bridge). Never throws. */
     public static String openPageOf(ServerPlayer player) {
-        if (!direct() || bOpenPage == null) return null;
+        if (!direct || bOpenPage == null) return null;
         try {
             return (String) bOpenPage.invokeExact(player);
         } catch (Throwable ex) {

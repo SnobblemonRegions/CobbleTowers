@@ -94,7 +94,7 @@ public final class RecoverySweep {
             // cell, and its opponents and the players' own Pokemon are in a live battle.
             int swept;
             try {
-                swept = CellCleanup.sweepEntities(server, cell, CobblemonBattleAdapter::inLiveBattle);
+                swept = CellCleanup.sweepEntities(server, cell, CobblemonBattleAdapter::isBattlingPokemon);
             } catch (RuntimeException ex) {
                 // Given up on, not retried every tick: the release scans the cell again and quarantines it if need be.
                 TowerLog.error("Sweeping cell " + cell + " of run " + pending.runId() + " failed", ex);

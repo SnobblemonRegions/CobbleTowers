@@ -150,7 +150,8 @@ public final class TrackService {
 
     // ---- season -----------------------------------------------------------------------------------
 
-    static Lane seasonLane(MinecraftServer server, ServerPlayer player) {
+    /** The season lane alone, for a screen that shows only it (the Season Chest): no tower's mastery lane is built. */
+    public static Lane seasonLane(MinecraftServer server, ServerPlayer player) {
         Optional<SeasonSchedule.Phase> phase = Seasons.phase();
         Optional<SeasonTrackDefinition> found = SeasonTrackRegistry.current();
         if (phase.isEmpty() || found.isEmpty()) return Lane.NONE;
@@ -176,7 +177,7 @@ public final class TrackService {
         TowerSeasonProgressStore store = TowerSeasonProgressStore.get(server);
         int total = store.of(player.getUUID(), number).total();
         int reached = track.stepsFor(total);
-        Map<String, String> tokens = Map.of("season", String.valueOf(number), "season_name", Seasons.definition(number).name());
+        Map<String, String> tokens = SeasonProgressService.tokensOf(number);
         List<Node> nodes = new ArrayList<>();
         for (SeasonTrackDefinition.Step step : track.steps()) {
             int state = step.number() > reached ? TrackStatePayload.LOCKED

@@ -442,7 +442,9 @@ def main() -> int:
         return 0
     for kind, r in rooms.items():
         write_schem(r, args.out / f"room_{kind}.schem")
-    print(f"wrote {len(rooms)} room schematics to {args.out}")
+    # The Black Market has no room of its own: it is dressed in the gambler's room, written under its name so it never goes stale.
+    write_schem(rooms["gambler"], args.out / "room_black_market.schem")
+    print(f"wrote {len(rooms) + 1} room schematics to {args.out}")
     return 0
 
 

@@ -135,7 +135,8 @@ public final class TowerHallService {
             }
             case "tower" -> {
                 ResourceLocation id = ResourceLocation.tryParse(request.argument());
-                if (id == null || !TowerDefinitionRegistry.content().towers().containsKey(id)) {
+                if (id == null || !TowerDefinitionRegistry.content().towers().containsKey(id)
+                        || com.cobbletowers.definition.TowerContent.unlisted(id)) {
                     open(server, player, "That tower is no longer available.");
                     return;
                 }

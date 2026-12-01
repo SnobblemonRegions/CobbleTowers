@@ -33,9 +33,8 @@ class RouteWallLayoutTest {
             for (int at = 0; at <= 9; at++) {
                 for (double[] size : SIZES) {
                     var b = RouteWallLayout.layout(map, walk(map, at), at + 2, 0, size[0], size[1]);
-                    for (var t : b.tiles()) inside(t.u() - t.size() / 2, t.v() - t.size() / 2, size, "tile");
-                    for (var t : b.tiles()) inside(t.u() + t.size() / 2, t.v() + t.size() / 2, size, "tile");
-                    for (var r : b.rings()) inside(r.u() + r.size() / 2, r.v() + r.size() / 2, size, "ring");
+                    for (var t : b.tiles()) corners(t.u(), t.v(), t.size(), size, "tile");
+                    for (var r : b.rings()) corners(r.u(), r.v(), r.size(), size, "ring");
                     for (var l : b.links()) {
                         inside(l.u0(), l.v0(), size, "link");
                         inside(l.u1(), l.v1(), size, "link");
@@ -43,6 +42,13 @@ class RouteWallLayoutTest {
                     for (var l : b.labels()) inside(l.u(), l.v() - l.height(), size, "label " + l.text());
                 }
             }
+        }
+    }
+
+    /** All four corners of a square of side {@code side} centred on (u, v). */
+    private static void corners(double u, double v, double side, double[] size, String what) {
+        for (int du = -1; du <= 1; du += 2) {
+            for (int dv = -1; dv <= 1; dv += 2) inside(u + du * side / 2, v + dv * side / 2, size, what);
         }
     }
 

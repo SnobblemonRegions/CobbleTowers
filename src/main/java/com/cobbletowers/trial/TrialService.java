@@ -100,6 +100,8 @@ public final class TrialService {
 
     static {
         com.cobbletowers.ServerState.onStop(WARMED::clear);
+        // A pinned day must not carry into the next world of an integrated client, where it would finalise seasons.
+        com.cobbletowers.ServerState.onStop(() -> DAY_OVERRIDE = Optional.empty());
     }
 
     /** Asks the cell pool to keep a ready cell for every structure the trial uses, once per trial, so a mixed route does not start cold. */

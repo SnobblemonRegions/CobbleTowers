@@ -7,8 +7,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * One thing a player did on the intermission screen. {@code argument} is the card index for {@code PICK_CARD}, else
- * unused. Re-checked by the server.
+ * One thing a player did on the intermission screen. {@code argument} is the card index for {@code PICK_CARD} and
+ * {@code MARKET_BUY}; for {@code MARKET_AGREE} it is the waiting card's index plus one (0: not sent, so not checked),
+ * so an agreement in flight cannot buy a card that replaced it. Else unused. Re-checked by the server.
  */
 public record IntermissionActionPayload(Action action, int argument) implements CustomPacketPayload {
 

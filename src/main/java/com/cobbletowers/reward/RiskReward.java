@@ -47,4 +47,19 @@ public final class RiskReward {
         }
         return List.copyOf(scaled);
     }
+
+    /**
+     * Only what the bonus adds to the rolled grants, for a stretch that was already paid at its base value; guaranteed
+     * per-player grants and grants the bonus does not raise are left out.
+     */
+    public static List<RewardValuation.Grant> bonusOnly(List<RewardValuation.Grant> grants, int bonusPercent) {
+        List<RewardValuation.Grant> extra = new ArrayList<>();
+        if (bonusPercent <= 0) return List.of();
+        for (RewardValuation.Grant grant : grants) {
+            if (grant.perPlayer()) continue;
+            int added = scale(grant.amount(), bonusPercent) - grant.amount();
+            if (added > 0) extra.add(new RewardValuation.Grant(grant.item(), added, false));
+        }
+        return List.copyOf(extra);
+    }
 }

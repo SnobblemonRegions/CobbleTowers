@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test;
 class CellWarmPoolTest {
 
     private static final ResourceLocation ARENA =
-            ResourceLocation.fromNamespaceAndPath("cobbletowers", "arena_floor");
+            ResourceLocation.fromNamespaceAndPath("cobbletowers", "neutral_act1");
     private static final ResourceLocation BOSS =
-            ResourceLocation.fromNamespaceAndPath("cobbletowers", "boss_arena");
+            ResourceLocation.fromNamespaceAndPath("cobbletowers", "neutral_boss5");
     private static final UUID RUN = UUID.fromString("dddddddd-2222-0000-0000-000000000001");
 
     @BeforeEach

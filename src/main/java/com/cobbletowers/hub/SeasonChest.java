@@ -48,15 +48,24 @@ final class SeasonChest {
     }
 
     private static void render(ServerPlayer player, int page) {
-        Lane lane = TrackService.build(player.server, player, "", "").season();
+        render(player, page, seasonLane(player));
+    }
+
+    /** The player's season lane. */
+    private static Lane seasonLane(ServerPlayer player) {
+        return TrackService.seasonLane(player.server, player);
+    }
+
+    private static void render(ServerPlayer player, int page, Lane lane) {
         List<Node> nodes = lane.present() ? lane.nodes() : List.of();
         int next = firstOpen(nodes);
-        int shown = page < 0 ? SeasonChestLayout.pageOf(Math.max(0, next), nodes.size()) : page;
+        int pages = SeasonChestLayout.pages(nodes.size());
+        int shown = page < 0 ? SeasonChestLayout.pageOf(Math.max(0, next), nodes.size()) : Math.min(page, Math.max(0, pages - 1));
         List<ItemStack> items = draw(lane, nodes, shown);
         long now = player.level().getGameTime();
         if (player.containerMenu instanceof Menu open) {
             open.drawnAt = now;
-            open.show(items, shown);
+            open.show(items, shown, pages);
             open.sendAllDataToRemote();
             return;
         }
@@ -64,7 +73,7 @@ final class SeasonChest {
         player.openMenu(new SimpleMenuProvider((id, inventory, p) -> {
             Menu menu = new Menu(id);
             menu.drawnAt = now;
-            menu.show(items, shown);
+            menu.show(items, shown, pages);
             return menu;
         }, title));
     }
@@ -183,17 +192,18 @@ final class SeasonChest {
             return;
         }
         if (slot == SeasonChestLayout.NEXT_SLOT) {
-            render(player, menu.page + 1);
+            // the slot is empty on the last page: a click there must not page on into blank pages
+            if (menu.page + 1 < menu.pages) render(player, menu.page + 1);
             return;
         }
         String action;
         int number = 0;
+        int k = SeasonChestLayout.indexAt(slot);
+        if (slot != SeasonChestLayout.CLAIM_ALL_SLOT && k < 0) return;
+        Lane lane = seasonLane(player);
         if (slot == SeasonChestLayout.CLAIM_ALL_SLOT) {
             action = "claim_all";
         } else {
-            int k = SeasonChestLayout.indexAt(slot);
-            if (k < 0) return;
-            Lane lane = TrackService.build(player.server, player, "", "").season();
             int i = menu.page * SeasonChestLayout.PER_PAGE + k;
             if (!lane.present() || i >= lane.nodes().size() || lane.nodes().get(i).state() != TrackStatePayload.CLAIMABLE) return;
             action = "claim";
@@ -204,12 +214,19 @@ final class SeasonChest {
         TrackActionPayload request = new TrackActionPayload(action, "season", "", number);
         com.cobbletowers.reward.RewardDelivery.withoutReveal(() -> result[0] = TrackService.apply(player.server, player, request));
         String message = result[0];
-        boolean took = message.startsWith("Claimed");
+        // what was taken is read from the lane itself, not from the wording of the reply
+        Lane after = seasonLane(player);
+        boolean took = claimed(after) > claimed(lane);
         if (!took && action.equals("claim_all")) return;                   // nothing ready: the button was stale
         player.displayClientMessage(Component.literal(message).withColor(took ? GOLD : GREY), true);
         if (took) player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.4f);
-        render(player, menu.page);
+        render(player, menu.page, after);
         RecordsHall.refreshFor(player);
+    }
+
+    /** How many of the lane's tiers are claimed. */
+    private static long claimed(Lane lane) {
+        return lane.present() ? lane.nodes().stream().filter(n -> n.state() == TrackStatePayload.CLAIMED).count() : 0;
     }
 
     /** The chest: 54 slots of its own over the player's inventory; nothing can be taken, put in, swapped or thrown. */
@@ -217,6 +234,7 @@ final class SeasonChest {
 
         private final SimpleContainer view = new SimpleContainer(54);
         private int page;
+        private int pages;
         private long drawnAt = Long.MIN_VALUE / 2;
 
         Menu(int containerId) {
@@ -236,8 +254,9 @@ final class SeasonChest {
             }
         }
 
-        void show(List<ItemStack> items, int page) {
+        void show(List<ItemStack> items, int page, int pages) {
             this.page = page;
+            this.pages = pages;
             for (int i = 0; i < 54; i++) view.setItem(i, items.get(i));
         }
 

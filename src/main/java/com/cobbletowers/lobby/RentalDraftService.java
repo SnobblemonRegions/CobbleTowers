@@ -8,7 +8,6 @@ import com.cobbletowers.definition.RentalSetRegistry;
 import com.cobbletowers.rental.RentalDraft;
 import com.cobbletowers.rental.RentalDraft.Result;
 import com.cobbletowers.rental.RentalDraw;
-import com.cobbletowers.rental.RentalDraw.Offer;
 import com.cobbletowers.network.RentalDraftActionPayload;
 import com.cobbletowers.network.RentalDraftPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -23,7 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Drafts in progress in lobbies (P33), one per player of a Rental lobby. In memory only. Each draft is drawn on first
- * open; a trial's seed is shared and rolls no God Pack, otherwise random.
+ * open; a trial's seed is shared and rolls no God Pack, otherwise {@link RentalSeeds} (per player, tower and day).
  */
 public final class RentalDraftService {
 
@@ -69,7 +68,8 @@ public final class RentalDraftService {
     public static RentalDraft open(MinecraftServer server, TowerLobby lobby, UUID player) {
         return DRAFTS.computeIfAbsent(player, id -> {
             boolean trial = lobby.trial().isPresent();
-            long seed = trial ? lobby.trial().get().seed() : server.overworld().getRandom().nextLong();
+            // a trial's seed is shared; otherwise fixed per player, tower and day, so a redraw deals the same packs
+            long seed = trial ? lobby.trial().get().seed() : RentalSeeds.of(server, id, lobby.tower());
             return new RentalDraft(RentalDraw.draw(RentalSetRegistry.all(), seed, !trial));
         });
     }
@@ -234,18 +234,5 @@ public final class RentalDraftService {
         lobby.get().setReady(player.getUUID(), false);
         LobbyService.refresh(server, lobby.get());
         return view(server, player);
-    }
-
-    /** Whether every player of the lobby has a finished draft. */
-    public static boolean allDone(TowerLobby lobby) {
-        for (UUID id : lobby.team()) {
-            if (draftOf(id).map(RentalDraft::complete).orElse(false)) continue;
-            return false;
-        }
-        return true;
-    }
-
-    public static Offer offerOf(UUID player) {
-        return DRAFTS.get(player).offer();
     }
 }

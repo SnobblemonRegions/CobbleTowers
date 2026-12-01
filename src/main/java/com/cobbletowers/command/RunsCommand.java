@@ -94,7 +94,10 @@ public final class RunsCommand {
                 .then(operatorCommands()));
     }
 
-    /** Commands a player runs for themselves: no permission. */
+    /**
+     * Commands about a player's own run. No permission check of their own, but they sit under the operator-only /cobbletowers root, so in
+     * practice only operators reach them; players use /tower (leave) and the screens.
+     */
     private static LiteralArgumentBuilder<CommandSourceStack> playerCommands() {
         LiteralArgumentBuilder<CommandSourceStack> group = Commands.literal("runs");
         group.then(Commands.literal("leave").executes(RunsCommand::leave));

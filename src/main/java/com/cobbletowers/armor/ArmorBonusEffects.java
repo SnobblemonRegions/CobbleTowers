@@ -55,7 +55,8 @@ public final class ArmorBonusEffects {
             event.addModificationFunction((chance, player, pokemon) -> {
                 try {
                     if (player == null) return chance;
-                    int percent = WornSets.current(player).shinyPercent();
+                    // The cached read: a spawn roll can run off the server thread, where re-resolving the slots is unsafe.
+                    int percent = WornSets.of(player.getUUID()).shinyPercent();
                     return percent > 0 ? chance * (1f + percent / 100f) : chance;
                 } catch (RuntimeException ex) {
                     TowerLog.errorOnce("shiny", "The armor shiny bonus failed for a roll; the odds are unchanged", ex);

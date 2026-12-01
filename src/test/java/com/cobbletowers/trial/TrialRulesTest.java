@@ -54,7 +54,7 @@ class TrialRulesTest {
         assertNotEquals(TrialSeed.of("daily:2026-10-05"), TrialSeed.of("daily:2026-10-06"));
         assertNotEquals(TrialSeed.of("daily:2026-10-05"), TrialSeed.of("weekly:2026-10-05"));
         // A golden value: if this ever changes, every shared trial changes with it.
-        assertEquals(TrialSeed.of("cobbletowers:daily|2026-10-05"), TrialSeed.of("cobbletowers:daily|2026-10-05"));
+        assertEquals(2_237_195_756_238_283_108L, TrialSeed.of("cobbletowers:daily|2026-10-05"));
         Set<Long> seen = new HashSet<>();
         for (int i = 0; i < 1000; i++) seen.add(TrialSeed.of("day-" + i));
         assertEquals(1000, seen.size(), "no collisions across a thousand days");

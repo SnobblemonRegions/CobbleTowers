@@ -83,6 +83,12 @@ public final class CycleEnd {
     private static final Map<UUID, Waiting> TITLES = new ConcurrentHashMap<>();
     private static long lastLook;
 
+    static {
+        // the stands' entities go with the world; only the references are dropped
+        com.cobbletowers.ServerState.onStop(STANDS::clear);
+        com.cobbletowers.ServerState.onStop(TITLES::clear);
+    }
+
     /** Every half second: shows each waiting title whose player has nothing covering it. */
     static void tick(MinecraftServer server, long now) {
         if (TITLES.isEmpty() || now - lastLook < 500) return;
@@ -144,9 +150,5 @@ public final class CycleEnd {
     public static void drop(UUID runId) {
         CashOutStand shown = STANDS.remove(runId);
         if (shown != null) shown.destroy();
-    }
-
-    static void forgetGone() {
-        STANDS.entrySet().removeIf(e -> e.getValue().isGone());
     }
 }

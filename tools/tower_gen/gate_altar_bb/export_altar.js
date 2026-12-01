@@ -8,7 +8,7 @@
 // client would reject: an element with no faces, outside -16..32, or turned other than one axis in 22.5-degree steps.
 (function (tower) {
   const fs = require('fs');
-  const REPO = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/';
+  const REPO = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })());
   const seed = JSON.parse(fs.readFileSync(REPO + 'tools/tower_gen/gate_altar_bb/seed_altar.json', 'utf8'));
   const MODELS = REPO + 'src/main/resources/assets/cobbletowers/models/altar/' + tower + '/';
   const TEXTURE = REPO + 'src/main/resources/assets/cobbletowers/textures/item/altar/' + tower + '_bb.png';

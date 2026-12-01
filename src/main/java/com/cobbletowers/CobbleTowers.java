@@ -156,6 +156,8 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.storage.PartyJournalService.install();
         com.cobbletowers.storage.RentalPartyService.install();
         com.cobbletowers.runtime.RunExitService.install();
+        com.cobbletowers.runtime.TowerDeaths.install();             // a death in the tower keeps its inventory through the respawn
+        com.cobbletowers.battle.cobblemon.RentalHeldItemGuard.install(); // a rental's held item can be neither taken nor replaced
         com.cobbletowers.instance.CellWarmPool.install();
         com.cobbletowers.instance.TowerDropGuard.install();
         com.cobbletowers.instance.FaintDropGuard.install();
@@ -163,7 +165,7 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.prep.PrepRoomService.install();
         com.cobbletowers.hub.HubPortals.install();                  // the Tower Hub's portals and their veils (19 Nov 2026)
         com.cobbletowers.hub.PartyService.install();                // the hub's parties: gestures, warp-pad ring, gates, HUD (20 Nov 2026)
-        com.cobbletowers.modifier.RelicReveal.install();   // P59: the relic strip comes back for a player joining mid-run   // P59: the room the party waits in before floor 1
+        com.cobbletowers.modifier.RelicReveal.install();   // P59: the relic strip comes back for a player joining mid-run
         com.cobbletowers.economy.MysteryBagService.install();
         com.cobbletowers.route.RouteIcons.bootstrap();
         com.cobbletowers.route.RouteMapItemService.install();

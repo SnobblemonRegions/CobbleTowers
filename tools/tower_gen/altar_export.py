@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -52,7 +53,7 @@ class Atlas:
         self.at = {}
         for i, name in enumerate(self.names):
             c, r = i % cols, i // cols
-            tex = GA.texture(materials[name], seed=abs(hash((seed_key, name))) & 0xFFFF)
+            tex = GA.texture(materials[name], seed=zlib.crc32(f"{seed_key}/{name}".encode()) & 0xFFFF)   # stable across runs (hash() is salted per process)
             self.img.paste(Image.fromarray((tex * 255).astype(np.uint8)), (c * 16, r * 16))
             self.at[name] = (c * 16, r * 16)
 

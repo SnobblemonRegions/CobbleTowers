@@ -134,6 +134,10 @@ final class SlicedBuild {
         return "checking anchors";
     }
 
+    /** How long a build waits for the cell's entity sections before sweeping anyway. */
+    private static final long ENTITY_WAIT_MILLIS = 10_000;
+    private long entityWaitStarted;
+
     /** True when the last step found a chunk not loaded yet: stop for this tick. */
     private boolean waited;
 
@@ -150,6 +154,17 @@ final class SlicedBuild {
             return Status.WORKING;
         }
         if (!markedDirty) {
+            // The sweep below sees only entities already loaded: wait for them a while, then build anyway rather
+            // than fail a run over a leftover the release sweep will catch.
+            if (!CellCleanup.entitiesLoaded(level, cell)) {
+                long now = System.currentTimeMillis();
+                if (entityWaitStarted == 0L) entityWaitStarted = now;
+                if (now - entityWaitStarted < ENTITY_WAIT_MILLIS) {
+                    waited = true;
+                    return Status.WORKING;
+                }
+                TowerLog.warn("Cell {} entities did not load within {} s; sweeping what is loaded", cell, ENTITY_WAIT_MILLIS / 1000);
+            }
             // From here the cell holds (some of) a build, whether or not the paste finishes.
             if (cleared > 0) TowerLog.warn("Cell {} held {} leftover block(s) before it was prepared; cleared", cell, cleared);
             int swept = CellCleanup.sweepBeforeBuild(level.getServer(), cell);

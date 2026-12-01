@@ -13,7 +13,7 @@
 // and a column per family, and export_trophy.js moves each back to its foot. A glowing material goes to the trophy's _glow group.
 (function (tower) {
   const fs = require('fs');
-  const ROOT = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/trophy_bb/';
+  const ROOT = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })()) + 'tools/tower_gen/trophy_bb/';
   const MATS = JSON.parse(fs.readFileSync(ROOT + 'seed_trophy.json', 'utf8')).materials;
   const O = [8, 0, 8];
   const FAMILIES = ['depth', 'flawless', 'speed', 'solo', 'challenger', 'score'];

@@ -38,9 +38,15 @@ public final class CellClearJobs {
     }
 
     private static final Map<Integer, Job> JOBS = new LinkedHashMap<>();
+    /**
+     * Cells whose sliced clear gave up, by the owner it gave up for. The cell stays dirty, so the release clears it in
+     * full (and the exit sweep still waits its HeavyWork turn); this only stops a new job from starting over.
+     */
+    private static final Map<Integer, UUID> GAVE_UP = new LinkedHashMap<>();
 
     static {
         ServerState.onStop(JOBS::clear);
+        ServerState.onStop(GAVE_UP::clear);
     }
 
     private CellClearJobs() {}
@@ -53,6 +59,8 @@ public final class CellClearJobs {
     public static boolean ensureClear(MinecraftServer server, int cell, UUID owner) {
         if (!ownedBy(cell, owner)) return false;
         if (CellCleanliness.isClean(cell)) return true;
+        if (GAVE_UP.remove(cell, owner)) return true;
+        GAVE_UP.remove(cell);
         Job job = JOBS.get(cell);
         if (job != null && job.owner.equals(owner)) return false;
         JOBS.remove(cell);
@@ -117,6 +125,7 @@ public final class CellClearJobs {
             // the warm pool. The cell stays dirty, so the release clears it in full.
             TowerLog.error("Clearing cell " + cell + " in slices failed; the release will clear it", ex);
             JOBS.remove(cell);
+            GAVE_UP.put(cell, job.owner);
             return;
         }
         job.workNanos += System.nanoTime() - started;
@@ -131,7 +140,7 @@ public final class CellClearJobs {
             // Give up on the slow way; the release will clear it and wait for the chunks.
             TowerLog.warn("Cell {} chunks did not load for a sliced clear; the release will clear it", cell);
             JOBS.remove(cell);
-            CellCleanliness.markClean(cell);
+            GAVE_UP.put(cell, job.owner);
         }
     }
 
@@ -148,5 +157,6 @@ public final class CellClearJobs {
     /** Test seam. */
     static void resetForTests() {
         JOBS.clear();
+        GAVE_UP.clear();
     }
 }

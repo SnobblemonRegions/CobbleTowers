@@ -199,10 +199,7 @@ final class RecordsHall {
     }
 
     private static String nameOf(MinecraftServer server, UUID id) {
-        ServerPlayer online = server.getPlayerList().getPlayer(id);
-        if (online != null) return online.getGameProfile().getName();
-        var cache = server.getProfileCache();
-        return cache == null ? "Someone" : cache.get(id).map(GameProfile::getName).orElse("Someone");
+        return PlayerNames.orElse(server, id, "Someone");
     }
 
     private static String towerName(ResourceLocation id) {

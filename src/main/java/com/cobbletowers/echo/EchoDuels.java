@@ -64,7 +64,9 @@ public final class EchoDuels {
         TowerEchoStore echoes = TowerEchoStore.get(server);
         if (echoId != null) echoes.recordResult(echoId, !playerWon);
         if (playerWon) {
-            TowerWalletStore.get(server).credit(binding.playerId(), EchoPolicy.DUEL_REWARD);
+            TowerWalletStore wallets = TowerWalletStore.get(server);
+            wallets.credit(binding.playerId(), EchoPolicy.DUEL_REWARD);
+            wallets.checkpoint(server);
             com.cobbletowers.season.SeasonProgressService.award(server, binding.playerId(),
                     com.cobbletowers.season.SeasonPoints.Source.ECHO_DUEL, 0, false);
             if (player != null) {

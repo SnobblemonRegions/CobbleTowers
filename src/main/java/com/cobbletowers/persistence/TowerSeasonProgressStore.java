@@ -119,13 +119,20 @@ public final class TowerSeasonProgressStore extends TowerStore {
         setDirty();
     }
 
-    /** An operator's reset, and what a test uses to start clean. */
+    /**
+     * An operator's season reset: forgets every season tally and season-track claim ({@code s<N>:...}). Mastery claims
+     * ({@code m:...}), earned cosmetics and worn titles are permanent and stay, so a reset cannot reopen them.
+     */
     public void clear() {
         progress.clear();
-        cosmetics.clear();
-        selectedTitles.clear();
-        claims.clear();
+        for (Set<String> keys : claims.values()) keys.removeIf(TowerSeasonProgressStore::seasonClaim);
+        claims.values().removeIf(Set::isEmpty);
         setDirty();
+    }
+
+    /** Whether a claim key belongs to a season track ({@code s3:5}) rather than a mastery lane. */
+    static boolean seasonClaim(String key) {
+        return key.matches("s[0-9]+:.*");
     }
 
     @Override
@@ -185,35 +192,55 @@ public final class TowerSeasonProgressStore extends TowerStore {
         ListTag list = tag.getList("progress", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
-            Map<Source, Integer> counts = new EnumMap<>(Source.class);
-            CompoundTag stored = entry.getCompound("day_counts");
-            for (Source source : Source.values()) if (stored.contains(source.name())) counts.put(source, stored.getInt(source.name()));
-            Set<String> once = new HashSet<>();
-            ListTag keys = entry.getList("once", Tag.TAG_STRING);
-            for (int j = 0; j < keys.size(); j++) once.add(keys.getString(j));
-            store.progress.put(entry.getUUID("player"), new Entry(entry.getInt("season"),
-                    new Progress(entry.getInt("total"), entry.getInt("steps"), entry.getString("day"), entry.getInt("day_total"),
-                            counts, once)));
+            try {
+                Map<Source, Integer> counts = new EnumMap<>(Source.class);
+                CompoundTag stored = entry.getCompound("day_counts");
+                for (Source source : Source.values()) if (stored.contains(source.name())) counts.put(source, stored.getInt(source.name()));
+                Set<String> once = new HashSet<>();
+                ListTag keys = entry.getList("once", Tag.TAG_STRING);
+                for (int j = 0; j < keys.size(); j++) once.add(keys.getString(j));
+                store.progress.put(entry.getUUID("player"), new Entry(entry.getInt("season"),
+                        new Progress(entry.getInt("total"), entry.getInt("steps"), entry.getString("day"), entry.getInt("day_total"),
+                                counts, once)));
+            } catch (RuntimeException ex) {
+                skipped("progress", i, ex);
+            }
         }
         ListTag earned = tag.getList("cosmetics", Tag.TAG_COMPOUND);
         for (int i = 0; i < earned.size(); i++) {
             CompoundTag entry = earned.getCompound(i);
-            Set<String> names = new TreeSet<>();
-            ListTag stored = entry.getList("names", Tag.TAG_STRING);
-            for (int j = 0; j < stored.size(); j++) names.add(stored.getString(j));
-            store.cosmetics.put(entry.getUUID("player"), names);
+            try {
+                Set<String> names = new TreeSet<>();
+                ListTag stored = entry.getList("names", Tag.TAG_STRING);
+                for (int j = 0; j < stored.size(); j++) names.add(stored.getString(j));
+                store.cosmetics.put(entry.getUUID("player"), names);
+            } catch (RuntimeException ex) {
+                skipped("cosmetics", i, ex);
+            }
         }
         ListTag worn = tag.getList("selected_titles", Tag.TAG_COMPOUND);
         for (int i = 0; i < worn.size(); i++) {
-            store.selectedTitles.put(worn.getCompound(i).getUUID("player"), worn.getCompound(i).getString("title"));
+            try {
+                store.selectedTitles.put(worn.getCompound(i).getUUID("player"), worn.getCompound(i).getString("title"));
+            } catch (RuntimeException ex) {
+                skipped("selected_titles", i, ex);
+            }
         }
         ListTag claimed = tag.getList("claims", Tag.TAG_COMPOUND);
         for (int i = 0; i < claimed.size(); i++) {
-            Set<String> keys = new TreeSet<>();
-            ListTag stored = claimed.getCompound(i).getList("keys", Tag.TAG_STRING);
-            for (int j = 0; j < stored.size(); j++) keys.add(stored.getString(j));
-            store.claims.put(claimed.getCompound(i).getUUID("player"), keys);
+            try {
+                Set<String> keys = new TreeSet<>();
+                ListTag stored = claimed.getCompound(i).getList("keys", Tag.TAG_STRING);
+                for (int j = 0; j < stored.size(); j++) keys.add(stored.getString(j));
+                store.claims.put(claimed.getCompound(i).getUUID("player"), keys);
+            } catch (RuntimeException ex) {
+                skipped("claims", i, ex);
+            }
         }
         return store;
+    }
+
+    private static void skipped(String list, int index, RuntimeException ex) {
+        com.cobbletowers.TowerLog.error("Skipped unreadable season-progress {} entry {}", list, index, ex);
     }
 }

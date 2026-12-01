@@ -4,7 +4,7 @@
 // Each trophy shades only itself and its own glowing parts (it spins on its own); the painter and the overlap fix are the Season Keep's.
 (async function (tower, opts) {
   const fs = require('fs');
-  const R = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/';
+  const R = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })()) + 'tools/tower_gen/';
   const run = f => eval(fs.readFileSync(R + f, 'utf8'));
   window.__trophy = window.__trophy || {};
   opts = opts || {};

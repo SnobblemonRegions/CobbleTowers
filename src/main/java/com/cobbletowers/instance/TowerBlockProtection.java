@@ -145,6 +145,14 @@ public final class TowerBlockProtection {
                 || item instanceof EndCrystalItem;
     }
 
+    /** An item whose click puts something on the clicked face's far side: a block, a fluid, fire, an entity. */
+    static boolean placesAgainst(ItemStack stack) {
+        Item item = stack.getItem();
+        return item instanceof BlockItem || item instanceof BucketItem || item instanceof FlintAndSteelItem || item instanceof FireChargeItem
+                || item instanceof SpawnEggItem || item instanceof HangingEntityItem || item instanceof ArmorStandItem || item instanceof MinecartItem
+                || item instanceof BoatItem || item instanceof EndCrystalItem;
+    }
+
     /** A block entity that stores items: a player may not open it in the tower, because the cell's wipe would take what they put in. */
     public static boolean holdsItems(BlockEntity blockEntity) {
         return blockEntity instanceof Container;
@@ -166,6 +174,11 @@ public final class TowerBlockProtection {
         // route map's own click on a decorated pot still opens the map; PartyService registers first too, so the Gate Altar's clicks still work.
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             BlockPos pos = hit.getBlockPos();
+            // A block placed by clicking the outer face of one just outside the Hub lands inside it (audit 1 Dec 2026).
+            BlockPos against = pos.relative(hit.getDirection());
+            if (!protectedFor(level, player, pos) && protectedFor(level, player, against) && placesAgainst(player.getItemInHand(hand))) {
+                return InteractionResult.FAIL;
+            }
             if (!protectedFor(level, player, pos)) return InteractionResult.PASS;
             Block block = level.getBlockState(pos).getBlock();
             boolean refused = changesBlocks(player.getItemInHand(hand)) || holdsItems(level.getBlockEntity(pos)) || changedByUse(block)

@@ -15,6 +15,7 @@ from __future__ import annotations
 import colorsys
 import math
 import random
+import zlib
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -339,4 +340,4 @@ def texture(m: dict, seed: int = 0) -> np.ndarray:
 
 
 def textures(a: Altar) -> dict[str, np.ndarray]:
-    return {name: texture(m, seed=hash((a.tower, name)) & 0xFFFF) for name, m in a.materials.items()}
+    return {name: texture(m, seed=zlib.crc32(f"{a.tower}/{name}".encode()) & 0xFFFF) for name, m in a.materials.items()}

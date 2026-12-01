@@ -14,8 +14,7 @@ import net.minecraft.server.MinecraftServer;
 
 /**
  * Cells already built and waiting so a party does not wait for a paste (#26). Kept per structure, since the paste is
- * the cost. Topped up on allocation and release, at most once per {@link #COOLDOWN_MILLIS}; no per-tick sweep (TDS
- * section 11).
+ * the cost. One build starts at most once per {@link #COOLDOWN_MILLIS} ({@link #tick}) and runs a slice per tick.
  */
 public final class CellWarmPool {
 
@@ -43,42 +42,6 @@ public final class CellWarmPool {
         InstanceAllocator.transferLease(cell, POOL, runId);
         TowerLog.info("Cell {} handed to run {} from the warm pool", cell, runId);
         return OptionalInt.of(cell);
-    }
-
-    /**
-     * Builds cells for this layout up to the target if the cooldown has passed; returns how many. A failure stops the
-     * round.
-     */
-    public static int topUp(MinecraftServer server, FloorLayout layout, long now) {
-        return topUp(server, layout, now, Integer.MAX_VALUE);
-    }
-
-    /** As above, building at most {@code maxBuilds} cells in this call (the tick builds one at a time). */
-    public static int topUp(MinecraftServer server, FloorLayout layout, long now, int maxBuilds) {
-        if (now - lastTopUp < COOLDOWN_MILLIS) return 0;
-        lastTopUp = now;
-
-        Deque<Integer> ready = READY.computeIfAbsent(layout.structure(), key -> new ArrayDeque<>());
-        int built = 0;
-        while (ready.size() < TARGET_PER_STRUCTURE && built < maxBuilds) {
-            InstanceAllocator.Allocation allocation = InstanceAllocator.allocate(server, poolTenant(ready.size()));
-            if (!(allocation instanceof InstanceAllocator.Leased leased)) break;
-
-            int cell = leased.cell();
-            var prepared = CellPreparer.prepare(server, cell, layout);
-            if (prepared.isEmpty() || !prepared.get().isPlayable()) {
-                // Give it straight back; release decides whether it is merely empty or actually bad.
-                InstanceAllocator.release(server, poolTenant(ready.size()), cell);
-                break;
-            }
-            InstanceAllocator.transferLease(cell, poolTenant(ready.size()), POOL);
-            ready.addLast(cell);
-            built++;
-        }
-        if (built > 0) {
-            TowerLog.info("Warm pool built {} cell(s) for {}; {} ready", built, layout.structure(), ready.size());
-        }
-        return built;
     }
 
     /**

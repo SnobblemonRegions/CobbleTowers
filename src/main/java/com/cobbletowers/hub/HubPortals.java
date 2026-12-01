@@ -74,6 +74,8 @@ public final class HubPortals {
         BlockPos origin = placed.get().origin();
         HubLayout layout = HubLayout.load();
         long now = server.getTickCount();
+        // a lapsed cooldown means nothing: drop it, so players who walked in once and left are not kept until the server stops
+        if (!COOLDOWN.isEmpty()) COOLDOWN.values().removeIf(until -> now >= until);
         for (ServerPlayer player : List.copyOf(level.players())) {
             Long until = COOLDOWN.get(player.getUUID());
             if (until != null && now < until) continue;

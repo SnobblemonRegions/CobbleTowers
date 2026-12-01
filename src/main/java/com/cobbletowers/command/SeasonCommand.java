@@ -76,7 +76,7 @@ public final class SeasonCommand {
                     TowerHallStore.get(server).clear();
                     com.cobbletowers.persistence.TowerSeasonProgressStore.get(server).clear();
                     TowerLeaderboardStore.get(server).prune(key -> !key.allTime());
-                    return one(context, "Season state, the Hall and every seasonal board cleared (all-time boards kept).");
+                    return one(context, "Season state, the Hall, season points, season-track claims and every seasonal board cleared (all-time boards, mastery claims and earned cosmetics kept).");
                 }))));
     }
 

@@ -61,11 +61,6 @@ public final class TowerNetworking {
 
     private static final ActionRate ACTION_RATE = new ActionRate();
 
-    /** Hands a client's action to the server thread, where it is taken like any other. */
-    private static void queue(MinecraftServer server, ServerPlayer player, Runnable action) {
-        server.execute(() -> guarded(player, action));
-    }
-
     /**
      * A screen action from a client, whichever transport it came by: rate-limited, and a fault ends that action, not the
      * tick. A modified client is untrusted; the handlers still check everything themselves.
@@ -176,7 +171,8 @@ public final class TowerNetworking {
             case VENDOR -> IntermissionService.vendor(server, player);
             case REFRESH -> "";
             case MARKET_BUY -> com.cobbletowers.blackmarket.BlackMarket.buy(server, player, payload.argument());
-            case MARKET_AGREE -> com.cobbletowers.blackmarket.BlackMarket.agree(server, player);
+            // the argument is the card the shop showed, plus one; 0 is a page that does not send it, and is not checked
+            case MARKET_AGREE -> com.cobbletowers.blackmarket.BlackMarket.agree(server, player, payload.argument() - 1);
             case MARKET_NO -> com.cobbletowers.blackmarket.BlackMarket.decline(server, player);
         };
         if (payload.action().name().startsWith("MARKET_")) {
