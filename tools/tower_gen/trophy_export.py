@@ -11,11 +11,16 @@ panel, y up. Written:
   textures/item/trophy/<tower>.png, common.png
   data/.../hub/trophy.json               where every chunk, trophy foot and medal sits, in blocks in the case's frame
 
-    python tools/tower_gen/trophy_export.py
+    python tools/tower_gen/trophy_export.py --overwrite-blockbench-models
+
+Superseded (owner, 1 Dec 2026: "a high quality redesign of each trophy"): the trophies, the cases, the medals and the pool now come from the
+Blockbench projects in trophy_bb/ (see its README), which write their own models, textures and trophy.json's "case" and "glow" lists. This
+script would put the old flat ones back, so it refuses to run unless passed --overwrite-blockbench-models.
 """
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import gate_altar as GA
@@ -164,6 +169,10 @@ def blocks(p) -> list[float]:
 
 
 def main() -> int:
+    if "--overwrite-blockbench-models" not in sys.argv:
+        print("trophy_export: the trophies, cases and medals come from trophy_bb/ (Blockbench) now; pass --overwrite-blockbench-models "
+              "only to put the old ones back")
+        return 1
     TEXTURES.mkdir(parents=True, exist_ok=True)
     layout = {"case": {}, "glow": {}}
     for tower in TOWERS:

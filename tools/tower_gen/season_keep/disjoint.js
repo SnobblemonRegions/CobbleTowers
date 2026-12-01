@@ -183,11 +183,13 @@
     for (const [f, [ax, s]] of Object.entries(FACE)) {
       const [u, v] = [0, 1, 2].filter(i => i !== ax);
       let covered = occ.length > 0;
-      for (let a = 0; a < 7 && covered; a++) for (let b = 0; b < 7 && covered; b++) {
+      // a 7 x 7 grid and a second one between its points (the trophy case: seven evenly spaced pilasters fell exactly on the first
+      // grid's columns, so a tier's whole front read as covered); the second can only keep a face, never cull one
+      for (const off of [0, 0.5]) for (let a = 0; a < 7 - 2 * off && covered; a++) for (let b = 0; b < 7 - 2 * off && covered; b++) {
         const p = [0, 0, 0];
         p[ax] = s ? c.to[ax] + 0.01 : c.from[ax] - 0.01;
-        p[u] = c.from[u] + (0.02 + 0.96 * a / 6) * (c.to[u] - c.from[u]);
-        p[v] = c.from[v] + (0.02 + 0.96 * b / 6) * (c.to[v] - c.from[v]);
+        p[u] = c.from[u] + (0.02 + 0.96 * (a + off) / 6) * (c.to[u] - c.from[u]);
+        p[v] = c.from[v] + (0.02 + 0.96 * (b + off) / 6) * (c.to[v] - c.from[v]);
         if (!occ.some(o => [0, 1, 2].every(i => o.c.from[i] - EPS <= p[i] && p[i] <= o.c.to[i] + EPS))) covered = false;
       }
       if (!covered) {                                     // or lying wholly on a larger coplanar face that faces the same way
