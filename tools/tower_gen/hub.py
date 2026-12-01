@@ -1702,7 +1702,10 @@ def trials_pavilion(g: Grid, veil: bool = False) -> None:
 
 RECORDS_TRACK = 16                             # the season track's tier marks inlaid in the floor ring (the mod lights each viewer's own)
 TRACK_R = 8.5                                  # the ring's radius: inside the trophy cases (fronts at 12.5), outside the dais (5.4)
-CHEST_R = 4.6                                  # the Season Chest, on the dais's front step (3.9 to 5.4), facing the door
+KEEP_BAY, KEEP_R = 45, 13.8                    # the Season Keep's own bay (owner, 1 Dec 2026: "it needs a better more dedicated location";
+                                               # on the dais's step it stood a block up, so its hoard was hidden, and in front of the dais
+                                               # it stood in the walkway): the open wall between the Tideforge (0) and Duskvale (90)
+                                               # alcoves, on the floor, facing the dais, a framed season panel behind it
 INLAY = "minecraft:chiseled_polished_blackstone"
 MASTERY_ORDER = ("neutral", "tideforge", "duskvale", "rootvale")
 
@@ -1748,7 +1751,8 @@ def records_layout() -> dict:
                           "facing": round(math.degrees(math.atan2(-ax, -az)), 1)}
     return {"centre": [px, G, pz], "radius": R, "board": columns, "board_facing": round(math.degrees(math.atan2(ux, uz)), 1),
             "statues": statues, "track": track, "shelves": shelves,
-            "chest": pt(px + 0.5 + ux * CHEST_R, G + 1, pz + 0.5 + uz * CHEST_R), "chest_facing": round(math.degrees(math.atan2(ux, uz)), 1), "rank": pt(px + 0.5 + ux * (R - 3.5), G + 3, pz + 0.5 + uz * (R - 3.5))}
+            "chest": pt(px + 0.5 + math.cos(math.radians(KEEP_BAY)) * KEEP_R, G, pz + 0.5 + math.sin(math.radians(KEEP_BAY)) * KEEP_R),
+            "chest_facing": round(math.degrees(math.atan2(-math.cos(math.radians(KEEP_BAY)), -math.sin(math.radians(KEEP_BAY)))), 1), "rank": pt(px + 0.5 + ux * (R - 3.5), G + 3, pz + 0.5 + uz * (R - 3.5))}
 
 
 def records_hall(g: Grid) -> None:
@@ -1804,7 +1808,7 @@ def records_hall(g: Grid) -> None:
             g.box("minecraft:quartz_pillar", round(cx), G, round(cz), round(cx), G + 12, round(cz))
             g.at("minecraft:gold_block", round(cx), G + 13, round(cz))
         w = a + 11.25
-        if off(w, door) > 30 and off(w, back) > 30 and min(off(w, m) for m in (0, 90, 180, 270)) > 12:
+        if off(w, door) > 30 and off(w, back) > 30 and min(off(w, m) for m in (0, 90, 180, 270, KEEP_BAY)) > 12:
             wx, wz = round(px + R * math.cos(math.radians(w))), round(pz + R * math.sin(math.radians(w)))
             g.box("minecraft:light_gray_stained_glass", wx, G + 5, wz, wx, G + 10, wz)
             g.at("minecraft:sea_lantern", wx, G + 4, wz)                 # a light set into the wall under each window
@@ -1884,7 +1888,46 @@ def records_hall(g: Grid) -> None:
             if abs(t) <= 1:
                 g.box(role(tower, "hanging"), x, G + 9, z, x, G + 12, z)
         g.at(role(tower, "light"), round(cx - ax * 5), G - 1, round(cz - az * 5))      # just in front of the case
+    keep_bay(g, px, pz, R, TRIM)
     civic_path(g, (-1, 1), RECORDS_R, RECORDS_SIZE)
+
+
+def keep_bay(g: Grid, px: int, pz: int, R: int, trim: str) -> None:
+    """The Season Keep's bay (owner, 1 Dec 2026): like a mastery alcove, in the hall's own gold and quartz with the season's violet. A quartz
+    framed dark panel in the wall behind the Keep with a gold lintel and a gold-and-amethyst season emblem high enough to show over its hats,
+    a violet cloth hung above it; a gold ring inlaid in the floor round the Keep; a quartz lamp with a froglight either side. The Keep itself is
+    the mod's (records_layout: chest)."""
+    ax, az = math.cos(math.radians(KEEP_BAY)), math.sin(math.radians(KEEP_BAY))
+    tx, tz = -az, ax
+    cx, cz = px + ax * (R - 1.5), pz + az * (R - 1.5)
+    for t in range(-4, 5):
+        for y in range(G, G + 10):
+            x, z = round(cx + tx * t), round(cz + tz * t)
+            if abs(t) == 4 or y in (G, G + 9):
+                g.at(trim, x, y, z)
+            elif y == G + 8:
+                g.at("minecraft:gold_block", x, y, z)                    # the lintel
+            elif t == 0 and y in (G + 5, G + 6):
+                g.at("minecraft:amethyst_block", x, y, z)                # the season emblem: an amethyst heart in gold
+            elif (t == 0 and y in (G + 4, G + 7)) or (abs(t) == 1 and y in (G + 5, G + 6)):
+                g.at("minecraft:gold_block", x, y, z)
+            else:
+                g.at("minecraft:polished_deepslate", x, y, z)
+        x, z = round(cx + tx * t - ax), round(cz + tz * t - az)
+        if abs(t) <= 1:
+            g.box("minecraft:purple_wool", x, G + 10, z, x, G + 12, z)  # the season's cloth, hung over the panel
+    kx, kz = px + 0.5 + ax * KEEP_R, pz + 0.5 + az * KEEP_R               # the Keep's foot
+    for x in range(math.floor(kx - 3), math.ceil(kx + 3) + 1):
+        for z in range(math.floor(kz - 3), math.ceil(kz + 3) + 1):
+            dk = math.hypot(x + 0.5 - kx, z + 0.5 - kz)
+            if 2.3 < dk <= 2.9:
+                g.at("minecraft:gold_block", x, G - 1, z)                # the gold ring it stands in
+            elif dk <= 2.3:
+                g.at("minecraft:polished_blackstone", x, G - 1, z)
+    for s in (-1, 1):                                                    # a lamp either side
+        lx, lz = round(kx - 0.5 + tx * s * 3.2 + ax * 0.6), round(kz - 0.5 + tz * s * 3.2 + az * 0.6)
+        g.at(trim, lx, G, lz)
+        g.at("minecraft:ochre_froglight", lx, G + 1, lz)
 
 
 def build(veil: bool = False) -> Grid:
