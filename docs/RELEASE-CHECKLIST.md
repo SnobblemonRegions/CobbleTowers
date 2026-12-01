@@ -91,6 +91,21 @@ Verification state of what this release adds; the items are in `docs/releases/1.
 - [x] 2026-11-07: the floor clear no longer opens the route screen by itself; the map opens on request (`/cobbletowers play route`). Owner confirmed it works as intended.
 - [x] 2026-11-07: the bridge's Progress tab, Mastery, Trials, the rewards popup and the modifier vote look right after this week's fixes (owner screenshots; owner confirmed they work as intended).
 
+## Open for 1.0.17 (added 2026-11-30)
+
+What this release adds is in `CHANGELOG.md` (PRs #42 to #47). Each feature was checked on rig 2 in its own PR; nothing below has been seen by a real player yet.
+
+- [ ] **Snobblemon Client 2.26.0 carries the Black Market tab.** It comes from SnobblemonRegions/SnobbleGUIOverhaul#34, merged 2026-11-30. Confirm the 2.26.0 build players download includes it; without it the Gilded Merchant's Black Market tab doesn't open.
+- [ ] **Black Market purchase by hand.** Clicking in the shop was never proven live (synthetic clicks don't reach the game window), so it was driven with `cobbletowers runs market`. A real party should buy a relic: one asks, the others agree, and each pays their share. Runs already in progress when 1.0.17 deploys will see their remaining route change.
+- [ ] **Season Keep, by a real player** (`docs/design/season-keep/CRITIQUE.md`, "Not seen yet"):
+  - a right-click opens the season screen;
+  - a live haul: the rope shortens with the lid and the winch wheel turns beside the west wall;
+  - a crystal changes from dull to lit, which needs a player who hasn't yet cleared that tower's cycle.
+- [ ] **Floor 10 with two players.** The TOWER CONQUERED title waiting for the Completion screen, and the cash-out vote count on the stand ("n of m voted").
+- [ ] **Gate Altar hovers with a party.** Each player should see only their own hover.
+- [x] **The release jar is clean** (2026-11-30). `CobbleTowers-1.0.17+fabric-1.21.1.jar`, from a plain `./gradlew build` with tests green, has none of `com/cobbletowers/dev/`, `ScreenshotHarness` or `towers/test.json`, and its `fabric.mod.json` says 1.0.17.
+- [ ] **Deploy together:** CobbleTowers 1.0.17, CobbleRaids 0.8.210 (pin unchanged), AscensionLib 1.1.1, and SnobblemonServer 2.26.0. This is the set rig 2 runs.
+
 ## Already in good shape (this session)
 
 Close button on every screen, Hall banner, bundled UI font with a toggle, modifier art per effect, risk payout, draw cost (Hall draw 3.1 to 1.0 ms), and Iris + Sodium with a shader pack verified for the Hall, modifier selection and the rental pack opening.
