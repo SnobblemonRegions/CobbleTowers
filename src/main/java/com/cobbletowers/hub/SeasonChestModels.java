@@ -25,8 +25,10 @@ public final class SeasonChestModels {
 
     /** How far above the keep's foot every keep display sits (blocks): the models are drawn 16 units below their origin. */
     public static final double MODEL_UP = 1.5;
-    /** How far the roof rises when a player walks up, and when a reward is waiting (blocks). */
-    public static final float LIFT_OPEN = 1.0f, LIFT_AJAR = 0.09f;
+    /** How far the roof rises when a player walks up, and when a reward is waiting (blocks). Open, the plank board's underside stands about
+     *  two thirds of a block over a standing player's eye, so they look in under it at the hoard (owner, 1 Dec 2026: "so players can see
+     *  inside when it opens"; at 1.0 the board stopped at eye height). The hook may rise to just under the pulley: see {@link #ropeFor}. */
+    public static final float LIFT_OPEN = 1.3f, LIFT_AJAR = 0.09f;
     /** Each turret's crystal, in the keep's frame (blocks from its foot, +z its front), by tower: as exported. */
     public static final Map<String, Vec3> CRYSTALS = new LinkedHashMap<>();
 

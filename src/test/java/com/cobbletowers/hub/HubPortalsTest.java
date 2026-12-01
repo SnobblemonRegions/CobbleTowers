@@ -85,7 +85,7 @@ class HubPortalsTest {
     }
 
     @Test
-    @DisplayName("Records Hall (20 Nov 2026): three board columns, three statues, sixteen tier marks in the floor ring, the Season Keep on the floor before the dais, a trophy case per tower")
+    @DisplayName("Records Hall (20 Nov 2026): three board columns, three statues, sixteen tier marks in the floor ring, the Season Keep in its own bay, a trophy case per tower")
     void records() {
         HubLayout.Records r = HubLayout.load().records().orElseThrow();
         assertEquals(3, r.board().size());
@@ -104,23 +104,26 @@ class HubPortalsTest {
             assertTrue(d > 7.4 && d < 9.4, "a tier mark off the ring path: " + d);
             assertEquals(c.y(), p.y(), 1e-9, "a tier mark not at floor level");
         }
-        // the Season Keep (3 wide, 1.2 behind its middle, 1.4 in front with its steps) stands on the floor in front of the dais, so a standing
-        // player sees into it when its roof lifts (owner, 1 Dec 2026): its back clear of the dais's edge blocks (to ~5.9 out), its front inside
-        // the trophy cases (12.5), no tier mark under it, and it faces the door
+        // the Season Keep (3 wide, 1.4 behind its middle, 1.5 in front with its steps) stands on the floor in its own bay, the open wall
+        // between two alcoves, facing the dais (owner, 1 Dec 2026: on the dais step its hoard was hidden; in front of the dais it stood in
+        // the walkway): off the door's line, clear of the ring path and the bay's wall panel, clear of every trophy case, no tier mark under it
         HubLayout.Point chest = r.chest();
         double cx = chest.x() - (c.x() + 0.5), cz = chest.z() - (c.z() + 0.5);
         double d = Math.hypot(cx, cz);
-        assertTrue(d - 1.2 >= 5.9, "the keep's back runs into the dais: " + d);
-        assertTrue(d + 1.4 <= 12.5, "the keep's front runs into the trophy cases: " + d);
         assertEquals(c.y(), chest.y(), 1e-9, "the keep is not on the floor");
+        assertTrue(d - 1.5 > 9.4, "the keep's front steps reach the ring path: " + d);
+        assertTrue(d + 1.4 <= 16.0, "the keep's back runs into its bay's wall panel: " + d);
+        double faces = Math.toRadians(r.chestFacing());
+        assertTrue(-(Math.sin(faces) * cx + Math.cos(faces) * cz) / d > 0.99, "the keep does not face the dais");
+        HubLayout.Point door = r.rank();
+        double dx = door.x() - (c.x() + 0.5), dz = door.z() - (c.z() + 0.5);
+        assertTrue((cx * dx + cz * dz) / (d * Math.hypot(dx, dz)) < 0.5, "the keep stands on the door's line");
+        for (HubLayout.Shelf shelf : r.shelves()) {
+            assertTrue(Math.hypot(shelf.at().x() - chest.x(), shelf.at().z() - chest.z()) > 4, shelf.tower() + ": the keep crowds its trophy case");
+        }
         for (HubLayout.Point p : r.track()) {
             assertTrue(Math.hypot(p.x() - chest.x(), p.z() - chest.z()) > 1.8, "a tier mark under the keep");
         }
-        double faces = Math.toRadians(r.chestFacing());
-        assertTrue((Math.sin(faces) * cx + Math.cos(faces) * cz) / d > 0.99, "the chest's front does not face out from the dais");
-        HubLayout.Point door = r.rank();
-        assertTrue(Math.hypot(door.x() - chest.x(), door.z() - chest.z()) < Math.hypot(door.x() - (c.x() + 0.5), door.z() - (c.z() + 0.5)),
-                "the chest is not on the door's side of the dais");
         for (HubLayout.Point p : r.statues()) assertTrue(r.inside(p.x(), p.y(), p.z()), "a statue outside the hall");
         assertTrue(r.inside(r.rank().x(), r.rank().y(), r.rank().z()), "the rank plate outside the hall");
         // the statues stand first highest

@@ -33,6 +33,16 @@ class SeasonChestLayoutTest {
     }
 
     @Test
+    @DisplayName("Season Keep (1 Dec 2026): open, the board clears a standing player's eye, and the hook stays under the pulley")
+    void lift() {
+        // the plank board's underside is 15.7 units over the keep's foot (tools/tower_gen/season_keep/board2.js); a standing eye is 1.62
+        double boardUnderside = 15.7 / 16 + SeasonChestModels.LIFT_OPEN;
+        assertTrue(boardUnderside >= 1.62 + 0.5, "the open board hides the hoard from a standing player: " + boardUnderside);
+        double rope = SeasonChestModels.PULLEY_Y - SeasonChestModels.HOOK_TOP - SeasonChestModels.LIFT_OPEN;
+        assertTrue(rope >= 0, "the hook would pass the pulley: " + rope);
+    }
+
+    @Test
     @DisplayName("Season Chest: the sixteen floor marks share the track out, none lit at the start and all lit at its end")
     void marks() {
         for (int k = 0; k < 16; k++) assertFalse(SeasonChestLayout.lit(k, 16, 0, 30));
