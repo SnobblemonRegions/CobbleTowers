@@ -11,6 +11,9 @@
   const O = [8, 0, 8];
   const EPS = 1e-4;
   const report = { nudged: 0, clusters: 0, before: Cube.all.length, after: 0, culled: 0 };
+  // window.DISJOINT_CONFIG lets another project use the re-split and the cull (the Gate Altars): generic skips the Keep's own nudges, sets
+  // says which top groups cover which, skip names top groups left alone. Unset, it treats the Season Keep as always.
+  const CFG = Object.assign({ generic: false, sets: null, skip: [] }, window.DISJOINT_CONFIG || {});
   const topGroup = c => { let g = c.parent; while (g && g.parent instanceof Group) g = g.parent; return g; };
   const nameOf = c => c.name.split('|');
   const rotated = c => c.rotation.some(v => v !== 0);
@@ -20,6 +23,7 @@
     c.from[ax] = m - half; c.to[ax] = m + half; report.nudged++;
   };
 
+  if (!CFG.generic) {
   // ---------------------------------------------------------------------------------------------------- 1. nudges
   const thinAxis = c => { const s = [0, 1, 2].map(i => c.to[i] - c.from[i]); return s.indexOf(Math.min(...s)); };
   for (const c of Cube.all) {
@@ -49,10 +53,12 @@
     }
   }
 
+  }
   // ---------------------------------------------------------------------------------------------------- 2. re-split
   const overlaps = (p, q) => [0, 1, 2].every(i => p.from[i] < q.to[i] - EPS && q.from[i] < p.to[i] - EPS);
   const tops = Group.all.filter(g => !(g.parent instanceof Group));
   for (const top of tops) {
+    if (CFG.skip.includes(top.name)) continue;
     const byMat = new Map();
     top.forEachChild(c => {
       if (rotated(c)) return;
@@ -123,6 +129,7 @@
     }
   }
 
+  if (!CFG.generic) {
   // ---------------------------------------------------------------------------------------------------- 2b. contacts between materials
   // the re-split only merges one material; these are the few places two materials met in one plane (zfight_check.py found them)
   const box = c => ({ a: c.from.map((v, i) => v - O[i]), b: c.to.map((v, i) => v - O[i]) });
@@ -160,13 +167,14 @@
     }
   }
 
+  }
   // ---------------------------------------------------------------------------------------------------- 3. cull
-  const SETS = {
+  const SETS = CFG.sets || {
     keep_body: ['keep_body', 'keep_body_glow', 'keep_crane'], keep_body_glow: ['keep_body', 'keep_body_glow', 'keep_crane'],
     keep_crane: ['keep_body', 'keep_body_glow', 'keep_crane'], keep_lid: ['keep_lid', 'keep_lid_glow'], keep_lid_glow: ['keep_lid', 'keep_lid_glow'],
     keep_hoard: ['keep_hoard', 'keep_body', 'keep_body_glow'],
   };
-  const all = Cube.all.map(c => ({ c, g: topGroup(c).name, rot: rotated(c) }));
+  const all = Cube.all.map(c => ({ c, g: topGroup(c).name, rot: rotated(c) })).filter(e => !CFG.skip.includes(e.g));
   const FACE = { north: [2, 0], south: [2, 1], west: [0, 0], east: [0, 1], down: [1, 0], up: [1, 1] };
   for (const e of all) {
     if (e.rot) continue;

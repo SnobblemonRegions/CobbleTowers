@@ -10,11 +10,17 @@ Item models must keep every coordinate within -16..32: the body is moved by (+8,
 has its centre at (8, 8, 8). Elements are split on the 16-unit grid so each face's texels match the concept renders (texel = coordinate mod 16).
 
     python tools/tower_gen/altar_export.py
+
+Blockbench owns each tower's own parts now (owner, 30 Nov 2026: "redesign high quality altars using blockbench"): body, body_glow, focus
+and focus_glow come from tools/tower_gen/gate_altar_bb/gate_altar_<tower>.bbmodel through export_altar.js, with their own baked texture
+<tower>_bb.png. Run as it is, this script leaves those four models alone and still writes the rest (the tower atlases the mode boards use,
+the boards, the shared runes, strips and tiles, altar.json). Pass --overwrite-blockbench-models only to throw the Blockbench altars away.
 """
 from __future__ import annotations
 
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -156,8 +162,9 @@ def main() -> int:
                 (focus_glow if g else focus).extend(element(e.lo, e.hi, e.mat, atlas, fshift, "focus"))
             else:
                 (glow if g else body).extend(element(e.lo, e.hi, e.mat, atlas, BODY_SHIFT, e.mat))
-        for name, els in (("body", body), ("body_glow", glow), ("focus", focus), ("focus_glow", focus_glow)):
-            write(MODELS / tower / f"{name}.json", model(els, tex))
+        if "--overwrite-blockbench-models" in sys.argv:        # else gate_altar_bb/export_altar.js owns these four
+            for name, els in (("body", body), ("body_glow", glow), ("focus", focus), ("focus_glow", focus_glow)):
+                write(MODELS / tower / f"{name}.json", model(els, tex))
         layout[tower] = {"focus": [round(v / 16, 4) for v in pivot]}
         # the mode boards: the left (the tiles' frame and plaques) and the right (the rules panel), each cut into chunks
         # the tiles are their own displays with their own frames, so the board keeps none of its own: the two frames' faces met on one
