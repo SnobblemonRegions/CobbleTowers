@@ -1,5 +1,35 @@
 # CobbleTowers changelog
 
+Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
+
+## 1.0.18 (2026-12-02)
+
+### New
+- The Gate Altars are rebuilt by hand, with one look per tower.
+- The Records Hall's trophies, trophy cases and medals are redone in the same hand-painted style. Each record has its own shape: a little keep for the deepest floor, a gem in claws for flawless clears, an hourglass for the fastest clear, a banner with the tower's emblem for solo clears, crossed swords behind a shield for modifiers held, and a loving cup for high score. Each tier adds to it: stone, bronze with a banded plinth, silver with gems, gold with laurels and a crown, and Ascended with a glowing halo.
+- The Season Keep stands in its own bay on the Records Hall floor, so you can see the hoard when its lid lifts.
+
+### Changed
+- The last run's report is now `/tower lastrun` (add `share` to post it in chat, once a minute). `/tower report` is only the bug report.
+- An Echo Duel or mimic fight that ends in a tie counts as a loss, and no longer heals your real party.
+- Your rental draft packs are fixed for each tower and day, so leaving and coming back doesn't deal new ones.
+- The forced modifiers for a given run code are different from 1.0.17's.
+- `/tower rare` and `/tower route` work for every player.
+- Tower Keys and the Route Map can't be put in a shulker box. A key is never dropped on the ground: if your inventory is full or you log out, it is kept and given back.
+
+### Fixed
+- Dying in a tower no longer loses your items and XP.
+- Fixed an item duplication issue with rental Pokémon.
+- Fixed an issue that let spectators travel where they shouldn't.
+- The Hub is now fully protected, from outside its walls too.
+- Cashing out at the floor-5 boss pays its risk bonus and counts toward the day's completions.
+- Fixed several smaller exploits involving votes, club rewards, rental drafts and run codes.
+- Rewards are no longer lost with a full inventory or in creative mode, and a reward that can't be placed is kept for you instead of disappearing.
+- Club tags work for player names with an underscore.
+- The Season Keep's Next button stops at the last page.
+- A leftover Halloween booth is taken down after a restart.
+- Many smaller fixes to parties, lobbies, the Black Market vote and the server's memory use.
+
 ## 1.0.17 (2026-11-30)
 
 ### New
@@ -39,3 +69,11 @@
 ### Changed
 - Tower screens open through Snobblemon Client. You no longer need the WebGUI mod; update to Snobblemon Client 2.25.0.
 - Raid Points earned in towers count toward a daily cap of 150, resetting at 00:00 UTC (set by CobbleRaids 0.8.209).
+- A boss now pays 2 to 5 Raid Points instead of 5 to 10. A clean ten-floor run pays about 42, down from about 51.
+- Cashing out after at least half the tower counts as a completion toward the day's limit, as reaching the top does.
+- Instead of freezing the server while your arena is built, the lobby says "Your arena is being prepared..." for a moment.
+
+### Fixed
+- A run interrupted by a server restart closes as soon as you are back online, and banks the floors you cleared.
+- Pedestals and the merchant answer any click, and you are put back if you fall on arrival.
+- Fixed an exploit that could give a free run.

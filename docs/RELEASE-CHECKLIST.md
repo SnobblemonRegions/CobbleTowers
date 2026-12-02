@@ -106,6 +106,23 @@ What this release adds is in `CHANGELOG.md` (PRs #42 to #47). Each feature was c
 - [x] **The release jar is clean** (2026-11-30). `CobbleTowers-1.0.17+fabric-1.21.1.jar`, from a plain `./gradlew build` with tests green, has none of `com/cobbletowers/dev/`, `ScreenshotHarness` or `towers/test.json`, and its `fabric.mod.json` says 1.0.17.
 - [ ] **Deploy together:** CobbleTowers 1.0.17, CobbleRaids 0.8.210 (pin unchanged), AscensionLib 1.1.1, and SnobblemonServer 2.26.0. This is the set rig 2 runs.
 
+## Open for 1.0.18 (added 2026-12-02)
+
+Players last had 1.0.14, so this release also ships everything in 1.0.15 to 1.0.17 (player notes: `docs/releases/1.0.18.md`). Everything listed under "Open for 1.0.17" above is still open. New in 1.0.18 are the Gate Altar, Season Keep bay and trophy redesigns (#49 to #51) and the pre-release audit fixes (#52).
+
+- [ ] **Audit fixes that were not seen in game** (#52). Unit tests pass for all of them, but each wants a rig 2 check:
+  - the spectator teleport block (the rig automation couldn't get past the spectator menu's top level);
+  - Hub protection from outside: placing against the wall, TNT, pistons, fluids, fire, projectiles;
+  - a Tower Key or Route Map refused by a shulker box, and a key kept rather than dropped on logout or with a full inventory;
+  - the floor-5 cash-out paying its risk bonus and counting toward the daily limit;
+  - the leftover Halloween booth taken down after a restart.
+- [x] **Confirmed in game in #52:** a rental keeps its held item, and dying in a tower keeps items and XP.
+- [ ] **Stone and Ascended trophies in game.** Seen only in Blockbench; TestPilot4 holds neither.
+- [ ] **Snobblemon UI page:** the Black Market "agree" should send the offer number so stale votes are refused (until then, agree works but skips that check).
+- [ ] **Still open from #52:** a player rejoining between floors into a cell being cleared, and the prep-room key refund after a restart.
+- [ ] **The release jar is clean.** Check `CobbleTowers-1.0.18+fabric-1.21.1.jar` for `com/cobbletowers/dev/`, `ScreenshotHarness` and `towers/test.json`, and that its `fabric.mod.json` says 1.0.18.
+- [ ] **Deploy together:** CobbleTowers 1.0.18, CobbleRaids 0.8.210, AscensionLib 1.1.1, SnobblemonServer 2.26.0; players on Snobblemon Client 2.26.0.
+
 ## Already in good shape (this session)
 
 Close button on every screen, Hall banner, bundled UI font with a toggle, modifier art per effect, risk payout, draw cost (Hall draw 3.1 to 1.0 ms), and Iris + Sodium with a shader pack verified for the Hall, modifier selection and the rental pack opening.

@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600;700;800&display=block');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0b0d12}
+body{width:1080px;font-family:'Inter','Segoe UI',system-ui,sans-serif;color:#e8eaf0;-webkit-font-smoothing:antialiased}
+.page{position:relative;width:1080px;padding:56px 56px 40px;overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 0% 0%, #D9A44133, transparent 70%),
+    radial-gradient(700px 500px at 100% 100%, #D9A4411f, transparent 70%),
+    linear-gradient(180deg,#12151d,#0b0d12);}
+.page::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);
+  background-size:24px 24px;mask-image:linear-gradient(180deg,#000 0,transparent 420px)}
+.pixel{font-family:'Pixelify Sans','Consolas',monospace}
+header{position:relative;display:flex;gap:28px;align-items:center;margin-bottom:40px}
+.logo{width:112px;height:112px;border-radius:24px;image-rendering:pixelated;flex:none;object-fit:cover;
+  background:#ffffff0d;box-shadow:0 0 0 3px #D9A441,0 0 40px #D9A44166}
+.htext{flex:1;min-width:0}
+.modname{font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#D9A441;margin-bottom:6px}
+h1{font-size:58px;line-height:1.02;font-weight:700;color:#fff;text-shadow:0 3px 0 #00000080;margin-bottom:12px}
+.summary{font-size:22px;line-height:1.45;color:#b8bdca;max-width:640px}
+.meta{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:none}
+.version{font-size:34px;font-weight:700;color:#0b0d12;padding:10px 22px;border-radius:14px;
+  background:linear-gradient(135deg,#D9A441,#e6c383);box-shadow:0 6px 24px #D9A44155, inset 0 -4px 0 #00000033}
+.chips{display:flex;gap:8px}
+.chip{font-size:15px;font-weight:600;padding:6px 12px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff1c;color:#d5d9e3}
+header.compact{margin-bottom:28px}
+header.compact .modname{margin:0}
+header.compact .cont{font-size:18px;color:#8b91a1}
+section{position:relative;margin-bottom:22px;border-radius:20px;padding:24px 28px 10px 28px;
+  background:linear-gradient(180deg,#ffffff0b,#ffffff05);border:1px solid #ffffff14;overflow:hidden}
+section::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
+section.headsup{background:linear-gradient(180deg,#f5b83d1f,#f5b83d0a);border-color:#f5b83d55}
+.shead{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.sicon{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--c);
+  background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.sicon svg{width:22px;height:22px}
+.slabel{font-size:28px;font-weight:700;color:#fff;letter-spacing:.02em}
+.count{margin-left:auto;font-size:15px;font-weight:700;color:var(--c);padding:4px 12px;border-radius:999px;
+  background:color-mix(in srgb,var(--c) 14%,transparent)}
+.item{display:flex;gap:18px;align-items:flex-start;padding:14px 0;border-top:1px solid #ffffff0d}
+.item:first-of-type{border-top:0;padding-top:4px}
+.slot{width:60px;height:60px;flex:none;display:grid;place-items:center;background:#8b8b8b;
+  border-top:4px solid #373737;border-left:4px solid #373737;border-bottom:4px solid #fff;border-right:4px solid #fff;
+  box-shadow:0 0 0 2px #000a}
+.slot img{width:44px;height:44px;image-rendering:pixelated}
+.dot{width:60px;flex:none;display:flex;justify-content:center;padding-top:9px}
+.dot i{width:12px;height:12px;border-radius:3px;background:var(--c);box-shadow:0 0 14px var(--c);transform:rotate(45deg)}
+.ibody{flex:1;min-width:0}
+.ititle{font-size:23px;font-weight:700;color:#fff;line-height:1.3;margin-bottom:4px}
+.itext{font-size:19px;line-height:1.5;color:#c3c8d4}
+.itext strong{color:#fff;font-weight:700}
+footer{position:relative;display:flex;align-items:center;justify-content:space-between;margin-top:30px;gap:20px}
+.dl{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:600;color:#fff;padding:12px 20px;border-radius:14px;
+  background:#ffffff0d;border:1px solid #D9A44177;min-width:0}
+.dl svg{width:22px;height:22px;color:#D9A441;flex:none}
+.dl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pageno{font-size:18px;color:#8b91a1;flex:none}
+</style></head><body><div class="page"><header class="compact"><div class="htext"><div class="modname">CobbleTowers</div><div class="cont">The Tower Hub Update &middot; continued</div></div><div class="meta"><div class="version pixel">v1.0.18</div></div></header><section class="new" style="--c:#4ADE80"><div class="shead"><div class="sicon"><svg viewBox="0 0 24 24"><path d="M12 1.5 14.2 9.8 22.5 12 14.2 14.2 12 22.5 9.8 14.2 1.5 12 9.8 9.8Z" fill="currentColor"/></svg></div><div class="slabel pixel">New (cont.)</div><span class="count">9</span></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Tutorial Tower and Trials Pavilion</div><div class="itext">A short coached climb with a lent team, and a home for the Daily and Weekly trial shrines.</div></div></div></section><section class="changes" style="--c:#60A5FA"><div class="shead"><div class="sicon"><svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></g><g fill="#0f1117" stroke="currentColor" stroke-width="2.2"><circle cx="8" cy="6" r="2.6"/><circle cx="16" cy="12" r="2.6"/><circle cx="10" cy="18" r="2.6"/></g></svg></div><div class="slabel pixel">Changes & balance</div><span class="count">6</span></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Fewer Raid Points from bosses</div><div class="itext">A boss pays <strong>2 to 5</strong> instead of 5 to 10, and tower Raid Points count toward a daily cap of <strong>150</strong>.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Cashing out counts as a completion</div><div class="itext">Cash out after at least half the tower and it counts toward the day&#x27;s limit, as reaching the top does.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Echo Duel and mimic ties are losses</div><div class="itext">A tie counts as a loss and no longer heals your real party.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Rental draft packs are fixed each day</div><div class="itext">Leaving and coming back doesn&#x27;t deal you new packs for that tower until the next day.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Keys stay with you</div><div class="itext">Tower Keys and the Route Map can&#x27;t go in a shulker box, and a key is kept for you instead of dropping on the ground.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">No more freezes while your arena builds</div><div class="itext">You see &quot;Your arena is being prepared...&quot; for a moment instead of the server stalling.</div></div></div></section><section class="fixes" style="--c:#FB7185"><div class="shead"><div class="sicon"><svg viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="12" cy="14" rx="5.5" ry="7"/><circle cx="12" cy="5.5" r="3"/></g><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 11H2.5M6.5 15.5H2.5M7 19.5l-3 2M17.5 11h4M17.5 15.5h4M17 19.5l3 2M9.5 3 8 1M14.5 3 16 1"/></g><path d="M12 8v13" stroke="#0f1117" stroke-width="1.6"/></svg></div><div class="slabel pixel">Fixes</div><span class="count">7</span></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Dying in a tower keeps your items</div><div class="itext">You no longer lose your inventory and XP when you die in a tower.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Fixed an item duplication issue</div><div class="itext">Rental Pokémon can no longer be used to duplicate items.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Fixed several exploits</div><div class="itext">Free runs, spectator travel, the Hub&#x27;s walls, votes, club rewards and rental drafts are all locked down.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">The floor-5 cash-out pays in full</div><div class="itext">Cashing out at the floor-5 boss now pays its risk bonus.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Restarts don&#x27;t cost you floors</div><div class="itext">A run cut short by a server restart closes when you&#x27;re back and banks the floors you cleared.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Rewards are never lost</div><div class="itext">A full inventory or creative mode no longer swallows reward items.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Smoother runs</div><div class="itext">No ghost players after logging out, no raw ids in battle text, no magma damage, and pedestals answer any click.</div></div></div></section><footer><div></div><div class="pageno">2 / 2</div></footer></div><script>
+(async()=>{try{await document.fonts.ready}catch(e){}
+document.body.setAttribute('data-h',Math.ceil(document.querySelector('.page').getBoundingClientRect().height));})();
+</script></body></html>
