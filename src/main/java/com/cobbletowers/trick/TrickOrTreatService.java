@@ -67,6 +67,8 @@ public final class TrickOrTreatService {
         }
     }
 
+    /** The vault id of a vault opened with no room to stand in: nothing to take down. */
+    private static final UUID NO_VAULT = new UUID(0, 0);
     private static final Map<UUID, Active> BY_VAULT = new HashMap<>();
     private static final Map<UUID, Active> BY_RUN = new HashMap<>();
     private static final Map<UUID, Fight> FIGHTS = new HashMap<>();
@@ -203,7 +205,8 @@ public final class TrickOrTreatService {
         if (spot.isEmpty()) {
             // No built room to show it in: still settle the coin, so the vote is never a silent nothing.
             TowerLog.warn("Run {}: no room for the Trick or Treat vault of floor {}; settling {} without it", run.runId(), floorIndex, result);
-            Active bare = new Active(server, run.runId(), floorIndex, new UUID(0, 0), result);
+            Active bare = new Active(server, run.runId(), floorIndex, NO_VAULT, result);
+            BY_RUN.put(run.runId(), bare);   // opened: a second vote or click must not roll the coin again
             if (result == TrickRules.Result.TREAT) treat(bare); else mimic(bare, null);
             return;
         }
@@ -253,6 +256,7 @@ public final class TrickOrTreatService {
         if (candy > 0) relicLine += " and " + candy + " Candy Corn";
         TowerLog.info("Run {} treat on floor {}: {} Tower Tokens each{}", run.runId(), active.floor(), purse, relicLine);
         for (PersistedParticipant participant : run.participants()) {
+            if (!participant.state().isInRun()) continue;   // a player who left is not healed by the run's vault
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
             if (player == null) continue;
             com.cobbletowers.economy.VendorServices.apply(VendorEffect.FULL_HEAL, player);
@@ -317,6 +321,16 @@ public final class TrickOrTreatService {
             player.sendSystemMessage(Component.literal(playerWon ? "You beat the mimic." : "The mimic wins this round."));
         }
         if (fight.waiting.isEmpty()) settle(server, runId, fight, !fight.anyLost);
+    }
+
+    /**
+     * A mimic fighter left the fight without a result (disconnected, left the run, stopped answering): it counts as lost,
+     * so the fight still settles once the others finish. Called by {@link TowerEncounters#dropPlayer}.
+     */
+    public static void fighterLeft(MinecraftServer server, UUID runId, UUID playerId) {
+        Fight fight = FIGHTS.get(runId);
+        if (fight == null || !fight.waiting.contains(playerId)) return;
+        resolve(server, runId, playerId, false);
     }
 
     /** Whether a mimic fight is under way for this run. */
@@ -387,6 +401,7 @@ public final class TrickOrTreatService {
         String day = TrialClock.dayKey(TrialService.today());
         long now = System.currentTimeMillis();
         for (PersistedParticipant participant : run.participants()) {
+            if (!participant.state().isInRun()) continue;   // a player who left the run is not paid by it
             UUID id = participant.playerId();
             int share = TrickRules.candyCornPayable(amount, paid.paidOn(id, day));
             if (share <= 0) {
@@ -408,7 +423,9 @@ public final class TrickOrTreatService {
     private static void creditEach(MinecraftServer server, PersistedRun run, int amount) {
         if (amount <= 0) return;
         TowerWalletStore wallets = TowerWalletStore.get(server);
-        for (PersistedParticipant participant : run.participants()) wallets.credit(participant.playerId(), amount);
+        for (PersistedParticipant participant : run.participants()) {
+            if (participant.state().isInRun()) wallets.credit(participant.playerId(), amount);   // a player who left is not paid
+        }
         wallets.checkpoint(server);
     }
 
@@ -422,7 +439,7 @@ public final class TrickOrTreatService {
     /** The intermission is over: the vault is taken down and nothing about it is kept. A fight still running is left to the battle's own cancel. */
     public static void forget(UUID runId) {
         Active active = BY_RUN.remove(runId);
-        if (active != null) {
+        if (active != null && !NO_VAULT.equals(active.vault())) {
             BY_VAULT.remove(active.vault());
             VaultService.remove(active.vault());
         }

@@ -177,14 +177,26 @@ public final class IntermissionEvents {
      */
     public static Optional<Room> roomForNode(TowerContent content, PersistedRun run, int floorIndex, boolean echoAvailable,
                                              ToLongFunction<UUID> balance, Optional<Room> node) {
-        if (!enabled()) return Optional.empty();
-        if (content.milestoneAt(run.towerId(), floorIndex).isPresent()) return echoAvailable ? Optional.of(Room.ECHO_DUEL) : Optional.empty();
-        Room asked = FORCED_ROOM;
-        if (asked != null) {
-            FORCED_ROOM = null;
-            return eligible(content, run, floorIndex, asked, balance) ? Optional.of(asked) : Optional.empty();
-        }
+        Optional<Optional<Room>> fixed = fixedRoom(content, run, floorIndex, echoAvailable, balance);
+        if (fixed.isPresent()) return fixed.get();
         return node.filter(room -> eligible(content, run, floorIndex, room, balance));
+    }
+
+    /**
+     * What decides the room before any draw: events off (none), a milestone floor (the Echo Duel or none), or a dev-build
+     * forced room (taken once, if eligible). Empty when the ordinary choice should go ahead.
+     */
+    private static Optional<Optional<Room>> fixedRoom(TowerContent content, PersistedRun run, int floorIndex, boolean echoAvailable,
+                                                      ToLongFunction<UUID> balance) {
+        if (!enabled()) return Optional.of(Optional.empty());
+        if (content.milestoneAt(run.towerId(), floorIndex).isPresent()) {
+            return Optional.of(echoAvailable ? Optional.of(Room.ECHO_DUEL) : Optional.empty());
+        }
+        // a dev build can ask for a particular room once (runs draft room), so a test can see every room live
+        Room asked = FORCED_ROOM;
+        if (asked == null) return Optional.empty();
+        FORCED_ROOM = null;
+        return Optional.of(eligible(content, run, floorIndex, asked, balance) ? Optional.of(asked) : Optional.empty());
     }
 
     /** Dev build test seam: the next ordinary room is this one if it is eligible. */
@@ -194,6 +206,14 @@ public final class IntermissionEvents {
 
     public static long seedOf(PersistedRun run, int floorIndex) {
         return EncounterSeed.of(run.seed(), floorIndex, EVENT_ORDINAL_BASE);
+    }
+
+    /**
+     * The seed of what a room gives (coins, relic picks): hidden behind the run id, so replaying a run code cannot tell
+     * which floors pay. Stable for the run, so a crash and a replay of the vote give the same outcome.
+     */
+    static long outcomeSeedOf(PersistedRun run, int floorIndex) {
+        return EncounterSeed.of(EncounterSeed.hidden(run.seed(), run.runId()), floorIndex, EVENT_ORDINAL_BASE);
     }
 
     // ---- choosing a room -------------------------------------------------------------------------
@@ -209,16 +229,8 @@ public final class IntermissionEvents {
     /** As above; {@code balance} says what each participant could pay (the Forge needs everyone to afford it). */
     public static Optional<Room> roomFor(TowerContent content, PersistedRun run, int floorIndex, boolean echoAvailable,
                                          ToLongFunction<UUID> balance) {
-        if (!enabled()) return Optional.empty();
-        if (content.milestoneAt(run.towerId(), floorIndex).isPresent()) {
-            return echoAvailable ? Optional.of(Room.ECHO_DUEL) : Optional.empty();
-        }
-        // a dev build can ask for a particular room once (runs draft room), so a test can see every room live
-        Room asked = FORCED_ROOM;
-        if (asked != null) {
-            FORCED_ROOM = null;
-            return eligible(content, run, floorIndex, asked, balance) ? Optional.of(asked) : Optional.empty();
-        }
+        Optional<Optional<Room>> fixed = fixedRoom(content, run, floorIndex, echoAvailable, balance);
+        if (fixed.isPresent()) return fixed.get();
         // a weekly rule (P46) can make every second floor a relic room, and can take Rest rooms away
         boolean relicFloor = floorIndex % 2 == 0 && TrialRules.hasRule(run, "relics_every_second_floor");
         if (!relicFloor && Math.floorMod(seedOf(run, floorIndex), 100) >= ROOM_CHANCE_PERCENT) return Optional.empty();
@@ -270,12 +282,15 @@ public final class IntermissionEvents {
         };
     }
 
+    /** Whether every player still in the run can pay; one who left is neither charged nor asked. */
     private static boolean everyoneCanPay(PersistedRun run, ToLongFunction<UUID> balance, int cost) {
-        if (run.participants().isEmpty()) return false;
+        boolean anyone = false;
         for (var participant : run.participants()) {
+            if (!participant.state().isInRun()) continue;
+            anyone = true;
             if (balance.applyAsLong(participant.playerId()) < cost) return false;
         }
-        return true;
+        return anyone;
     }
 
     /** Relics a Forge may give: battle relics the run could take. */
@@ -303,7 +318,7 @@ public final class IntermissionEvents {
     public static Outcome resolve(TowerContent content, PersistedRun run, int floorIndex, Option option,
                                   ToLongFunction<UUID> balance) {
         RunModifierState state = run.modifiers();
-        long seed = seedOf(run, floorIndex);
+        long seed = outcomeSeedOf(run, floorIndex);
         switch (option) {
             case SHRINE_CURSE -> {
                 List<ModifierDefinition> curses = curseChoices(content, run, floorIndex);
@@ -415,15 +430,15 @@ public final class IntermissionEvents {
         RunModifierState state = run.modifiers();
         List<ModifierDefinition> relics = relicChoices(content, state);
         if (relics.isEmpty() || !state.hasRelicRoom()) return Optional.empty();
-        return Optional.of(relics.get((int) Math.floorMod(seedOf(run, floorIndex) >> 7, relics.size())));
+        return Optional.of(relics.get((int) Math.floorMod(outcomeSeedOf(run, floorIndex) >> 7, relics.size())));
     }
 
-    /** Relics the run could take now, in the pool's stable order. */
     /** The relics a run could take now (not held, not excluded by one it holds): the Black Market sells from these. */
     public static List<ModifierDefinition> relicsTheRunCanTake(TowerContent content, RunModifierState state) {
         return relicChoices(content, state);
     }
 
+    /** Relics the run could take now, in the pool's stable order. */
     private static List<ModifierDefinition> relicChoices(TowerContent content, RunModifierState state) {
         List<ModifierDefinition> held = new ArrayList<>();
         for (ResourceLocation id : state.relics()) content.modifier(id).ifPresent(held::add);

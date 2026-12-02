@@ -100,7 +100,7 @@ class CellTicketsTest {
     void warmCellIsNotReleased() {
         CellWarmPool.resetForTests();
         CellWarmPool.addForTests(net.minecraft.resources.ResourceLocation
-                .fromNamespaceAndPath("cobbletowers", "arena_floor"), 9);
+                .fromNamespaceAndPath("cobbletowers", "neutral_act1"), 9);
 
         CellCleanup.Report report = CellCleanup.verifyReleased(9, new CellCleanup.Report(9, java.util.List.of()));
 

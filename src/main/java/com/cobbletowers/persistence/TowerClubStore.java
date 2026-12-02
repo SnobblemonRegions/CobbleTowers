@@ -87,6 +87,16 @@ public final class TowerClubStore extends TowerStore {
             }
         }
         tag.put("season_bests", seasonBests);
+        ListTag weekClaimers = new ListTag();
+        for (Map.Entry<String, Set<UUID>> week : book.weekClaimers().entrySet()) {
+            for (UUID id : week.getValue()) {
+                CompoundTag c = new CompoundTag();
+                c.putString("week", week.getKey());
+                c.putUUID("id", id);
+                weekClaimers.add(c);
+            }
+        }
+        tag.put("week_claimers", weekClaimers);
         return tag;
     }
 
@@ -126,6 +136,12 @@ public final class TowerClubStore extends TowerStore {
         for (int i = 0; i < seasonBests.size(); i++) {
             CompoundTag b = seasonBests.getCompound(i);
             store.book.restoreSeasonBest(b.getInt("season"), b.getUUID("player"), b.getInt("score"));
+        }
+        // Absent in older saves; restoreClub has already folded each club's own claims in.
+        ListTag weekClaimers = tag.getList("week_claimers", Tag.TAG_COMPOUND);
+        for (int i = 0; i < weekClaimers.size(); i++) {
+            CompoundTag c = weekClaimers.getCompound(i);
+            store.book.restoreWeekClaimer(c.getString("week"), c.getUUID("id"));
         }
         return store;
     }

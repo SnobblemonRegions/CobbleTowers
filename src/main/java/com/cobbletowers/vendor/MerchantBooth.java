@@ -88,6 +88,25 @@ public final class MerchantBooth {
         }
     }
 
+    /**
+     * As {@link #takeDown(ServerLevel, UUID)}, for a goblin standing at {@code feet} facing {@code front}. After a restart {@code RAISED}
+     * (memory only) has nothing for the run, so the stall is found again from her plan: each planned spot that still holds exactly the
+     * planned block is cleared.
+     */
+    public static void takeDown(ServerLevel level, UUID runId, BlockPos feet, Direction front) {
+        if (RAISED.containsKey(runId)) {
+            takeDown(level, runId);
+            return;
+        }
+        Direction right = front.getClockWise();
+        for (Part part : plan(front)) {
+            BlockPos pos = feet.relative(right, part.right).relative(Direction.UP, part.up).relative(front, part.forward);
+            if (level.isLoaded(pos) && level.getBlockState(pos).equals(part.state)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
     /** The booth blocks a run has standing, for tests. */
     public static int standing(UUID runId) {
         return RAISED.getOrDefault(runId, List.of()).size();

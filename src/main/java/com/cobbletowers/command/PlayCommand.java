@@ -23,9 +23,12 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class PlayCommand {
 
-    /** The typed commands a player sees after /tower itself (which opens the screens): guide, leave, invite answer, feedback. */
-    private static final java.util.Set<String> PLAYER_COMMANDS =
-            java.util.Set.of("help", "leave", "accept", "decline", "report", "claim");
+    /**
+     * The typed commands a player sees after /tower itself (which opens the screens): guide, leave, invite answer,
+     * feedback, last run, and the two that chat buttons run (the Haunted rare's [Throw], the route map).
+     */
+    static final java.util.Set<String> PLAYER_COMMANDS =
+            java.util.Set.of("help", "leave", "accept", "decline", "report", "claim", "lastrun", "rare", "route");
 
     private PlayCommand() {}
 
@@ -41,6 +44,7 @@ public final class PlayCommand {
         ReportCommand.playerCommands().forEach(playRoot::then);
         ClaimCommand.playerCommands().forEach(playRoot::then);
         HelpCommand.playerCommands().forEach(playRoot::then);
+        RareCommand.playerCommands().forEach(playRoot::then);
         var playNode = playRoot
                         .executes(PlayCommand::open)
                         .then(Commands.literal("menu").executes(PlayCommand::hall))

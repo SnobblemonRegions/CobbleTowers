@@ -120,6 +120,7 @@ public final class InstanceAllocator {
     public static Release release(MinecraftServer server, UUID runId, int cell) {
         CellGrid.requireValid(cell);
         long started = System.nanoTime();
+        boolean ticketDropped = false;
         try {
             // Order is the whole of this method. Reset and sweep while the chunks are still held,
             // because both need them loaded; then let the chunks go; then check that they went.
@@ -130,6 +131,7 @@ public final class InstanceAllocator {
             if (debris > 0) TowerLog.info("Cell {} had {} dropped item(s) or orb(s) swept", cell, debris);
             CellCleanup.Report contents = CellCleanup.verify(server, cell);
             CellTickets.drop(server, cell);
+            ticketDropped = true;
             CellCleanup.Report report = CellCleanup.verifyReleased(cell, contents);
 
             if (report.isClean()) {
@@ -151,10 +153,18 @@ public final class InstanceAllocator {
         } finally {
             // TDS #60/section 11: the sweep-and-verify path, timed the same way allocation is.
             TowerMetrics.recordCleanup(server, (System.nanoTime() - started) / 1_000_000);
+            // A reset or verify that threw skipped the drop above; the 121-chunk ticket must not outlive the lease.
+            if (!ticketDropped) {
+                try {
+                    CellTickets.drop(server, cell);
+                } catch (RuntimeException ex) {
+                    TowerLog.error("Dropping the chunk ticket of cell " + cell + " threw", ex);
+                }
+            }
             // Must run whatever the verification did, including throwing: a lease nothing releases is
             // the one leak the allocator cannot recover from, because no later event refers to it.
-            LEASED.clear(cell);
-            RUN_BY_CELL.remove(cell, runId);
+            // Only this run's lease: a cell already handed to another holder stays leased to it.
+            if (RUN_BY_CELL.remove(cell, runId) || !RUN_BY_CELL.containsKey(cell)) LEASED.clear(cell);
             CELL_BY_RUN.remove(runId, cell);
         }
     }
@@ -193,8 +203,9 @@ public final class InstanceAllocator {
         return Optional.ofNullable(RUN_BY_CELL.get(cell));
     }
 
+    /** Every leased cell, warm-pool cells included. */
     public static int leasedCount() {
-        return CELL_BY_RUN.size();
+        return LEASED.cardinality();
     }
 
     /** Memory hygiene at shutdown; the index is rebuilt from the runs on the next start. */

@@ -34,12 +34,11 @@ import net.minecraft.server.level.ServerPlayer;
  * to a native screen, and the page's reply is decoded back into the same action payload and given to the same handler.
  * A player with neither client gets what they always got: chat.
  *
- * <p>Everything here runs on the server thread. Without WebGUI installed, or with the config off, {@link #takesOver} is
+ * <p>Everything here runs on the server thread (page messages are moved onto it in {@link #received}). Without WebGUI installed, or with the config off, {@link #takesOver} is
  * always false and no WebGUI class is ever loaded.
  */
 public final class WebGuiBridge {
 
-    /** The handshake channel WebGUI's client registers; its presence is how we know a player can see a page. */
     /** WebGUI refuses an emitted payload longer than this, so a longer one is dropped here with a warning. */
     private static final int MAX_EMIT = 32_000;
     /** How long a page just opened is given to load and say hello before it is considered lost. */
@@ -69,7 +68,7 @@ public final class WebGuiBridge {
     public static void install() {
         WebGuiConfig loaded = WebGuiConfig.load();
         if (!loaded.enabled()) return;
-        if (!WebGuiLink.installed()) {
+        if (!WebGuiLink.bridgeInstalled()) {
             TowerLog.warn("cobbletowers-webgui.json is enabled but Snobblemon GUI is not installed; tower screens stay native");
             return;
         }
@@ -86,6 +85,7 @@ public final class WebGuiBridge {
             SESSIONS.remove(handler.getPlayer().getUUID());
             LAST_TOO_LARGE.remove(handler.getPlayer().getUUID());
             LAST_PONG.remove(handler.getPlayer().getUUID());
+            LAST_HELLO.remove(handler.getPlayer().getUUID());
         });
         TowerLog.info("Tower screens are shown by Snobblemon GUI at {} ({} mode)", loaded.url(), loaded.mode());
     }
@@ -219,6 +219,40 @@ public final class WebGuiBridge {
         WebGuiLink.emit(player, "{\"kind\":\"Pong\",\"data\":{}}");
     }
 
+    /**
+     * What the bridge calls for every message a page posts, on whatever thread it was received: purchases and lobby actions touch the
+     * world, so the message is handled on the server thread.
+     */
+    static void received(ServerPlayer player, String raw) {
+        var server = player.getServer();
+        if (server == null) return;
+        if (server.isSameThread()) {
+            onPage(player, raw);
+            return;
+        }
+        server.execute(() -> {
+            if (player.hasDisconnected()) return;
+            try {
+                onPage(player, raw);
+            } catch (RuntimeException ex) {
+                TowerLog.error("A page message from " + player.getGameProfile().getName() + " failed", ex);
+            }
+        });
+    }
+
+    /** Per player, when each of its pages (full, overlay) last said hello: a hello replays up to ~32 KB, so at most one a second each. */
+    private static final Map<UUID, long[]> LAST_HELLO = new ConcurrentHashMap<>();
+    private static final long HELLO_MILLIS = 1_000;
+
+    /** Whether this hello is too soon after the last one of the same page. */
+    private static boolean helloTooSoon(UUID player, boolean overlay, long now) {
+        long[] last = LAST_HELLO.computeIfAbsent(player, id -> new long[] {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2});
+        int i = overlay ? 1 : 0;
+        if (now - last[i] < HELLO_MILLIS) return true;
+        last[i] = now;
+        return false;
+    }
+
     /** Every message a page posts on the {@code cobbletowers} channel. Runs on the server thread. */
     static void onPage(ServerPlayer player, String raw) {
         JsonObject message;
@@ -234,6 +268,7 @@ public final class WebGuiBridge {
             // the bridge's overlay page says hello with its own kind, since its layout cannot add the page's {"hud": true}
             case "hello", "hud_hello" -> {
                 boolean overlay = hud || "hud_hello".equals(kind);
+                if (helloTooSoon(player.getUUID(), overlay, now)) return;
                 for (String missed : SESSIONS.computeIfAbsent(player.getUUID(), id -> new PageSession()).hello(overlay, now)) {
                     WebGuiLink.emit(player, missed, overlay);
                 }

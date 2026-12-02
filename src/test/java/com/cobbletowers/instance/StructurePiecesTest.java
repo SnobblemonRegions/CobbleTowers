@@ -41,6 +41,8 @@ class StructurePiecesTest {
     void keysAreDistinct() {
         assertNotEquals(StructurePieces.index(1, 0), StructurePieces.index(0, 1));
         assertNotEquals(StructurePieces.index(-1, 0), StructurePieces.index(0, -1));
-        assertEquals(StructurePieces.index(3, 9), StructurePieces.index(3, 9));
+        assertEquals(12_884_901_897L, StructurePieces.index(3, 9), "column in the high word, row in the low word");
+        assertEquals(4_294_967_295L, StructurePieces.index(0, -1), "a negative row does not spill into the column");
+        assertEquals(-1L, StructurePieces.index(-1, -1));
     }
 }

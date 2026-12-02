@@ -33,7 +33,17 @@ class BlackMarketOffersTest {
 
     @Test
     void theSameSeedGivesTheSameShelf() {
+        // A golden shelf: if this changes, a shop already open in a live run would restock differently after a restart.
+        assertEquals(List.of(
+                new BlackMarketOffers.Offer(relic(5), BlackMarketOffers.Rarity.UNCOMMON, 338, 338, false),
+                new BlackMarketOffers.Offer(relic(0), BlackMarketOffers.Rarity.COMMON, 281, 281, false),
+                new BlackMarketOffers.Offer(relic(1), BlackMarketOffers.Rarity.COMMON, 281, 281, false),
+                new BlackMarketOffers.Offer(relic(6), BlackMarketOffers.Rarity.UNCOMMON, 203, 338, true)), BlackMarketOffers.draw(pool(), 42, 5));
         assertEquals(BlackMarketOffers.draw(pool(), 42, 5), BlackMarketOffers.draw(pool(), 42, 5));
+    }
+
+    private static ResourceLocation relic(int i) {
+        return ResourceLocation.fromNamespaceAndPath("cobbletowers", "relic_" + i);
     }
 
     @Test

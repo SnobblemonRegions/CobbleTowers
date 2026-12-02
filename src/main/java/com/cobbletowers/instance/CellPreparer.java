@@ -26,7 +26,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  */
 public final class CellPreparer {
 
-    /** Placement flags: tell clients, and skip the neighbour-shape updates a solid build does not need. */
     /**
      * How a cell's buildings are pasted: no neighbour updates, and (with {@code setKnownShape(true)} on every paste) no shape pass either. The structures
      * are saved with their shapes already right (tower_gen joins rails and bars itself), and the shape pass only broke them: every chandelier's side
@@ -174,21 +173,18 @@ public final class CellPreparer {
         int chunkX = chunk.getPos().x;
         int chunkZ = chunk.getPos().z;
         int cleared = 0;
-        LevelChunkSection[] sections = chunk.getSections();
-        {
-            LevelChunkSection section = sections[index];
-            if (section.hasOnlyAir()) return 0;
-            int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
-            for (int localY = 0; localY < 16; localY++) {
-                int y = baseY + localY;
-                if (y < lowest) continue;
-                for (int localX = 0; localX < 16; localX++) {
-                    for (int localZ = 0; localZ < 16; localZ++) {
-                        if (section.getBlockState(localX, localY, localZ).isAir()) continue;
-                        cursor.set(chunkX * 16 + localX, y, chunkZ * 16 + localZ);
-                        level.setBlock(cursor, air, PLACE_FLAGS);
-                        cleared++;
-                    }
+        LevelChunkSection section = chunk.getSections()[index];
+        if (section.hasOnlyAir()) return 0;
+        int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
+        for (int localY = 0; localY < 16; localY++) {
+            int y = baseY + localY;
+            if (y < lowest) continue;
+            for (int localX = 0; localX < 16; localX++) {
+                for (int localZ = 0; localZ < 16; localZ++) {
+                    if (section.getBlockState(localX, localY, localZ).isAir()) continue;
+                    cursor.set(chunkX * 16 + localX, y, chunkZ * 16 + localZ);
+                    level.setBlock(cursor, air, PLACE_FLAGS);
+                    cleared++;
                 }
             }
         }

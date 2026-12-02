@@ -221,6 +221,44 @@ class IntermissionEventsTest {
     }
 
     @Test
+    @DisplayName("a player who left the run neither blocks the Forge nor counts toward who must pay")
+    void forgeIgnoresLeavers() {
+        ModifierDefinition blade = tagged("blade", "offense");
+        TowerContent content = content(blade);
+        PersistedRun base = run(7, 3, RunModifierState.EMPTY);
+        UUID leaver = UUID.fromString("77777777-7777-7777-7777-777777777777");
+        var participants = new java.util.ArrayList<>(base.participants());
+        participants.add(new com.cobbletowers.persistence.PersistedParticipant(leaver,
+                com.cobbletowers.api.tower.participant.ParticipantState.joined().left(), java.util.List.of()));
+        PersistedRun run = new PersistedRun(base.runId(), base.schemaVersion(), base.towerId(), base.towerRevision(),
+                base.towerDigest(), base.rulesetRevision(), base.structureRevision(), base.seed(), base.floorIndex(), base.state(),
+                participants, base.lastCheckpoint(), base.committedTransactions(), base.updatedAt(),
+                base.cell(), base.ledger(), base.modifiers(), base.lastBankedFloor(), base.vendorPurchases());
+        int cost = IntermissionEvents.forgeCost(3);
+        // the leaver is broke; only the member's balance matters
+        assertTrue(IntermissionEvents.eligible(content, run, 3, Room.FORGE, id -> id.equals(leaver) ? 0 : cost));
+        assertEquals(-cost, IntermissionEvents.resolve(content, run, 3, Option.FORGE_PAY, id -> id.equals(leaver) ? 0 : cost).walletEach());
+    }
+
+    @Test
+    @DisplayName("what a room pays is hidden behind the run id: the same run code in another run can differ")
+    void outcomesAreHiddenFromTheRunCode() {
+        ModifierDefinition harder = curse("harder");
+        TowerContent content = content(harder);
+        boolean differs = false;
+        for (long seed = 0; seed < 40 && !differs; seed++) {
+            PersistedRun run = run(seed, 2, RunModifierState.EMPTY);
+            PersistedRun replay = new PersistedRun(UUID.fromString("12345678-9abc-4def-8123-456789abcdef"), run.schemaVersion(), run.towerId(), run.towerRevision(),
+                    run.towerDigest(), run.rulesetRevision(), run.structureRevision(), run.seed(), run.floorIndex(), run.state(),
+                    run.participants(), run.lastCheckpoint(), run.committedTransactions(), run.updatedAt(),
+                    run.cell(), run.ledger(), run.modifiers(), run.lastBankedFloor(), run.vendorPurchases());
+            differs = IntermissionEvents.resolve(content, run, 2, Option.VAULT_CRACK).walletEach()
+                    != IntermissionEvents.resolve(content, replay, 2, Option.VAULT_CRACK).walletEach();
+        }
+        assertTrue(differs, "a replayed run code does not fix which vaults pay");
+    }
+
+    @Test
     @DisplayName("the Library gives a scouting relic and nothing else")
     void library() {
         ModifierDefinition lens = tagged("lens", "scouting");

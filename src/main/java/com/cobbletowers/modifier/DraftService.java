@@ -481,6 +481,7 @@ public final class DraftService {
         outcome.filter(o -> o.walletEach() != 0).ifPresent(o -> {
             var wallets = com.cobbletowers.persistence.TowerWalletStore.get(server);
             for (PersistedParticipant participant : run.participants()) {
+                if (!participant.state().isInRun()) continue;   // a player who left the run is neither paid nor charged by it
                 if (o.walletEach() > 0) wallets.credit(participant.playerId(), o.walletEach());
                 else wallets.debit(participant.playerId(), -o.walletEach());
             }
@@ -488,6 +489,7 @@ public final class DraftService {
         });
         outcome.ifPresent(o -> {
             for (PersistedParticipant participant : run.participants()) {
+                if (!participant.state().isInRun()) continue;
                 net.minecraft.server.level.ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
                 if (player == null) continue;
                 if (o.healParty()) com.cobbletowers.economy.VendorServices.apply(

@@ -184,6 +184,29 @@ class RewardBankServiceTest {
         assertTrue(key.endsWith(":granted"), "distinct from a transition's ...:banked / ...:completed key");
     }
 
+    @Test
+    @DisplayName("a cash-out on a floor that banked on arrival settles under its own final key, over the stretch that bank priced")
+    void finalSettlementCoversTheArrivalBank() {
+        TowerContent content = contentWith(true);
+        TowerDefinition tower = content.towers().get(TestRuns.TOWER);
+        assertTrue(RewardBankService.banksOnArrival(content, tower, 2), "the boss floor banks on arrival");
+        assertTrue(!RewardBankService.banksOnArrival(content, tower, 1), "an ordinary floor does not");
+
+        LedgerEntry floorOne = LedgerEntry.floorCleared(1, TestRuns.TOWER, 1L);
+        LedgerEntry floorTwo = LedgerEntry.floorCleared(2, TestRuns.TOWER, 2L);
+        PersistedRun earned = TestRuns.fresh(RUN).withEarned(floorOne, 1L).withEarned(floorTwo, 2L);
+        PersistedRun cashedOut = new PersistedRun(earned.runId(), earned.schemaVersion(), earned.towerId(),
+                earned.towerRevision(), earned.towerDigest(), earned.rulesetRevision(), earned.structureRevision(),
+                earned.seed(), 2, RunState.CASHED_OUT, earned.participants(), earned.lastCheckpoint(),
+                earned.committedTransactions(), earned.updatedAt(), earned.cell(), earned.ledger(), earned.modifiers(), 2,
+                earned.vendorPurchases());
+
+        assertEquals(0, RewardBankService.previousBankFloor(content, cashedOut));
+        assertEquals(List.of(floorOne, floorTwo), RewardBankService.lastBankedStretch(cashedOut, 0));
+        assertTrue(RewardBankService.unbanked(cashedOut).isEmpty(), "nothing is left unbanked, which is why it needs its own settlement");
+        assertTrue(!RewardBankService.finalKey(RUN).equals(RewardBankService.grantKey(RUN, 2)));
+    }
+
     private static PersistedRun ordinaryFloorOneRun() {
         PersistedRun fresh = TestRuns.fresh(RUN);
         return new PersistedRun(fresh.runId(), fresh.schemaVersion(), fresh.towerId(), fresh.towerRevision(),

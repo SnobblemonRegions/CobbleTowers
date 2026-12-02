@@ -10,7 +10,7 @@
 // Refuses to write anything a vanilla client would reject (no faces, outside -16..32).
 (function (what) {
   const fs = require('fs');
-  const REPO = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/';
+  const REPO = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })());
   const RES = REPO + 'src/main/resources/';
   const LAYOUT = RES + 'data/cobbletowers/cobbletowers/hub/trophy.json';
   const O = [8, 0, 8], CHUNK = 48, GRID0 = [-80, 0, -16];
@@ -57,7 +57,9 @@
     ['medal_a', 'medal_b', 'medal_dark', 'pool'].forEach(name => {
       const at = name === 'pool' ? [0, 0, -20] : [(['medal_a', 'medal_b', 'medal_dark'].indexOf(name) - 1) * 16, 0, 0];
       const shift = [8 - at[0], 8 - at[1], 8 - at[2]];
-      out[name] = cubesOf(name).map(c => { const A = c.from.map((v, i) => v - O[i]), B = c.to.map((v, i) => v - O[i]); return piece(c, A, B, A, B, shift, name); }).filter(Boolean);
+      out[name] = cubesOf(name).map(c => {
+        if (c.rotation.some(v => v !== 0)) { problems.push(c.name + ' is turned'); return null; }   // as the case: piece() writes no rotation
+        const A = c.from.map((v, i) => v - O[i]), B = c.to.map((v, i) => v - O[i]); return piece(c, A, B, A, B, shift, name); }).filter(Boolean);
     });
     if (problems.length) return { written: false, problems };
     for (const [name, els] of Object.entries(out)) fs.writeFileSync(DIR + name + '.json', model(els));

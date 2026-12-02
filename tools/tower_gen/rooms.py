@@ -29,7 +29,6 @@ from themes import THEMES  # noqa: E402
 THEME_NAMES = {id(t): name for name, t in THEMES.items()}
 
 W, H, D = 11, 9, 15
-DATA_VERSION = 3955
 AIR = "minecraft:air"
 LANTERN = "minecraft:lantern[hanging=true]"
 CHAIN = "minecraft:chain[axis=y]"
@@ -334,14 +333,6 @@ def no_block_entities(kind: str, r: Room) -> list[str]:
     return [f"{kind}: {n} is a block entity" for n in r.palette if any(be in n for be in BLOCK_ENTITIES)]
 
 
-def write_nbt(r: Room, path: Path) -> int:
-    from schem_to_structure import write_structure
-    xs, ys, zs = np.nonzero(r.grid)
-    placed = [((int(x), int(y), int(z)), r.palette[int(r.grid[x, y, z])]) for x, y, z in zip(xs, ys, zs)]
-    write_structure(path, r.grid.shape, placed, DATA_VERSION)
-    return len(placed)
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--theme", default="neutral")
@@ -365,9 +356,14 @@ def main() -> int:
         sheet(rooms, args.sheet, args.theme)
         print("sheet", args.sheet)
     if args.install and not args.check:
+        import shutil
+        from tower_gen import write_nbt                    # one writer for halls and rooms (a Room has the same grid and palette)
         for kind, r in rooms.items():
             write_nbt(r, STRUCTURES / f"room_{args.theme}_{kind}.nbt")
-        print(f"installed {len(rooms)} rooms as room_{args.theme}_<kind>.nbt")
+        # The Black Market has no room of its own (RouteGraph.Kind.BLACK_MARKET): its door opens onto a copy of the gambler's room, so
+        # RoomDresser always finds a room for it. Copied here so the two never drift apart.
+        shutil.copyfile(STRUCTURES / f"room_{args.theme}_gambler.nbt", STRUCTURES / f"room_{args.theme}_black_market.nbt")
+        print(f"installed {len(rooms)} rooms as room_{args.theme}_<kind>.nbt, and room_{args.theme}_black_market.nbt as the gambler's")
     return 0
 
 

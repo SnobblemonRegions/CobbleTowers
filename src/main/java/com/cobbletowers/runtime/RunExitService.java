@@ -126,7 +126,8 @@ public final class RunExitService {
     private static boolean anyoneInside(MinecraftServer server, PersistedRun run) {
         for (PersistedParticipant participant : run.participants()) {
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
-            if (player != null && inTower(player)) return true;
+            // A body on the death screen does not hold the cell: it respawns outside, and the reset cannot hurt it.
+            if (player != null && player.isAlive() && inTower(player)) return true;
         }
         return false;
     }
@@ -139,11 +140,15 @@ public final class RunExitService {
             if (com.cobbletowers.spectator.Watching.isWatching(player.getUUID())) continue;
             if (!inTower(player)) {
                 // An external teleport can bypass our exit: do not leave its temporary spectator mode behind.
+                // Vanilla's spectator menu can also teleport a following player to anyone online: they are sent home, not left
+                // wherever they went (audit 1 Dec 2026).
                 try {
                     if (com.cobbletowers.persistence.TowerSpectatorStore.get(server).hasPending(player.getUUID())) {
                         com.cobbletowers.spectator.SpectatorPresentation.stopSpectatingForExit(player);
                         player.setCamera(player);
                         com.cobbletowers.spectator.SpectatorModeService.restore(player);
+                        // Only while they still hold a way home: a normal exit has already used and removed it.
+                        if (player.isAlive() && TowerReturnStore.get(server).pointFor(player.getUUID()).isPresent()) evacuate(server, player);
                     }
                 } catch (RuntimeException ex) {
                     TowerLog.errorOnce("spectator-mode-outside-" + player.getUUID(), "Could not restore an outside player's original mode", ex);
@@ -225,6 +230,9 @@ public final class RunExitService {
     }
 
     static void evacuate(MinecraftServer server, ServerPlayer player) {
+        // A dead player is not moved: the respawn puts them outside, and moving the body first made the respawn think the
+        // death happened outside, so the kept inventory was not copied (audit 1 Dec 2026).
+        if (!player.isAlive()) return;
         // Last exit boundary: also covers a missing/retired run with a stale battle HUD.
         com.cobbletowers.battle.cobblemon.CobblemonBattleAdapter.endBattleOf(player);
         com.cobbletowers.spectator.SpectatorPresentation.stopSpectatingForExit(player);

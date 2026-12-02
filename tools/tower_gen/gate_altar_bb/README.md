@@ -32,7 +32,8 @@ Each project has a `ref` group holding the runes and strips where the mod draws 
 ## Scripts (run in Blockbench through the MCP or the dev console)
 
 ```js
-eval(require('fs').readFileSync('L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/gate_altar_bb/pipeline.js', 'utf8'))('neutral')
+window.TOWERS_REPO = 'C:/path/to/checkout/';   // once per Blockbench session: this checkout's root (the scripts read and write under it)
+eval(require('fs').readFileSync(TOWERS_REPO + 'tools/tower_gen/gate_altar_bb/pipeline.js', 'utf8'))('neutral')
 ```
 
 | Script | What it does |

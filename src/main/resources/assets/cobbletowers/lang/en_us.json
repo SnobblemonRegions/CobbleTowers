@@ -1,9 +1,6 @@
 {
   "item.cobbletowers.tower_key": "Tower Key",
   "item.cobbletowers.rental_key": "Rental Key",
-  "key.cobbletowers.open_menu": "Open tower menu",
-  "key.cobbletowers.cycle_next": "Follow next teammate",
-  "key.cobbletowers.cycle_previous": "Follow previous teammate",
   "item.cobbletowers.challenger_helmet": "Challenger's Helm",
   "item.cobbletowers.challenger_chestplate": "Challenger's Chestplate",
   "item.cobbletowers.challenger_leggings": "Challenger's Leggings",
@@ -44,7 +41,6 @@
   "trim_pattern.cobbletowers.season_11": "Season 11 Armor Trim",
   "item.cobbletowers.season_trim_template_12": "Season 12 Trim Template",
   "trim_pattern.cobbletowers.season_12": "Season 12 Armor Trim",
-  "key.cobbletowers.presentation": "Tower presentation settings",
   "item.cobbletowers.recruit_helmet": "Recruit's Cap",
   "item.cobbletowers.recruit_chestplate": "Recruit's Jerkin",
   "item.cobbletowers.recruit_leggings": "Recruit's Leggings",

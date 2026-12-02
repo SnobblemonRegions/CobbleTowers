@@ -10,7 +10,7 @@
 // Each tier is a stone body under a moulded cornice in the tower's trim, pilasters in front, a lit strip under the cornice's nose.
 (function (tower) {
   const fs = require('fs');
-  const ROOT = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/trophy_bb/';
+  const ROOT = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })()) + 'tools/tower_gen/trophy_bb/';
   const MATS = JSON.parse(fs.readFileSync(ROOT + 'seed_trophy.json', 'utf8')).materials;
   const O = [8, 0, 8];
   settings.deactivate_size_limit.set(true);

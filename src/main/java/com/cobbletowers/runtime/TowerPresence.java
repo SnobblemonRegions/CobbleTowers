@@ -285,33 +285,6 @@ public final class TowerPresence {
         guarded("settle the abandoned drafts", () -> settleAbandonedDrafts(server, now));
         guarded("close the parked runs", () -> closeParkedRunsOfOnlinePlayers(server, now));
 
-        for (TowerEncounters.Round round : TowerEncounters.activeRounds()) {
-            guarded("judge floor " + round.floorIndex() + " of run " + round.runId(),
-                    () -> judgeRound(server, round, now));
-        }
-    }
-
-    private static void judgeRound(MinecraftServer server, TowerEncounters.Round round, long now) {
-        // The boss is CobbleRaids', and it has its own lifetime cap on a boss that goes nowhere.
-        // A second timer on one fight would only give the two something to disagree about.
-        if (round.phase() != TowerEncounters.Phase.PREREQUISITE) return;
-
-        Verdict verdict = judge(CobblemonBattleAdapter.lastActivityByPlayer(round.runId()),
-                round.startedAt(), now);
-        if (verdict.isQuiet()) return;
-
-        if (verdict.park()) {
-            TowerLog.error("Floor {} of run {} has produced nothing for {} minute(s); parking the run",
-                    round.floorIndex(), round.runId(), FLOOR_STALL_MILLIS / 60_000);
-            TowerEncounters.abandon(server, round.runId());
-            RunTransitionService.apply(server, round.runId(), RunEvent.TECHNICAL_FAILURE, now);
-            return;
-        }
-        for (UUID playerId : verdict.drop()) {
-            TowerLog.warn("Player {} has not moved floor {} of run {} for {} minute(s); dropping them",
-                    playerId, round.floorIndex(), round.runId(), PLAYER_STALL_MILLIS / 60_000);
-            TowerEncounters.dropPlayer(server, round.runId(), playerId, "stopped answering", now);
-        }
     }
 
     /**

@@ -10,7 +10,7 @@
 // front of the table. Each tower dresses it in its own stone and adds its own pieces and focus. A glowing material goes to the _glow model.
 (function (tower) {
   const fs = require('fs');
-  const ROOT = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/gate_altar_bb/';
+  const ROOT = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })()) + 'tools/tower_gen/gate_altar_bb/';
   const seed = JSON.parse(fs.readFileSync(ROOT + 'seed_altar.json', 'utf8'));
   const MATS = seed.materials;
   const O = [8, 0, 8];

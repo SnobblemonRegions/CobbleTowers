@@ -9,8 +9,15 @@
     "PlayerDropKeyMixin",
     "PlayerKeepInventoryMixin",
     "ServerPlayerKeepInventoryMixin",
+    "ShulkerBoxSlotKeyMixin",
     "SlotKeyMixin",
-    "ServerPlayerTabNameMixin"
+    "ServerPlayerTabNameMixin",
+    "HubExplosionMixin",
+    "HubFireMixin",
+    "HubFluidMixin",
+    "HubPistonMixin",
+    "HubProjectileMixin",
+    "SpectatorTeleportMixin"
   ],
   "injectors": {
     "defaultRequire": 1

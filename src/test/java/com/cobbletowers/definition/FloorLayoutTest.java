@@ -20,7 +20,7 @@ class FloorLayoutTest {
               "index": 1,
               "encounter_pool": "cobbletowers:neutral_common",
               "layout": {
-                "structure": "cobbletowers:arena_floor",
+                "structure": "cobbletowers:neutral_act1",
                 "entry":        {"x": 25, "y": 2, "z": 6},
                 "presentation": {"x": 25, "y": 2, "z": 25},
                 "spectator":    {"x": 6,  "y": 2, "z": 25, "yaw": 90},
@@ -43,7 +43,7 @@ class FloorLayoutTest {
         FloorDefinition floor = FloorDefinition.fromJson(id("floor_01"), json(JSON));
         FloorLayout layout = floor.layout().orElseThrow();
 
-        assertEquals(id("arena_floor"), layout.structure());
+        assertEquals(id("neutral_act1"), layout.structure());
         assertEquals(new FloorAnchor(25, 2, 6, 0f), layout.entry());
         assertEquals(90f, layout.spectator().yaw(), "a spectator is turned to face the fight");
         assertEquals(List.of("entry", "presentation", "spectator", "exit"), layout.anchorNames());

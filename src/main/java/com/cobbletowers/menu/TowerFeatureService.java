@@ -37,12 +37,7 @@ public final class TowerFeatureService {
         }
         TowerFeatureState before=view(server,player,request,"");
         if(request.action().equals("open")){com.cobbletowers.network.ClientUi.send(player,before);return;}
-        String message="";
-        if(!request.action().equals("open")) {
-            boolean offered=isOffered(before,request);
-            if(!offered)message="That action is no longer available. The menu has been refreshed.";
-            else message=apply(server,player,request);
-        }
+        String message=isOffered(before,request)?apply(server,player,request):"That action is no longer available. The menu has been refreshed.";
         com.cobbletowers.network.ClientUi.send(player,view(server,player,request,limit(message,512)));
     }
 
@@ -167,7 +162,7 @@ public final class TowerFeatureService {
                 if(current.isPresent()&&track.isPresent()) {
                     int reached=track.get().stepsFor(TowerSeasonProgressStore.get(server).of(id,current.get()).total());
                     for(var step:track.get().steps())entries.add(entry("step:"+step.number(),"Step "+step.number()+ (step.number()<=reached?" / Reached":" / "+step.number()*track.get().stepCost()+" points"),
-                            List.of(SeasonProgressService.describeStep(step,current.get()),"Milestone rewards are granted automatically. There is no manual season claim.")));
+                            List.of(SeasonProgressService.describeStep(step,current.get()),(com.cobbletowers.track.TrackConfig.current().autoClaim()?"Milestone rewards are granted automatically. There is no manual season claim.":"Claim each step's reward at the Season Chest in the Tower Hub."))));
                 }
                 actions.add(link("Cosmetics","cosmetics"));actions.add(link("Hall of Fame","hall"));
             }

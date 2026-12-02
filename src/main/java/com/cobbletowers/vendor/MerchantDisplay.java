@@ -9,7 +9,8 @@ import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.HashMap;
+import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Brightness;
@@ -39,7 +40,11 @@ final class MerchantDisplay {
     private static final Vec3 NAME_AT = new Vec3(0, 2.6, 0);
 
     private static final Map<MerchantRig.Part, PolymerModelData> MODELS = new LinkedHashMap<>();
-    private static final Map<Entity, Body> BODIES = new WeakHashMap<>();
+    /**
+     * By the vendor's UUID. Not a WeakHashMap on the entity: each Body holds its vendor, so no entry was ever collected (audit 1.0.18,
+     * item 18). Bodies of removed or unloaded vendors are dropped on each attach.
+     */
+    private static final Map<UUID, Body> BODIES = new HashMap<>();
 
     static {
         for (MerchantRig.Part part : MerchantRig.get().parts()) {
@@ -55,7 +60,9 @@ final class MerchantDisplay {
     /** Hides {@code vendor} and draws the merchant on it. Idempotent per entity. */
     static void attach(Mob vendor) {
         synchronized (BODIES) {
-            if (BODIES.containsKey(vendor)) return;
+            BODIES.values().removeIf(body -> body.vendor.isRemoved());
+            Body existing = BODIES.get(vendor.getUUID());
+            if (existing != null && existing.vendor == vendor) return;
         }
         Body body = new Body(vendor);
         EntityAttachment.ofTicking(body, vendor);
@@ -67,7 +74,7 @@ final class MerchantDisplay {
         vendor.setInvisible(true);
         vendor.setCustomNameVisible(false);
         synchronized (BODIES) {
-            BODIES.put(vendor, body);
+            BODIES.put(vendor.getUUID(), body);
         }
     }
 
@@ -75,9 +82,9 @@ final class MerchantDisplay {
     static void greet(Entity vendor) {
         Body body;
         synchronized (BODIES) {
-            body = BODIES.get(vendor);
+            body = BODIES.get(vendor.getUUID());
         }
-        if (body != null) body.greet();
+        if (body != null && body.vendor == vendor) body.greet();
     }
 
     private static final class Body extends ElementHolder {

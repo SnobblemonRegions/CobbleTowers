@@ -76,7 +76,8 @@ final class GateDrafts {
             SEEN_AT.put(id, now);
             Entry entry = DRAFTS.get(id);
             if (entry == null || !entry.tower().equals(portal.tower())) {
-                long seed = hub.level().getRandom().nextLong();
+                // fixed per player, tower and day (as a lobby draft): walking to another gate and back deals the same packs
+                long seed = com.cobbletowers.lobby.RentalSeeds.of(server, id, portal.tower());
                 entry = new Entry(portal.tower(), new RentalDraft(RentalDraw.draw(RentalSetRegistry.all(), seed, true)));
                 DRAFTS.put(id, entry);
                 GateDraft old = VIEWS.remove(id);

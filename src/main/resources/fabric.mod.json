@@ -29,6 +29,6 @@
     "cobbleraids": ">=0.8.191-world-boss"
   },
   "suggests": {
-    "webgui": ">=1.8.1"
+    "snobblemon_server": "*"
   }
 }

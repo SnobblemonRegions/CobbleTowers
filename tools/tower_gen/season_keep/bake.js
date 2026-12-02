@@ -17,7 +17,7 @@
   const fs = require('fs');
   // window.BAKE_CONFIG lets another project use this painter (the Gate Altars: tools/tower_gen/gate_altar_bb): its folder, seed file,
   // output texture, which top groups shade which (sets), and top groups never painted (skip). Unset, it bakes the Season Keep as always.
-  const CFG = Object.assign({ root: 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/season_keep/', seed: 'seed_parts.json',
+  const CFG = Object.assign({ root: (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })()) + 'tools/tower_gen/season_keep/', seed: 'seed_parts.json',
     out: 'season_keep.png', sets: null, skip: [], sparkleMin: 1.4 }, window.BAKE_CONFIG || {});   // sparkleMin: the smallest gold face given a sparkle
   const ROOT = CFG.root;
   const seed = JSON.parse(fs.readFileSync(ROOT + CFG.seed, 'utf8'));

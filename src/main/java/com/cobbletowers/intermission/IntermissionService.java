@@ -178,7 +178,6 @@ public final class IntermissionService {
     private static Component shortcuts(PersistedRun run) {
         MutableComponent line = Component.literal("Tower: ").withStyle(ChatFormatting.GOLD);
         line.append(button("[Open menu]", "/tower"));
-        int cards = run.modifiers().draft().filter(d -> !d.resolved()).map(d -> d.cards().size()).orElse(0);
         return line;
     }
 

@@ -62,6 +62,9 @@ class RentalSpreadTest {
     void seeded() throws IOException {
         List<RentalSetDefinition> pool = pool();
         assertEquals(RentalDraw.draw(pool, 7, false), RentalDraw.draw(pool, 7, false));
+        // A golden value over the shipped rental sets: adding or renaming a set reshuffles every seed, so update it with the pool.
+        assertEquals(List.of("conkeldurr", "charizard", "kingambit", "beartic", "sylveon"),
+                RentalDraw.draw(pool, 7, false).packs().get(0).cards().stream().map(c -> c.id().getPath()).toList());
         long distinct = RentalDraw.draw(pool, 7, false).packs().stream().flatMap(p -> p.spreads().stream()).distinct().count();
         assertTrue(distinct > 10, "fifteen cards, mostly different spreads: " + distinct);
     }

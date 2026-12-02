@@ -124,6 +124,11 @@ public final class ClubBook {
     private final Map<UUID, Integer> best = new LinkedHashMap<>();
     /** Each player's best regional clear within a season (P36c), kept for the seasons not yet finalised. */
     private final Map<Integer, Map<UUID, Integer>> seasonBests = new LinkedHashMap<>();
+    /**
+     * Who has claimed the weekly reward, by week. Kept on the book, not the club, so disbanding or leaving a club
+     * cannot reopen a claim. Only the current week matters; older weeks are dropped on the next claim.
+     */
+    private final Map<String, Set<UUID>> weekClaimers = new LinkedHashMap<>();
 
     // ---- naming ------------------------------------------------------------------------------------
 
@@ -314,11 +319,13 @@ public final class ClubBook {
         Club club = found.get();
         club.roll(currentWeek);
         if (club.weekClears < WEEKLY_GOAL) return Result.GOAL_NOT_MET;
-        // One claim a week per player, wherever they were a member when they made it.
-        for (Club other : clubs.values()) {
-            if (other.weekKey.equals(currentWeek) && other.claimed.contains(player)) return Result.ALREADY_CLAIMED;
-        }
-        return club.claimed.add(player) ? Result.OK : Result.ALREADY_CLAIMED;
+        // One claim a week per player, wherever they were a member when they made it, even if that club is gone.
+        weekClaimers.keySet().removeIf(week -> !week.equals(currentWeek));
+        Set<UUID> claimers = weekClaimers.computeIfAbsent(currentWeek, week -> new HashSet<>());
+        if (claimers.contains(player) || club.claimed.contains(player)) return Result.ALREADY_CLAIMED;
+        claimers.add(player);
+        club.claimed.add(player);
+        return Result.OK;
     }
 
     /** Adds to a club's week directly (an operator seam for tests). */
@@ -334,6 +341,21 @@ public final class ClubBook {
     /** Adds a loaded club (the store's way in). */
     public void restoreClub(Club club) {
         clubs.put(key(club.name), club);
+        // Older saves kept claims only on the club: fold them into the book-level record.
+        if (!club.claimed.isEmpty()) {
+            weekClaimers.computeIfAbsent(club.weekKey, week -> new HashSet<>()).addAll(club.claimed);
+        }
+    }
+
+    /** The weekly claimers by week, for the store. */
+    public Map<String, Set<UUID>> weekClaimers() {
+        Map<String, Set<UUID>> copy = new LinkedHashMap<>();
+        weekClaimers.forEach((week, ids) -> copy.put(week, Set.copyOf(ids)));
+        return copy;
+    }
+
+    public void restoreWeekClaimer(String week, UUID player) {
+        weekClaimers.computeIfAbsent(week, key -> new HashSet<>()).add(player);
     }
 
     public void restoreBest(UUID player, int score) {
@@ -358,5 +380,6 @@ public final class ClubBook {
         clubs.clear();
         best.clear();
         seasonBests.clear();
+        weekClaimers.clear();
     }
 }

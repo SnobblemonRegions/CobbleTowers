@@ -65,7 +65,7 @@ public final class RewardDelivery {
     /**
      * Drains {@code player}'s queue into their inventory. What does not fit is held for {@code /tower claim}; a reward
      * whose item no longer exists is discarded with an error; one that throws is held too, so it is never retried on
-     * its own.
+     * its own ({@link #claim} sends a held currency back through here).
      */
     public static int deliver(MinecraftServer server, ServerPlayer player) {
         TowerPendingRewardStore store = TowerPendingRewardStore.get(server);
@@ -188,7 +188,15 @@ public final class RewardDelivery {
         TowerPendingRewardStore store = TowerPendingRewardStore.get(server);
         List<PendingTowerReward> held = store.takeHeld(player.getUUID());
         List<PendingTowerReward> placed = new ArrayList<>();
+        boolean requeued = false;
         for (PendingTowerReward reward : held) {
+            // A currency is not an item: a held one (its credit failed once) goes back through delivery's currency branch,
+            // or it would sit here for ever, reminded of at every login (audit 1 Dec 2026).
+            if (reward.item().equals(CobbleDollars.ITEM_ID) || reward.item().equals(RaidPointsCurrency.ITEM_ID)) {
+                store.add(player.getUUID(), reward);
+                requeued = true;
+                continue;
+            }
             int left;
             try {
                 // Already final stacks (any bonus was applied when they were first rolled): never scaled again.
@@ -204,7 +212,7 @@ public final class RewardDelivery {
         }
         store.checkpoint(server);
         if (!placed.isEmpty()) player.sendSystemMessage(Component.literal("Claimed: " + summarize(placed)));
-        return placed.size();
+        return placed.size() + (requeued ? deliver(server, player) : 0);
     }
 
     /** Tells the player if rewards are waiting; called when they step out of the tower and when they join. */
@@ -234,7 +242,36 @@ public final class RewardDelivery {
 
     /** Into the inventory. @return how many of the stack did not fit */
     private static int hand(ServerPlayer player, ItemStack stack) {
+        if (player.hasInfiniteMaterials()) return handCreative(player, stack);
         player.getInventory().add(stack);
+        return stack.isEmpty() ? 0 : stack.getCount();
+    }
+
+    /**
+     * For a player with infinite materials (creative), vanilla's {@code Inventory.add} deletes whatever does not fit
+     * instead of leaving it on the stack; so only what fits is handed over, piece by piece, and the rest is held.
+     */
+    private static int handCreative(ServerPlayer player, ItemStack stack) {
+        var inventory = player.getInventory();
+        while (!stack.isEmpty()) {
+            int partial = inventory.getSlotWithRemainingSpace(stack);
+            int room;
+            if (partial >= 0) {
+                ItemStack there = inventory.getItem(partial);
+                room = Math.min(there.getMaxStackSize(), inventory.getMaxStackSize(there)) - there.getCount();
+            } else if (inventory.getFreeSlot() >= 0) {
+                room = Math.min(stack.getMaxStackSize(), inventory.getMaxStackSize(stack));
+            } else {
+                break;
+            }
+            if (room <= 0) break;
+            ItemStack piece = stack.split(Math.min(room, stack.getCount()));
+            inventory.add(piece);
+            if (!piece.isEmpty()) {          // did not fit after all: put it back and stop
+                stack.grow(piece.getCount());
+                break;
+            }
+        }
         return stack.isEmpty() ? 0 : stack.getCount();
     }
 
@@ -254,7 +291,13 @@ public final class RewardDelivery {
             ItemStack stack = new ItemStack(item);
             int chunk = Math.min(remaining, stack.getMaxStackSize());
             stack.setCount(chunk);
-            left += hand(player, stack);
+            try {
+                left += hand(player, stack);
+            } catch (RuntimeException ex) {
+                // Only what was not placed is held: holding the whole reward would give the placed part twice.
+                TowerLog.error("Placing tower reward {} failed part way; holding the {} not placed", itemId, remaining, ex);
+                return left + remaining;
+            }
             remaining -= chunk;
         }
         return left;
@@ -273,8 +316,14 @@ public final class RewardDelivery {
         while (remaining > 0) {
             ItemStack stack = built.get().copy();
             stack.setCount(Math.min(remaining, stack.getMaxStackSize()));
-            remaining -= stack.getCount();
-            left += hand(player, stack);
+            int chunk = stack.getCount();
+            try {
+                left += hand(player, stack);
+            } catch (RuntimeException ex) {
+                TowerLog.error("Placing tower reward {} failed part way; holding the {} not placed", reward.item(), remaining, ex);
+                return left + remaining;
+            }
+            remaining -= chunk;
         }
         return left;
     }

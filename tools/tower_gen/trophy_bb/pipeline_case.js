@@ -3,7 +3,7 @@
 //   eval(require('fs').readFileSync('<repo>/tools/tower_gen/trophy_bb/pipeline_case.js', 'utf8'))('neutral')
 (async function (what) {
   const fs = require('fs');
-  const R = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/';
+  const R = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })()) + 'tools/tower_gen/';
   const run = f => eval(fs.readFileSync(R + f, 'utf8'));
   window.__case = window.__case || {};
   const medals = what === 'medals';

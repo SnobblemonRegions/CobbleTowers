@@ -8,7 +8,7 @@
 // 22.5-degree steps.
 (function (tower) {
   const fs = require('fs');
-  const REPO = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/';
+  const REPO = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })());
   const MODELS = REPO + 'src/main/resources/assets/cobbletowers/models/trophy/' + tower + '/';
   const TEXTURE = REPO + 'src/main/resources/assets/cobbletowers/textures/item/trophy/' + tower + '_bb.png';
   const LAYOUT = REPO + 'src/main/resources/data/cobbletowers/cobbletowers/hub/trophy.json';

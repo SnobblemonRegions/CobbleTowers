@@ -143,13 +143,23 @@ public final class BlackMarket {
         return "Waiting for your party to agree to " + name + ".";
     }
 
-    /** {@code player} agrees to the waiting purchase; the last agreement buys it. */
+    /** {@code player} agrees to whatever purchase is waiting (the operator command); the last agreement buys it. */
     public static String agree(MinecraftServer server, ServerPlayer player) {
+        return agree(server, player, -1);
+    }
+
+    /**
+     * {@code player} agrees to the waiting purchase of card {@code offer}, the card their shop showed; the last agreement buys
+     * it. A negative {@code offer} is not checked. An agreement sent for a card the buyer has since replaced is refused, so it
+     * never buys a different, pricier relic.
+     */
+    public static String agree(MinecraftServer server, ServerPlayer player, int offer) {
         Optional<PersistedRun> found = TowerRuns.forPlayer(player.getUUID());
         if (found.isEmpty() || !open(found.get())) return "The Black Market is not open here.";
         PersistedRun run = found.get();
         Optional<Pending> p = pending(run);
         if (p.isEmpty()) return "Nothing is waiting to be bought.";
+        if (!agreesTo(p.get(), offer)) return "The purchase changed. Look at the counter again.";
         List<UUID> voters = DraftService.voters(run);
         if (!voters.contains(player.getUUID())) return "Only a player still climbing can agree.";
         p.get().agreed().add(player.getUUID());
@@ -158,12 +168,18 @@ public final class BlackMarket {
         return "You agreed. " + p.get().agreed().size() + " of " + voters.size() + " have.";
     }
 
-    /** {@code player} says no (or the buyer takes it back): the waiting purchase is dropped. */
+    /** Whether an agreement sent for card {@code offer} (negative: unchecked) is for the purchase waiting now. */
+    static boolean agreesTo(Pending pending, int offer) {
+        return offer < 0 || pending.offer() == offer;
+    }
+
+    /** {@code player} says no (or the buyer takes it back): the waiting purchase is dropped. Only a player still climbing has a say. */
     public static String decline(MinecraftServer server, ServerPlayer player) {
         Optional<PersistedRun> found = TowerRuns.forPlayer(player.getUUID());
-        if (found.isEmpty()) return "";
+        if (found.isEmpty() || !open(found.get())) return "The Black Market is not open here.";
         Optional<Pending> p = pending(found.get());
         if (p.isEmpty()) return "Nothing is waiting to be bought.";
+        if (!DraftService.voters(found.get()).contains(player.getUUID())) return "Only a player still climbing can say no.";
         PENDING.remove(found.get().runId());
         String who = player.getGameProfile().getName();
         tellOthers(server, found.get(), player.getUUID(), p.get().buyer().equals(player.getUUID())
@@ -231,8 +247,7 @@ public final class BlackMarket {
     }
 
     private static String nameOf(MinecraftServer server, UUID id) {
-        ServerPlayer p = server.getPlayerList().getPlayer(id);
-        return p == null ? "A party member" : p.getGameProfile().getName();
+        return com.cobbletowers.hub.PlayerNames.orElse(server, id, "A party member");
     }
 
     /** The run has left the hall or ended: anything waiting goes. */

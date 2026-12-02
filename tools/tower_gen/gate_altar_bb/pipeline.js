@@ -3,7 +3,7 @@
 //   eval(require('fs').readFileSync('<repo>/tools/tower_gen/gate_altar_bb/pipeline.js', 'utf8'))('rootvale')
 (async function (tower) {
   const fs = require('fs');
-  const R = 'L:/Claude2/MinecraftProjects/_integration/towers-p59/tools/tower_gen/';
+  const R = (window.TOWERS_REPO ? window.TOWERS_REPO.replace(/\\/g, '/').replace(/\/?$/, '/') : (() => { throw new Error('Set window.TOWERS_REPO to the repo root first (README.md)'); })()) + 'tools/tower_gen/';
   const run = f => eval(fs.readFileSync(R + f, 'utf8'));
   window.__altar = window.__altar || {};
   try {
