@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "type": "reward",
   "display_name": "Lucky Charm",
   "risk": "minor",
-  "weight": 70,
+  "weight": 45,
   "stack_limit": 1,
   "relic": true,
   "tags": [

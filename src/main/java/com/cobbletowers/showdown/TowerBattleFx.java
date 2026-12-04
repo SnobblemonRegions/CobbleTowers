@@ -207,7 +207,7 @@ public final class TowerBattleFx {
                 if (!copyTag(op, clean)) return Optional.empty();
             }
             case "phase" -> {
-                return validatePhase(op, clean);
+                return validatePhase(op, clean).map(phase -> withMenuText(op, phase));
             }
             case "cap" -> {
                 if (!side(op, clean) || !copyInt(op, "dealt", 100, 300, clean) || !copyInt(op, "taken", 1, 100, clean)) return Optional.empty();
@@ -223,7 +223,19 @@ public final class TowerBattleFx {
                 return Optional.empty();
             }
         }
-        return Optional.of(clean);
+        return Optional.of(withMenuText(op, clean));
+    }
+
+    /**
+     * Keeps the two menu-only keys a relic may give an op (3 Dec 2026): {@code text}, its own wording on the card (at most 160
+     * characters; empty says nothing), and {@code tone}, whether it helps or hurts (good, bad or neutral). Showdown ignores both.
+     */
+    private static JsonObject withMenuText(JsonObject op, JsonObject clean) {
+        String text = string(op, "text");
+        if (text != null) clean.addProperty("text", text.length() > 160 ? text.substring(0, 160) : text);
+        String tone = string(op, "tone");
+        if (tone != null && (tone.equals("good") || tone.equals("bad") || tone.equals("neutral"))) clean.addProperty("tone", tone);
+        return clean;
     }
 
     /** Logical operations to concrete ones: {@code side} becomes {@code sides}, a list of Showdown side ids. */

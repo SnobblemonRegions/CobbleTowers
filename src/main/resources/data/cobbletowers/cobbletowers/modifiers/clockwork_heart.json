@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Clockwork Heart",
+  "risk": "minor",
+  "weight": 40,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "tempo"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "phase",
+        "side": "self",
+        "id": "clockwork_heart",
+        "when": {
+          "turn": 4
+        },
+        "announce": "The Clockwork Heart winds up!",
+        "text": "On turn 4, your lead gains +1 Attack, +1 Sp. Atk and +1 Speed",
+        "tone": "good",
+        "do": [
+          {
+            "op": "boost",
+            "side": "self",
+            "stat": "atk",
+            "stages": 1
+          },
+          {
+            "op": "boost",
+            "side": "self",
+            "stat": "spa",
+            "stages": 1
+          },
+          {
+            "op": "boost",
+            "side": "self",
+            "stat": "spe",
+            "stages": 1
+          }
+        ]
+      }
+    ]
+  }
+}

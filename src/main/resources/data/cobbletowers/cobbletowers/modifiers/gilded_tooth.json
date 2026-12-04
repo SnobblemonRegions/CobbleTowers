@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Gilded Tooth",
+  "risk": "minor",
+  "weight": 40,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "economy",
+    "sustain"
+  ],
+  "effect": {
+    "reward_percent": 110,
+    "battle": [
+      {
+        "op": "drain",
+        "side": "self",
+        "percent": 8
+      }
+    ]
+  }
+}

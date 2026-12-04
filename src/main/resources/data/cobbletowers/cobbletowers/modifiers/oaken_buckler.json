@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Oaken Buckler",
+  "risk": "minor",
+  "weight": 45,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "sustain",
+    "tempo"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "resist",
+        "side": "self",
+        "percent": 75,
+        "type": "any",
+        "tag": "oaken_buckler",
+        "text": "You take 25% less damage for the first 3 turns"
+      },
+      {
+        "op": "phase",
+        "side": "self",
+        "id": "oaken_buckler",
+        "when": {
+          "turn": 4
+        },
+        "text": "",
+        "tone": "neutral",
+        "do": [
+          {
+            "op": "clear",
+            "tag": "oaken_buckler"
+          }
+        ]
+      }
+    ]
+  }
+}

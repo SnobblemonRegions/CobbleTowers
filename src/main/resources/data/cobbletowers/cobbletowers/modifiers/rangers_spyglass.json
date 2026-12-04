@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Ranger's Spyglass",
+  "risk": "minor",
+  "weight": 45,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "scouting",
+    "offense"
+  ],
+  "effect": {
+    "scouting_bonus": 3,
+    "battle": [
+      {
+        "op": "boost",
+        "side": "self",
+        "stat": "accuracy",
+        "stages": 1
+      },
+      {
+        "op": "boost",
+        "side": "foe",
+        "stat": "evasion",
+        "stages": -1
+      }
+    ]
+  }
+}
