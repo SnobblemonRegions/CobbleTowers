@@ -2,6 +2,12 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.21 (2026-12-04)
+
+### Changed
+- A tower's top floor (10, 20 and on up) has no stairs: the door vote takes the team straight up to the next Ascension. The tracker now says so, and a "No stairs here: vote a door" callout explains it once after the TOWER CONQUERED title.
+- Built against CobbleRaids 0.8.211, which keeps raid and tower bosses their species near a Cobblemon Cards Binder.
+
 ## 1.0.20 (2026-12-04)
 
 ### New
