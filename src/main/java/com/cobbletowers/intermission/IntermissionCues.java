@@ -88,7 +88,11 @@ public final class IntermissionCues {
         Optional<PersistedDraft> draft = run.modifiers().draft();
         String kind = run.modifiers().routeKindAtFloor(run.floorIndex());
         if (com.cobbletowers.echo.EchoDuels.active(server, run.runId())) rows.add(new Row("do", "Finish the Echo Duel"));
-        if (run.modifiers().hasOpenDraft()) {
+        int ascend = CycleEnd.nextAscension(run);
+        if (run.modifiers().hasOpenDraft() && ascend > 0) {
+            // the top hall has no stairs (owner, 4 Dec 2026: a player at floor 100 looked for one): the vote itself takes the team up
+            rows.add(new Row("do", "Vote a door: it takes you straight up to Ascension " + ascend));
+        } else if (run.modifiers().hasOpenDraft()) {
             rows.add(new Row("do", draft.map(PersistedDraft::route).orElse(false) ? "Vote the next lane at the pedestals" : "Vote at the pedestals"));
         } else if (kind != null && !kind.isEmpty()) {
             rows.add(new Row("done", "Lane chosen: " + com.cobbletowers.route.RouteText.stopName(kind)));
@@ -101,8 +105,7 @@ public final class IntermissionCues {
                 rows.add(new Row("market", "Black Market open  ·  nobody has visited"));
             } else rows.add(new Row("market", "Black Market open  ·  one relic for the party"));
         }
-        int ascend = CycleEnd.nextAscension(run);
-        if (ascend > 0) rows.add(new Row("do", "Cash out at the stand, or climb on to Ascension " + ascend));
+        if (ascend > 0) rows.add(new Row("do", "Or cash out at the stand to keep your loot"));
         if (round != null && round.walking()) {
             rows.add(new Row("do", round.climbing() ? "Climb the stair together" : "Walk to the arena door together"));
         }
