@@ -165,7 +165,8 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.prep.PrepRoomService.install();
         com.cobbletowers.hub.HubPortals.install();                  // the Tower Hub's portals and their veils (19 Nov 2026)
         com.cobbletowers.hub.PartyService.install();                // the hub's parties: gestures, warp-pad ring, gates, HUD (20 Nov 2026)
-        com.cobbletowers.modifier.RelicReveal.install();   // P59: the relic strip comes back for a player joining mid-run
+        com.cobbletowers.modifier.RelicReveal.install();
+        com.cobbletowers.cue.TowerCues.install();                   // tower cues: callouts, the tracker and the edge arrow (3 Dec 2026)   // P59: the relic strip comes back for a player joining mid-run
         com.cobbletowers.economy.MysteryBagService.install();
         com.cobbletowers.route.RouteIcons.bootstrap();
         com.cobbletowers.route.RouteMapItemService.install();

@@ -54,7 +54,7 @@ public final class WebGuiBridge {
             RegistrationStatePayload.TYPE, MasteryScreenPayload.TYPE, RanksStatePayload.TYPE,
             ScoutingRevealPayload.TYPE, SpectatorPanelPayload.TYPE, com.cobbletowers.network.HauntedRareTrayPayload.TYPE,
             com.cobbletowers.network.RelicRevealPayload.TYPE, com.cobbletowers.network.RelicShelfPayload.TYPE,
-            com.cobbletowers.network.PartyHudPayload.TYPE);
+            com.cobbletowers.network.PartyHudPayload.TYPE, com.cobbletowers.network.TowerCuePayload.TYPE);
 
     private static volatile WebGuiConfig config = WebGuiConfig.OFF;
     private static volatile boolean linked;
@@ -170,7 +170,8 @@ public final class WebGuiBridge {
         PageSession session = SESSIONS.computeIfAbsent(player.getUUID(), id -> new PageSession());
         boolean hud = payload instanceof SpectatorPanelPayload || payload instanceof com.cobbletowers.network.HauntedRareTrayPayload
                 || payload instanceof com.cobbletowers.network.RelicRevealPayload || payload instanceof com.cobbletowers.network.RelicShelfPayload
-                || payload instanceof com.cobbletowers.network.PartyHudPayload;      // the relic card slides in over the world (P59)
+                || payload instanceof com.cobbletowers.network.PartyHudPayload      // the relic card slides in over the world (P59)
+                || payload instanceof com.cobbletowers.network.TowerCuePayload;     // tower cues (3 Dec 2026), drawn by the HUD's cue layer
         // The completion reveal of AscensionLib is on screen (it opens in the same tick a cycle's champion falls): do not cover it. Our page is not showing,
         // so this only holds back an open, and the state is kept for the next payload or the player's own request.
         if (!hud && !session.alive(false, now, config.heartbeatSeconds()) && WebGuiLink.otherModScreenShowing(player)) {
@@ -280,6 +281,9 @@ public final class WebGuiBridge {
             case "bye" -> {
                 PageSession session = SESSIONS.get(player.getUUID());
                 if (session != null) session.bye(hud);
+            }
+            case "cue_hello" -> {
+                // the HUD's cue layer (tower cues, 3 Dec 2026) is opened and fed by the Snobblemon GUI's own view: nothing to replay
             }
             default -> {
                 actingPlayer = player.getUUID();

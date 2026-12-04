@@ -58,6 +58,12 @@ public final class IntermissionService {
 
     public static void clear() {
         ROUNDS.clear();
+        IntermissionCues.clear();
+    }
+
+    /** The run's intermission round, or null when it has none. */
+    static IntermissionRound roundOf(UUID runId) {
+        return ROUNDS.get(runId);
     }
 
     /**
@@ -125,6 +131,7 @@ public final class IntermissionService {
         Optional<PersistedRun> run = intermissionRunOf(player);
         if (run.isEmpty()) return "The vendor is only open at an intermission.";
         if (com.cobbletowers.definition.PlaylistRegistry.vendorClosed(run.get())) return "The vendor is closed in this mode.";
+        if (com.cobbletowers.blackmarket.BlackMarket.open(run.get())) com.cobbletowers.blackmarket.BlackMarket.visited(run.get().runId(), player.getUUID());
         TowerNetworking.sendVendorCatalog(server, player, run.get());
         return "";
     }
@@ -233,6 +240,11 @@ public final class IntermissionService {
 
     static void tick(MinecraftServer server, long now) {
         CycleEnd.tick(server, now);
+        try {
+            IntermissionCues.tick(server, now);
+        } catch (RuntimeException ex) {
+            TowerLog.error("The tower cues failed to tick", ex);
+        }
         for (UUID runId : List.copyOf(ROUNDS.keySet())) {
             // One run's fault must not stall the countdowns of the others.
             try {
@@ -247,6 +259,7 @@ public final class IntermissionService {
         Optional<PersistedRun> found = TowerRuns.get(runId);
         if (found.isEmpty() || found.get().state() != RunState.INTERMISSION) {
             ROUNDS.remove(runId);
+            MARKET_WARNED.remove(runId);
             return;
         }
         IntermissionRound round = ROUNDS.get(runId);
@@ -310,11 +323,16 @@ public final class IntermissionService {
         if (current.get().laneStairs()) {
             // P58: the way up is the stair behind the door the vote opened; there is no shared gate.
             round.beginClimb(com.cobbletowers.route.TowerDoors.openLane(server, run));
-            broadcast(server, run, "The door is open. Climb its stair to the next floor: you go up together, when the whole team stands on the landing.", false);
+            // a Black Market's own callout matters more right now: the tracker already says to climb
+            if (!com.cobbletowers.blackmarket.BlackMarket.open(run)) {
+                cue(server, run, com.cobbletowers.cue.TowerCues.callout("NEXT FLOOR", com.cobbletowers.cue.TowerCues.TEAL, "The door is open",
+                        "Climb its stair together: you go up when the whole team stands on the landing", "", 5));
+            }
             return true;
         }
         com.cobbletowers.route.TowerGates.openB(server, run);
-        broadcast(server, run, "The gate to the stair is open. Climb to the next floor: the fight starts when the whole team is at the arena door.", false);
+        cue(server, run, com.cobbletowers.cue.TowerCues.callout("NEXT FLOOR", com.cobbletowers.cue.TowerCues.TEAL, "The gate to the stair is open",
+                "Climb to the next floor: the fight starts when the whole team is at the arena door", "", 5));
         return true;
     }
 
@@ -376,6 +394,7 @@ public final class IntermissionService {
             return true;
         }
         if (round.walkDue(now) || com.cobbletowers.route.LaneStairs.everyoneOnLanding(server, run, round.climbLane(), fighters)) {
+            if (!round.walkDue(now) && marketHold(server, run, now)) return true;
             if (climbsAcross(run) && !com.cobbletowers.runtime.RunLifecycle.isAhead(run.runId())) {
                 // The fade waits for the next building: the team is never taken up into a building that is not there yet.
                 switch (com.cobbletowers.runtime.RunLifecycle.climbBuild(server, run.runId())) {
@@ -473,6 +492,47 @@ public final class IntermissionService {
     }
 
     /** Spectators remain part of the team; players who left must receive no more run UI or healing. */
+    /**
+     * A callout to the team (tower cues, 3 Dec 2026), in place of a chat line: a client without cues still gets it in chat. The intermission
+     * screen is refreshed as {@link #broadcast} does.
+     */
+    private static void cue(MinecraftServer server, PersistedRun run, com.cobbletowers.network.TowerCuePayload.Callout callout) {
+        for (PersistedParticipant participant : members(run)) {
+            ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
+            if (player == null) continue;
+            com.cobbletowers.cue.TowerCues.show(player, callout, null);
+            send(server, run, player, "", false);
+        }
+    }
+
+    /** When each run's team was warned on the landing that it is leaving an unvisited Black Market. */
+    private static final Map<UUID, Long> MARKET_WARNED = new HashMap<>();
+    /** Whether the run's team has been warned on the landing (the tracker then says nobody has visited). */
+    static boolean marketWarned(UUID runId) {
+        return MARKET_WARNED.containsKey(runId);
+    }
+
+    /** How long the landing holds the team after that warning, so it can turn back. */
+    private static final long MARKET_HOLD_MILLIS = 6_000;
+
+    /**
+     * The whole team stands on the landing of a hall whose Black Market still has its relic and that nobody has looked at (tower cues,
+     * 3 Dec 2026): the first time, one warning and a few seconds' hold before the stair takes them up. True while it holds.
+     */
+    private static boolean marketHold(MinecraftServer server, PersistedRun run, long now) {
+        if (!com.cobbletowers.blackmarket.BlackMarket.open(run) || com.cobbletowers.blackmarket.BlackMarket.sold(run).isPresent()
+                || !com.cobbletowers.blackmarket.BlackMarket.visitors(run.runId()).isEmpty()) return false;
+        Long warned = MARKET_WARNED.get(run.runId());
+        if (warned == null) {
+            MARKET_WARNED.put(run.runId(), now);
+            com.cobbletowers.cue.TowerCues.show(server, run, com.cobbletowers.cue.TowerCues.callout("LAST CHANCE", com.cobbletowers.cue.TowerCues.AMBER,
+                    "The Black Market closes when you climb", "Going up in a few seconds  ·  turn back to buy a relic", "", 6), null);
+            TowerLog.info("Run {}: leaving an unvisited Black Market, the landing holds {} s", run.runId(), MARKET_HOLD_MILLIS / 1000);
+            return true;
+        }
+        return now - warned < MARKET_HOLD_MILLIS;
+    }
+
     static List<PersistedParticipant> members(PersistedRun run) {
         return run.participants().stream().filter(participant -> participant.state().isInRun()).toList();
     }

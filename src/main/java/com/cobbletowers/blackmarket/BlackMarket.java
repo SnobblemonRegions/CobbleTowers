@@ -250,8 +250,20 @@ public final class BlackMarket {
         return com.cobbletowers.hub.PlayerNames.orElse(server, id, "A party member");
     }
 
+    /** Who has opened the merchant's shop while this run's Black Market was open (tower cues: the arrow and the last-chance warning). */
+    private static final Map<UUID, java.util.Set<UUID>> VISITORS = new ConcurrentHashMap<>();
+
+    public static void visited(UUID runId, UUID player) {
+        VISITORS.computeIfAbsent(runId, id -> ConcurrentHashMap.newKeySet()).add(player);
+    }
+
+    public static java.util.Set<UUID> visitors(UUID runId) {
+        return VISITORS.getOrDefault(runId, java.util.Set.of());
+    }
+
     /** The run has left the hall or ended: anything waiting goes. */
     public static void forget(UUID runId) {
         PENDING.remove(runId);
+        VISITORS.remove(runId);
     }
 }
