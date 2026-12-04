@@ -2,6 +2,17 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.20 (2026-12-04)
+
+### New
+- Tower cues: what you need to know now shows near the middle of the screen instead of in chat. A short callout for news (the floor you are on, the door opening, a Black Market), a tracker at the top in intermissions with the clock and what to do next, and an arrow on the screen's edge toward the Gilded Merchant while his Black Market waits. Needs Snobblemon Client 2.27.0; older clients get the callouts in chat as before.
+- The Gilded Merchant has a gold "!" over his stall while his Black Market has a relic to sell.
+- Leaving a Black Market nobody has visited: a LAST CHANCE warning, and the landing waits 6 seconds so the team can turn back.
+- `/tower cues full|essentials|off`: experienced players can turn the hints down. Essentials keeps the tracker, the Black Market and its LAST CHANCE warning; Off hides every cue. Saved per player.
+
+### Fixed
+- Daily and weekly trials: a lane stair that crosses into another tower's hall now lands the party in that hall, not in the air or under its floor.
+
 ## 1.0.19 (2026-12-03)
 
 ### Changed
