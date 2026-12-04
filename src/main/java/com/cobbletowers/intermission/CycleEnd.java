@@ -81,18 +81,29 @@ public final class CycleEnd {
     private record Waiting(UUID runId, long from, long until) {}
 
     private static final Map<UUID, Waiting> TITLES = new ConcurrentHashMap<>();
+    /** Each player's hint callout, due once their title has faded. */
+    private static final Map<UUID, Waiting> HINTS = new ConcurrentHashMap<>();
     private static long lastLook;
 
     static {
         // the stands' entities go with the world; only the references are dropped
         com.cobbletowers.ServerState.onStop(STANDS::clear);
         com.cobbletowers.ServerState.onStop(TITLES::clear);
+        com.cobbletowers.ServerState.onStop(HINTS::clear);
     }
 
     /** Every half second: shows each waiting title whose player has nothing covering it. */
     static void tick(MinecraftServer server, long now) {
-        if (TITLES.isEmpty() || now - lastLook < 500) return;
+        if ((TITLES.isEmpty() && HINTS.isEmpty()) || now - lastLook < 500) return;
         lastLook = now;
+        for (Map.Entry<UUID, Waiting> e : List.copyOf(HINTS.entrySet())) {
+            Waiting w = e.getValue();
+            if (now < w.from()) continue;
+            HINTS.remove(e.getKey());
+            ServerPlayer player = server.getPlayerList().getPlayer(e.getKey());
+            var run = com.cobbletowers.runtime.TowerRuns.get(w.runId());
+            if (player != null && run.isPresent() && nextAscension(run.get()) > 0) hint(player, nextAscension(run.get()));
+        }
         for (Map.Entry<UUID, Waiting> e : List.copyOf(TITLES.entrySet())) {
             Waiting w = e.getValue();
             ServerPlayer player = server.getPlayerList().getPlayer(e.getKey());
@@ -104,6 +115,7 @@ public final class CycleEnd {
             if (now < w.from() || COMPLETION_PAGE.equals(com.cobbletowers.webgui.WebGuiBridge.openPage(player))) continue;
             TITLES.remove(e.getKey());
             title(player, nextAscension(run.get()));
+            HINTS.put(e.getKey(), new Waiting(w.runId(), now + HINT_AFTER_MILLIS, now + HINT_AFTER_MILLIS));
         }
     }
 
@@ -115,6 +127,19 @@ public final class CycleEnd {
         player.connection.send(new ClientboundSetTitleTextPacket(title));
         player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.MASTER, 0.6f, 1.2f);
     }
+
+    /**
+     * The top hall has no stairs up (owner, 4 Dec 2026: a player at floor 100 looked for one), so a callout says how the way up works. It waits
+     * for the title above to fade ({@link #HINT_AFTER_MILLIS}): the title is drawn over the callout's slot.
+     */
+    static void hint(ServerPlayer player, int next) {
+        com.cobbletowers.cue.TowerCues.show(player, com.cobbletowers.cue.TowerCues.callout("ASCENSION " + next, com.cobbletowers.cue.TowerCues.GOLD,
+                "No stairs here: vote a door", "The vote takes the team straight up to Ascension " + next + "  ·  or cash out at the stand",
+                "", 7), null, false);
+    }
+
+    /** How long after the title the hint follows: the title's fade-in, stay and most of its fade-out (10 + 70 + 10 ticks). */
+    static final long HINT_AFTER_MILLIS = 4_500;
 
     /** Puts up (or keeps) the run's cash-out stand while it sits in the hall at the end of a cycle; takes it down anywhere else. */
     static void stand(ServerLevel level, PersistedRun run, FloorLayout layout, BlockPos origin) {
