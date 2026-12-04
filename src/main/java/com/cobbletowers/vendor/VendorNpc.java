@@ -230,6 +230,16 @@ public final class VendorNpc {
     }
 
     /** Searched inside the run's own cell, so a lookup never walks the whole dimension. */
+    /** Where the run's vendor stands, if one is out (tower cues: the arrow toward the Gilded Merchant). */
+    public static Optional<net.minecraft.world.phys.Vec3> standOf(MinecraftServer server, PersistedRun run) {
+        return vendorOf(server, run).map(Entity::position);
+    }
+
+    /** The run's vendor mob, if one stands (the tower cues hang the Black Market's "!" on him). */
+    public static Optional<Entity> vendorOf(MinecraftServer server, PersistedRun run) {
+        return vendorsOf(server, run).stream().findFirst();
+    }
+
     private static List<Entity> vendorsOf(MinecraftServer server, PersistedRun run) {
         ServerLevel level = TowerDimension.level(server);
         if (level == null || run.cell().isEmpty()) return List.of();

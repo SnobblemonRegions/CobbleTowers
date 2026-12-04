@@ -418,9 +418,18 @@ public final class DraftService {
             if (draft.route() && com.cobbletowers.route.RouteGraph.Kind.parse(draft.kinds().get(result.cardIndex()))
                     == com.cobbletowers.route.RouteGraph.Kind.BLACK_MARKET) {
                 // the Black Market (owner, 30 Nov 2026): no cards on the pedestals; the Gilded Merchant in this hall sells relics
+                var cue = com.cobbletowers.cue.TowerCues.callout("BLACK MARKET", com.cobbletowers.cue.TowerCues.GOLD,
+                        "The Gilded Merchant is selling relics", "Visit his stall before you climb on: one relic for the party",
+                        "cobbletowers:gamblers_coin", 6);
                 for (var participant : after.participants()) {
                     var member = server.getPlayerList().getPlayer(participant.playerId());
                     if (member == null) continue;
+                    if (com.cobbletowers.cue.TowerCues.canCue(member)) {
+                        // tower cues (3 Dec 2026): a callout near the middle, a tracker line and an arrow to his stall, instead of chat and a title
+                        com.cobbletowers.cue.TowerCues.show(member, cue, null);
+                        member.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.1f);
+                        continue;
+                    }
                     member.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                             "The Gilded Merchant opens his Black Market. Right-click him to see the relics for sale."));
                     member.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(6, 50, 14));

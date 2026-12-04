@@ -140,6 +140,16 @@ public final class TowerEncounters {
         }
         Round started = ROUNDS.get(run.runId());
         TowerLog.info("Floor {} of run {} begun against its boss with {} fighter(s)", run.floorIndex(), run.runId(), fighters.size());
+        // tower cues (3 Dec 2026): which floor this is, in the battle's top slot
+        var tower = com.cobbletowers.definition.TowerDefinitionRegistry.content().towers().get(run.towerId());
+        if (tower != null) {
+            var cue = com.cobbletowers.cue.TowerCues.callout("FLOOR " + tower.contentFloor(run.floorIndex()), com.cobbletowers.cue.TowerCues.RED,
+                    tower.displayName() + "  ·  Floor " + tower.contentFloor(run.floorIndex()) + " of " + tower.floorCount(),
+                    "Win the battle, then choose your route", "", 5);
+            for (ServerPlayer fighter : fighters) {
+                if (com.cobbletowers.cue.TowerCues.canCue(fighter)) com.cobbletowers.cue.TowerCues.show(fighter, cue, true);
+            }
+        }
         return Optional.ofNullable(started);
     }
 

@@ -20,7 +20,7 @@ final class PageSession {
     /** The one kind shown on the HUD page; everything else belongs to the full-screen page. */
     static final String HUD_KIND = "SpectatorPanel";
     /** Every kind the HUD page shows (the spectator panel and the Haunted rare tray). */
-    static final java.util.Set<String> HUD_KINDS = java.util.Set.of(HUD_KIND, "HauntedRareTray", "PartyHud");
+    static final java.util.Set<String> HUD_KINDS = java.util.Set.of(HUD_KIND, "HauntedRareTray", "PartyHud", "TowerCue");   // tower cues (3 Dec 2026): a cue sent while the overlay loads is replayed to it
 
     /** What a payload does when it reaches a page, mirroring what the native client does with the same payload. */
     enum Policy {
