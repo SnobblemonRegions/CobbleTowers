@@ -500,7 +500,7 @@ public final class IntermissionService {
         for (PersistedParticipant participant : members(run)) {
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
             if (player == null) continue;
-            com.cobbletowers.cue.TowerCues.show(player, callout, null);
+            com.cobbletowers.cue.TowerCues.show(player, callout, null, false);   // the door callouts only guide
             send(server, run, player, "", false);
         }
     }
@@ -526,7 +526,7 @@ public final class IntermissionService {
         if (warned == null) {
             MARKET_WARNED.put(run.runId(), now);
             com.cobbletowers.cue.TowerCues.show(server, run, com.cobbletowers.cue.TowerCues.callout("LAST CHANCE", com.cobbletowers.cue.TowerCues.AMBER,
-                    "The Black Market closes when you climb", "Going up in a few seconds  ·  turn back to buy a relic", "", 6), null);
+                    "The Black Market closes when you climb", "Going up in a few seconds  ·  turn back to buy a relic", "", 6), null, true);
             TowerLog.info("Run {}: leaving an unvisited Black Market, the landing holds {} s", run.runId(), MARKET_HOLD_MILLIS / 1000);
             return true;
         }

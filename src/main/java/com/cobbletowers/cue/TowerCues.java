@@ -23,9 +23,15 @@ import net.minecraft.server.level.ServerPlayer;
  * screen's edge at something that matters now. Chat keeps the record (rewards, summaries).
  *
  * <p>A player whose client cannot show cues (no Snobblemon GUI) gets a callout as a chat line instead, as before, and no tracker or arrow.
+ * Each player's {@link CueLevel} (owner, 4 Dec 2026) filters what they get: a callout is either essential (time-critical) or guiding.
  * Server thread only.
  */
 public final class TowerCues {
+
+    /** The player's cue level ({@code /tower cues}). */
+    public static CueLevel level(ServerPlayer player) {
+        return com.cobbletowers.persistence.TowerCueLevelStore.get(player.server).level(player.getUUID());
+    }
 
     /** Callout colours by kind. */
     public static final String GOLD = "#c48c28", AMBER = "#f0a03c", RED = "#b2362e", TEAL = "#2f8f94";
@@ -54,8 +60,12 @@ public final class TowerCues {
         return new Callout("c" + KEYS.incrementAndGet(), kind, colour, title, detail, icon, seconds);
     }
 
-    /** Shows a callout to one player; a client without cues gets it as a chat line. {@code battle} null means "as last known". */
-    public static void show(ServerPlayer player, Callout callout, Boolean battle) {
+    /**
+     * Shows a callout to one player, if their cue level wants it ({@code essential}: time-critical, kept at Essentials); a client without
+     * cues gets it as a chat line. {@code battle} null means "as last known".
+     */
+    public static void show(ServerPlayer player, Callout callout, Boolean battle, boolean essential) {
+        if (!level(player).showsCallout(essential)) return;
         if (!canCue(player)) {
             player.sendSystemMessage(Component.literal(callout.title()).withStyle(style -> style.withColor(TextColor.parseColor(callout.colour())
                     .result().orElse(TextColor.fromRgb(0xF2C744))))
@@ -68,17 +78,23 @@ public final class TowerCues {
     }
 
     /** Shows a callout to everyone still in the run. */
-    public static void show(MinecraftServer server, PersistedRun run, Callout callout, Boolean battle) {
+    public static void show(MinecraftServer server, PersistedRun run, Callout callout, Boolean battle, boolean essential) {
         for (PersistedParticipant participant : run.participants()) {
             if (!participant.state().isInRun()) continue;
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
-            if (player != null) show(player, callout, battle);
+            if (player != null) show(player, callout, battle, essential);
         }
     }
 
-    /** Sets what the player's cue layer shows besides callouts; sends only on a change, and nothing to a client without cues. */
+    /**
+     * Sets what the player's cue layer shows besides callouts, less what their cue level leaves out; sends only on a change, and nothing to
+     * a client without cues. A changed level takes effect on the next call (the intermission works its cues out every half second).
+     */
     public static void live(ServerPlayer player, Tracker tracker, Arrow arrow, boolean battle) {
         if (!canCue(player)) return;
+        CueLevel level = level(player);
+        if (!level.showsTracker()) tracker = Tracker.NONE;
+        if (!level.showsArrow()) arrow = Arrow.NONE;
         Live next = new Live(tracker, arrow, battle);
         Live last = LIVE.get(player.getUUID());
         if (next.equals(last)) return;

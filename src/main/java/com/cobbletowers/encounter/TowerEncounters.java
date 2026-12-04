@@ -147,7 +147,7 @@ public final class TowerEncounters {
                     tower.displayName() + "  ·  Floor " + tower.contentFloor(run.floorIndex()) + " of " + tower.floorCount(),
                     "Win the battle, then choose your route", "", 5);
             for (ServerPlayer fighter : fighters) {
-                if (com.cobbletowers.cue.TowerCues.canCue(fighter)) com.cobbletowers.cue.TowerCues.show(fighter, cue, true);
+                if (com.cobbletowers.cue.TowerCues.canCue(fighter)) com.cobbletowers.cue.TowerCues.show(fighter, cue, true, false);   // guiding
             }
         }
         return Optional.ofNullable(started);
