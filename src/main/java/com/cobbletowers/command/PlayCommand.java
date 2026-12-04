@@ -25,10 +25,10 @@ public final class PlayCommand {
 
     /**
      * The typed commands a player sees after /tower itself (which opens the screens): guide, leave, invite answer,
-     * feedback, last run, and the two that chat buttons run (the Haunted rare's [Throw], the route map).
+     * feedback, last run, the cue level, and the two that chat buttons run (the Haunted rare's [Throw], the route map).
      */
     static final java.util.Set<String> PLAYER_COMMANDS =
-            java.util.Set.of("help", "leave", "accept", "decline", "report", "claim", "lastrun", "rare", "route");
+            java.util.Set.of("help", "leave", "accept", "decline", "report", "claim", "lastrun", "rare", "route", "cues");
 
     private PlayCommand() {}
 
@@ -45,6 +45,7 @@ public final class PlayCommand {
         ClaimCommand.playerCommands().forEach(playRoot::then);
         HelpCommand.playerCommands().forEach(playRoot::then);
         RareCommand.playerCommands().forEach(playRoot::then);
+        CueCommand.playerCommands().forEach(playRoot::then);
         var playNode = playRoot
                         .executes(PlayCommand::open)
                         .then(Commands.literal("menu").executes(PlayCommand::hall))

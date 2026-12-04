@@ -148,7 +148,7 @@ public final class IntermissionCues {
         }
         for (Map.Entry<UUID, net.minecraft.world.entity.Entity> e : wanted.entrySet()) {
             if (BEACONS.containsKey(e.getKey())) continue;
-            ElementHolder holder = new ElementHolder();
+            ElementHolder holder = new BeaconHolder();
             // a bold gold "!" in the clear air over the stall, drawn through blocks like a waypoint: the awning's front and the hall's
             // beams stand between most of the hall and that air. No backing tile: through blocks, text and tile are drawn in no fixed
             // order and the tile can land on top of the glyph
@@ -161,6 +161,24 @@ public final class IntermissionCues {
             com.cobbletowers.TowerLog.info("Run {}: Black Market beacon over the merchant at {} (offset {}, scale {})", e.getKey(),
                     e.getValue().blockPosition(), String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", fit[0], fit[1], fit[2]), String.format(java.util.Locale.ROOT, "%.1f", fit[3]));
         }
+    }
+
+    /** A beacon not sent to players whose cue level is Off ({@code /tower cues}). */
+    private static final class BeaconHolder extends ElementHolder {
+        @Override
+        public boolean startWatching(net.minecraft.server.network.ServerGamePacketListenerImpl connection) {
+            if (!TowerCues.level(connection.player).showsBeacon()) return false;
+            return super.startWatching(connection);
+        }
+    }
+
+    /**
+     * A player changed their cue level: takes the "!" away at once if they turned cues off. Turned back on, it comes back the next time the
+     * merchant comes into their view (a new Black Market, or walking back into his hall).
+     */
+    public static void levelChanged(ServerPlayer player) {
+        if (TowerCues.level(player).showsBeacon()) return;
+        for (ElementHolder holder : BEACONS.values()) holder.stopWatching(player.connection);
     }
 
     private static TextDisplayElement beaconMark(double[] fit) {

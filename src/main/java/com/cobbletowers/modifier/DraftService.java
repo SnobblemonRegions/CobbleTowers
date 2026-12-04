@@ -426,7 +426,7 @@ public final class DraftService {
                     if (member == null) continue;
                     if (com.cobbletowers.cue.TowerCues.canCue(member)) {
                         // tower cues (3 Dec 2026): a callout near the middle, a tracker line and an arrow to his stall, instead of chat and a title
-                        com.cobbletowers.cue.TowerCues.show(member, cue, null);
+                        com.cobbletowers.cue.TowerCues.show(member, cue, null, true);
                         member.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.1f);
                         continue;
                     }
