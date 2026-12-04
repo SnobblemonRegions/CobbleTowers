@@ -2,6 +2,13 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.19 (2026-12-03)
+
+### Changed
+- Relics: 13 relics that did the same thing as another are gone (a run holding one stops counting it), and there are 20 new ones, such as Lullaby Box, Executioner's Mark, Clockwork Heart, Ember of Rebirth and Overclock Gear. 47 relics in all.
+- Ember Brand, Tide Charm, Storm Coil and Verdant Seed now each start the battle with their own sun, rain or terrain, plus +10% to their type.
+- Relic cards describe every effect in words.
+
 ## 1.0.18 (2026-12-02)
 
 ### New
