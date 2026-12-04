@@ -50,7 +50,7 @@ public final class ArrivalGuard {
      * The place to send a party to: {@code wanted} when a player can stand there (solid below, two free blocks above), else the nearest place that way within a
      * few blocks, else {@code wanted} again with a warning. Loads the chunk, so a floor that is still being placed is complete before anyone arrives.
      */
-    static BlockPos standingSpot(ServerLevel level, BlockPos wanted) {
+    public static BlockPos standingSpot(ServerLevel level, BlockPos wanted) {
         if (level.dimension().equals(com.cobbletowers.instance.TowerDimension.LEVEL)) keepBorderOpen(level);
         level.getChunk(wanted.getX() >> 4, wanted.getZ() >> 4);
         if (canStand(level, wanted)) return wanted;
@@ -82,7 +82,7 @@ public final class ArrivalGuard {
     }
 
     /** Starts watching a player who has just been placed at {@code spot}. */
-    static void watch(MinecraftServer server, ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw) {
+    public static void watch(MinecraftServer server, ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw) {
         WATCHED.put(player.getUUID(), new Watch(level.dimension(), x, y, z, yaw, server.getTickCount() + WATCH_TICKS));
     }
 

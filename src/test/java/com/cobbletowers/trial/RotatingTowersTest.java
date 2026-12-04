@@ -70,6 +70,45 @@ class RotatingTowersTest {
     }
 
     @Test
+    @DisplayName("every stair climb of a year of trials lands where the next floor's own tower lands its players, never in another hall's air")
+    void stairClimbsLandInTheNextFloorsOwnHall() throws Exception {
+        TowerContent base = shipped();
+        int crossings = 0;
+        int wrongBefore = 0;
+        for (String name : List.of("daily", "weekly")) {
+            RotatingRecipeDefinition recipe = recipe(name);
+            int periods = name.equals("daily") ? 366 : 53;
+            for (int i = 0; i < periods; i++) {
+                long number = name.equals("daily") ? 20000 + i : 2850 + i;
+                RotatingRoll roll = RotatingRoll.of(recipe, number);
+                ResourceLocation id = CobbleId.rotating(name, number);
+                TowerContent content = base.withRotating(RotatingTowers.build(recipe, roll, id, base).tower(),
+                        RotatingTowers.build(recipe, roll, id, base).floors());
+                for (int floor = 1; floor < recipe.floors(); floor++) {
+                    FloorLayout current = content.floorAt(id, floor).flatMap(FloorDefinition::layout).orElseThrow();
+                    FloorLayout next = content.floorAt(id, floor + 1).flatMap(FloorDefinition::layout).orElseThrow();
+                    if (!current.laneStairs()) continue;
+                    ResourceLocation nextRegion = roll.regionAt(recipe, floor + 1);
+                    FloorLayout nextRegionFrom = base.floorAt(nextRegion, floor).flatMap(FloorDefinition::layout).orElseThrow();
+                    var climbs = com.cobbletowers.route.LaneArrivals.climbs(content, floor);
+                    for (int lane = 0; lane < current.doors().size(); lane++) {
+                        FloorAnchor got = com.cobbletowers.route.LaneArrivals.resolve(current, next, lane, climbs);
+                        FloorAnchor want = lane < nextRegionFrom.doors().size() && nextRegionFrom.doors().get(lane).arrival().isPresent()
+                                ? nextRegionFrom.doors().get(lane).arrival().get() : next.entry();
+                        assertEquals(want, got, name + " " + number + " floor " + floor + " lane " + lane);
+                        if (!roll.regionAt(recipe, floor).equals(nextRegion)) {
+                            crossings++;
+                            if (!current.doors().get(lane).arrival().orElseThrow().equals(want)) wrongBefore++;
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(crossings > 0, "a year of trials crosses from one tower into another");
+        assertTrue(wrongBefore > 0, "the door's own arrival is the wrong spot for at least one crossing (the void bug)");
+    }
+
+    @Test
     @DisplayName("every daily and weekly over a year builds a tower the content accepts with no new problems")
     void yearOfTowers() throws Exception {
         TowerContent base = shipped();

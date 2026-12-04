@@ -89,19 +89,28 @@ public final class LaneStairs {
         if (current.isEmpty() || lane < 0 || lane >= current.get().layout.doors().size()) return 0;
         FloorDoor door = current.get().layout.doors().get(lane);
         if (door.arrival().isEmpty()) return 0;
-        Optional<FloorLayout> next = FloorLayouts.layoutOf(TowerDefinitionRegistry.content(), run, run.floorIndex() + 1);
+        var content = TowerDefinitionRegistry.content();
+        Optional<FloorLayout> next = FloorLayouts.layoutOf(content, run, run.floorIndex() + 1);
         if (next.isEmpty()) return 0;
         Optional<BlockPos> origin = CellPreparer.originFor(server, run.cell().getAsInt(), next.get());
         if (origin.isEmpty()) return 0;
         ServerLevel level = current.get().level;
-        FloorAnchor arrival = door.arrival().get();
-        BlockPos at = arrival.in(origin.get());
+        // The door's arrival is for its own tower's next hall; a trial or a detour may climb into another tower's (4 Dec 2026: the void).
+        FloorAnchor arrival = LaneArrivals.resolve(current.get().layout, next.get(), lane, LaneArrivals.climbs(content, run.floorIndex()));
+        if (!arrival.equals(door.arrival().get())) {
+            TowerLog.info("Run {}: lane {} climbs into another building; landing on its own arrival {}", run.runId(), lane, arrival);
+        }
+        BlockPos at = com.cobbletowers.encounter.ArrivalGuard.standingSpot(level, arrival.in(origin.get()));
         LaneArrival.dress(level, at, arrival.yaw(), kind);
         int moved = 0;
         for (int ordinal = 0; ordinal < fighters.size(); ordinal++) {
             ServerPlayer player = fighters.get(ordinal);
-            com.cobbletowers.encounter.ArrivalGuard.release(player.getUUID());   // a climb, not a fall: see ArrivalGuard.release
-            player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5 + spread(ordinal), arrival.yaw(), 0.0f);
+            double x = at.getX() + 0.5;
+            double z = at.getZ() + 0.5 + spread(ordinal);
+            // A climb, not a fall: the old watch is replaced by one on the new floor, so a bad landing is still caught (see ArrivalGuard.release).
+            com.cobbletowers.encounter.ArrivalGuard.release(player.getUUID());
+            player.teleportTo(level, x, at.getY(), z, arrival.yaw(), 0.0f);
+            com.cobbletowers.encounter.ArrivalGuard.watch(server, player, level, x, at.getY(), z, arrival.yaw());
             player.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.4f, 0.6f);
             moved++;
         }
