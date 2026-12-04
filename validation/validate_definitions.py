@@ -288,7 +288,9 @@ def check_modifiers(content: dict, problems: list[str]) -> None:
         "custom": ("custom", "battle"),
     }
     battle_ops = ("weather", "terrain", "boost", "evs", "hp", "status", "sidecondition", "suppress_items", "drain",
-                  "damage", "resist", "enrage", "cap")
+                  "damage", "resist", "enrage", "cap", "heal", "cure", "clear")
+    relic_phase_ops = ("weather", "terrain", "boost", "status", "sidecondition", "heal", "cure", "damage", "resist", "drain",
+                       "enrage", "clear")
     known_customs = ("glass_cannon", "field_hospital", "fortunes_wheel", "black_market",
                      "swift_start", "iron_hide", "war_banner")
     for modifier_id, modifier in content["modifiers"].items():
@@ -326,9 +328,35 @@ def check_modifiers(content: dict, problems: list[str]) -> None:
             problems.append(f"{modifier_id} names custom behavior '{custom}', which is not coded "
                             f"(known: {', '.join(known_customs)})")
 
+        relic_phases = 0
         for op in modifier.get("effect", {}).get("battle", []):
+            if isinstance(op, dict) and op.get("op") == "phase":
+                # A relic's phase (3 Dec 2026): checked like a boss phase, and at most two a relic, since a battle runs at most six
+                # phases in all (tower-fx.js MAX_PHASES), shared with the boss's own and the rest of the party's.
+                relic_phases += 1
+                when = op.get("when", {})
+                hp_below, turn = when.get("hp_below"), when.get("turn")
+                if op.get("side") not in ("foe", "self"):
+                    problems.append(f"{modifier_id} has a phase that watches neither self nor foe: {op.get('id')}")
+                if hp_below is None and turn is None:
+                    problems.append(f"{modifier_id} phase {op.get('id')} needs when.hp_below or when.turn")
+                if hp_below is not None and not 1 <= hp_below <= 99:
+                    problems.append(f"{modifier_id} phase {op.get('id')} has hp_below {hp_below}; must be 1..99")
+                if turn is not None and not 2 <= turn <= 50:
+                    problems.append(f"{modifier_id} phase {op.get('id')} has turn {turn}; must be 2..50")
+                effects = op.get("do", [])
+                if not effects or len(effects) > 8:
+                    problems.append(f"{modifier_id} phase {op.get('id')} needs 1..8 effects, has {len(effects)}")
+                for effect in effects:
+                    if not isinstance(effect, dict) or effect.get("op") not in relic_phase_ops:
+                        problems.append(f"{modifier_id} phase {op.get('id')} uses {effect}, which a phase cannot")
+                continue
             if not isinstance(op, dict) or op.get("op") not in battle_ops:
                 problems.append(f"{modifier_id} has a battle operation the game does not know: {op}")
+            elif op.get("op") == "clear" and not op.get("tag"):
+                problems.append(f"{modifier_id} has a clear with no tag")
+        if relic_phases > 2:
+            problems.append(f"{modifier_id} has {relic_phases} phases; a relic has at most 2")
         bonus = modifier.get("tag_bonus")
         if bonus is not None:
             if modifier.get("relic"):

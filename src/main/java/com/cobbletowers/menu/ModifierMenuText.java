@@ -27,6 +27,13 @@ public final class ModifierMenuText {
      * (boosts, damage, resistance, drain, a side condition) is good, your own side losing, or the foe gaining, is bad.
      */
     static String opTone(com.google.gson.JsonObject op){
+        // An op may say for itself whether it helps or hurts (relics, 3 Dec 2026): a phase watching the foe still helps the player.
+        if(op.has("tone")&&op.get("tone").isJsonPrimitive()){
+            String tone=op.get("tone").getAsString();
+            if(tone.equals("good"))return GOOD;
+            if(tone.equals("bad"))return BAD;
+            if(tone.equals("neutral"))return "";
+        }
         String name=op.has("op")?op.get("op").getAsString():"";String side=op.has("side")?op.get("side").getAsString():"both";
         int stages=op.has("stages")?op.get("stages").getAsInt():0;int percent=op.has("percent")?op.get("percent").getAsInt():100;
         boolean mine=side.equals("self"),theirs=side.equals("foe");
@@ -41,6 +48,7 @@ public final class ModifierMenuText {
         };
         if(!mine&&!theirs)return "";
         if(name.equals("status"))return theirs?GOOD:BAD;
+        if(name.equals("suppress_items"))return theirs?GOOD:BAD;
         if(name.equals("resist")&&theirs)return up?BAD:GOOD;
         if(name.equals("damage")&&theirs)return up?BAD:GOOD;
         if(name.equals("hp")&&theirs)return up?BAD:GOOD;
@@ -87,7 +95,11 @@ public final class ModifierMenuText {
                 default -> lines.add("Custom behavior: "+v);
             }
         });
-        for(var element:e.battle())if(element.isJsonObject())lines.add(opTone(element.getAsJsonObject())+com.cobbletowers.armor.SetBonusDescriber.effectLine(element.getAsJsonObject())+".");
+        for(var element:e.battle()){
+            if(!element.isJsonObject())continue;
+            String line=com.cobbletowers.armor.SetBonusDescriber.effectLine(element.getAsJsonObject());
+            if(!line.isEmpty())lines.add(opTone(element.getAsJsonObject())+line+".");
+        }
         m.tagBonus().ifPresent(b->lines.add("Set bonus: while you hold "+b.count()+" or more "+b.tag()+" relics."));
         if(!m.requires().isEmpty())lines.add("Requires: "+String.join(", ",m.requires().stream().map(Object::toString).toList()));
         if(!m.excludes().isEmpty())lines.add("Conflicts: "+String.join(", ",m.excludes().stream().map(Object::toString).toList()));

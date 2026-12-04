@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "type": "custom",
   "display_name": "Verdant Seed",
   "risk": "minor",
@@ -8,14 +8,20 @@
   "stack_limit": 1,
   "relic": true,
   "tags": [
-    "offense"
+    "offense",
+    "sustain"
   ],
   "effect": {
     "battle": [
       {
+        "op": "terrain",
+        "id": "grassyterrain",
+        "duration": 5
+      },
+      {
         "op": "damage",
         "side": "self",
-        "percent": 115,
+        "percent": 110,
         "type": "Grass"
       }
     ]

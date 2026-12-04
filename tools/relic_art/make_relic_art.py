@@ -107,7 +107,7 @@ class Icon(Canvas):
         return self.render()
 
 
-# ---- the forty recipes (48 x 48 grid; keep 3 px clear at the edges for the outline and the drop shadow) ------------------------------
+# ---- the recipes, one per relic (48 x 48 grid; keep 3 px clear at the edges for the outline and the drop shadow) ------------------------------
 
 def berserkers_mask(i):
     i.poly([(13, 17), (5, 3), (3, 8), (9, 20)], BONE); i.poly([(34, 17), (42, 3), (44, 8), (38, 20)], BONE)          # horns
@@ -125,45 +125,6 @@ def berserkers_mask(i):
     i.line([(10, 31), (15, 34)], INK, 1); i.line([(37, 31), (32, 34)], INK, 1)                                  # war paint
 
 
-def bounty_ledger(i):
-    i.rect(12, 10, 39, 42, PAPER)                                                                               # page block
-    for y in (14, 18, 22, 26, 30, 34, 38):
-        i.line([(36, y), (39, y)], PAPER.shade(-2), 1)
-    i.rect(7, 6, 36, 40, LEATHER)                                                                               # cover
-    i.rect(7, 6, 11, 40, LEATHER_D)                                                                             # spine
-    for y in (10, 36):
-        i.line([(7, y), (11, y)], GOLD_D, 1)
-    for (x, y) in ((32, 6), (32, 36)):
-        i.poly([(x, y), (x + 4, y), (x + 4, y + 4)] if y < 20 else [(x, y + 4), (x + 4, y + 4), (x + 4, y)], GOLD)  # corner caps
-    i.ell(15, 14, 31, 30, GOLD); i.ell(18, 17, 28, 27, GOLD_D); i.ell(20, 19, 26, 25, GOLD)                    # the bounty seal
-    i.line([(21, 20), (25, 24)], GOLD_D, 1); i.line([(25, 20), (21, 24)], GOLD_D, 1)
-    i.rect(35, 19, 40, 26, LEATHER_D); i.rect(37, 21, 39, 24, GOLD)                                             # strap and buckle
-    i.poly([(26, 40), (30, 40), (30, 46), (28, 44), (26, 46)], RED)                                            # ribbon marker
-
-
-def cartographers_lens(i):
-    i.line([(29, 29), (42, 42)], WOOD, 5)
-    i.line([(26, 26), (31, 31)], GOLD, 6)                                                                       # ferrule
-    i.ell(7, 7, 33, 33, GLASS)
-    i.line([(11, 23), (16, 17), (21, 21), (27, 14)], MAP_LINE, 1)                                               # the map through the glass
-    i.line([(13, 27), (20, 26), (26, 28)], MAP_BLUE, 1)
-    i.px(21, 21, GEM_R)
-    i.ring(20, 20, 13, 4, GOLD)
-    i.px(11, 12, WHITE); i.px(12, 11, WHITE); i.px(11, 13, WHITE)                                               # glint
-
-
-def coin_purse(i):
-    i.ell(7, 15, 37, 45, LEATHER)
-    i.line([(13, 31), (31, 31)], LEATHER.shade(-2), 1)                                                          # stitched seam
-    for x in range(14, 31, 3):
-        i.px(x, 30, LEATHER.shade(1.5))
-    i.poly([(14, 17), (30, 17), (35, 7), (9, 7)], LEATHER_D)                                                    # gathered neck
-    i.ell(9, 4, 35, 10, LEATHER)
-    i.rect(11, 15, 33, 17, GOLD, "flat")                                                                        # drawstring
-    i.ell(20, 13, 25, 19, GOLD)
-    i.line([(23, 18), (27, 25)], GOLD, 2)                                                                       # its tail
-    i.ell(29, 23, 42, 36, GOLD); i.ell(32, 26, 39, 33, GOLD_D)                                                  # coins spilling
-    i.ell(26, 33, 38, 45, GOLD); i.ell(29, 36, 35, 42, GOLD_D)
 
 
 def ember_brand(i):
@@ -179,15 +140,6 @@ def ember_brand(i):
         i.px(x, y, FIRE_Y)                                                                                      # sparks
 
 
-def fragile_champion(i):
-    i.poly([(24, 3), (42, 10), (39, 30), (24, 45), (9, 30), (6, 10)], IRON)
-    i.poly([(24, 7), (37, 13), (35, 28), (24, 40), (13, 28), (11, 13)], BLUE)
-    i.ell(20, 17, 28, 25, GOLD)                                                                                 # boss
-    for x, y in ((10, 12), (38, 12), (24, 42)):
-        i.px(x, y, IRON_D)
-    i.line([(25, 4), (21, 15), (27, 21), (19, 31), (23, 44)], DARK, 1)                                          # the crack
-    i.line([(27, 21), (33, 24)], DARK, 1)
-    i.poly([(38, 9), (42, 10), (41, 14)], DARK)                                                                 # a chipped corner
 
 
 def gale_banner(i):
@@ -275,23 +227,6 @@ def hunters_compass(i):
     i.ell(22, 24, 26, 28, GOLD)
 
 
-def iron_hide(i):
-    i.poly([(11, 6), (18, 10), (29, 10), (36, 6), (42, 13), (38, 20), (37, 42), (10, 42), (9, 20), (5, 13)], IRON)
-    i.line([(24, 11), (24, 41)], IRON_D, 2)                                                                     # centre ridge
-    for y in (21, 30):
-        i.line([(12, y), (35, y)], IRON_D, 1)                                                                   # plate lines
-    for x, y in ((13, 14), (34, 14), (13, 38), (34, 38), (19, 25), (28, 25)):
-        i.px(x, y, GOLD)                                                                                        # rivets
-    i.poly([(18, 10), (24, 15), (29, 10)], LEATHER_D)                                                           # collar
-
-
-def keen_edge(i):
-    i.poly([(40, 3), (44, 7), (20, 31), (16, 27)], IRON)
-    i.line([(42, 5), (18, 29)], WHITE, 1)
-    i.line([(37, 9), (22, 24)], IRON_D, 1)                                                                      # fuller
-    i.line([(12, 25), (23, 36)], GOLD, 4)
-    i.line([(6, 42), (16, 32)], LEATHER, 4)
-    i.ell(2, 40, 9, 47, GOLD); i.px(5, 43, GEM_B)
 
 
 def lucky_charm(i):
@@ -329,14 +264,6 @@ def oracles_bone(i):
     i.line([(14, 34), (16, 32)], BONE.shade(-2), 1)
 
 
-def pacemaker(i):
-    i.rect(8, 3, 39, 7, WOOD); i.rect(8, 40, 39, 44, WOOD)
-    i.line([(11, 7), (11, 40)], IRON_D, 2); i.line([(36, 7), (36, 40)], IRON_D, 2)                              # posts
-    i.poly([(14, 8), (33, 8), (26, 23), (33, 39), (14, 39), (21, 23)], GLASS)
-    i.poly([(17, 11), (30, 11), (24, 20)], SAND)                                                                # sand still to fall
-    i.line([(24, 20), (24, 33)], SAND, 1)
-    i.poly([(24, 29), (31, 38), (16, 38)], SAND)
-    i.px(17, 13, WHITE); i.px(16, 15, WHITE)
 
 
 def prism_shard(i):
@@ -349,33 +276,6 @@ def prism_shard(i):
         i.px(x, y, WHITE)
 
 
-def reckless_banner(i):
-    i.line([(8, 5), (8, 45)], WOOD, 3)
-    i.poly([(7, 2), (10, 2), (8.5, 6)], IRON)                                                                   # spike
-    i.poly([(10, 6), (40, 6), (37, 13), (41, 18), (36, 22), (39, 28), (10, 28)], RED)
-    i.ell(19, 10, 29, 20, BONE)                                                                                 # skull
-    i.px(22, 14, DARK); i.px(26, 14, DARK); i.rect(22, 19, 26, 22, BONE, "flat")
-    for x, y in ((33, 26), (16, 27), (38, 9)):
-        i.px(x, y, DARK)                                                                                        # tears in the cloth
-
-
-def seers_mirror(i):
-    i.line([(24, 31), (24, 45)], WOOD, 5)
-    i.ell(21, 41, 27, 47, GOLD)
-    i.ell(8, 3, 40, 35, GOLD)
-    i.ell(12, 7, 36, 31, MIRROR)
-    i.ell(18, 15, 30, 23, CLOUD); i.ell(22, 17, 26, 21, GEM_P)                                                  # the seeing eye
-    i.px(15, 11, WHITE); i.px(16, 10, WHITE); i.px(14, 13, WHITE)
-
-
-def siege_engine(i):
-    i.rect(5, 26, 42, 31, WOOD)
-    i.line([(10, 26), (34, 7)], WOOD_D, 4)                                                                      # throwing arm
-    i.ell(32, 2, 41, 11, STONE)                                                                                 # the stone
-    i.line([(24, 26), (24, 18)], WOOD, 3)
-    i.ell(5, 30, 17, 42, WOOD_D); i.ell(30, 30, 42, 42, WOOD_D)
-    i.ell(9, 34, 13, 38, IRON); i.ell(34, 34, 38, 38, IRON)
-    i.rect(19, 18, 29, 21, IRON_D)
 
 
 def smoldering_torch(i):
@@ -405,24 +305,8 @@ def storm_coil(i):
     i.poly([(32, 0), (22, 13), (28, 13), (21, 26), (37, 10), (30, 10)], LIGHTNING)
 
 
-def surveyors_ledger(i):
-    i.rect(8, 12, 37, 40, PAPER)
-    i.ell(4, 9, 12, 17, PAPER); i.ell(33, 35, 41, 43, PAPER)                                                    # rolled ends
-    for y in (17, 22, 27, 32):
-        i.line([(13, y), (32, y)], INK.shade(2), 1)
-    i.line([(14, 35), (22, 29), (29, 33)], MAP_LINE, 1)
-    i.line([(27, 33), (43, 5)], FEATHER, 3)                                                                     # the quill
-    i.line([(28, 31), (26, 35)], INK, 1)
 
 
-def swift_feather(i):
-    i.poly([(40, 4), (34, 20), (18, 37), (11, 34), (21, 17)], FEATHER)
-    i.line([(41, 3), (8, 41)], FEATHER.shade(-2), 1)                                                            # quill shaft
-    for t in (0.25, 0.4, 0.55, 0.7):
-        x, y = 41 - 33 * t, 3 + 38 * t
-        i.line([(x, y), (x + 6, y + 2)], FEATHER.shade(-1), 1)                                                  # barbs
-        i.line([(x, y), (x - 2, y - 5)], FEATHER.shade(-1), 1)
-    i.poly([(40, 4), (31, 8), (23, 16)], SKY)
 
 
 def tarnished_crown(i):
@@ -499,13 +383,6 @@ def verdant_seed(i):
     i.line([(23, 14), (11, 9)], LEAF_D, 1); i.line([(24, 11), (37, 6)], LEAF_D, 1)
 
 
-def veterans_medal(i):
-    i.poly([(13, 2), (22, 2), (25, 20), (19, 20)], RED); i.poly([(26, 2), (35, 2), (29, 20), (23, 20)], BLUE)
-    i.line([(17, 2), (21, 20)], WHITE, 1)
-    i.rect(18, 18, 30, 22, GOLD)
-    i.ell(11, 20, 37, 46, GOLD)
-    i.ell(15, 24, 33, 42, GOLD_D)
-    i.poly([(24, 26), (27, 31), (33, 32), (28, 36), (29, 41), (24, 38), (19, 41), (20, 36), (15, 32), (21, 31)], GOLD)
 
 
 def war_banner(i):
@@ -529,12 +406,244 @@ def wardens_seal(i):
         i.px(x, y, WAX)                                                                                         # drips
 
 
+# ---- the twenty relics added on 3 Dec 2026 ---------------------------------------------------------------------------------------
+
+def adrenaline_vial(i):
+    i.rect(19, 4, 28, 9, WOOD)                                                                                  # cork
+    i.rect(20, 9, 27, 14, GLASS, "flat")                                                                        # neck
+    i.poly([(20, 14), (27, 14), (36, 24), (36, 40), (31, 44), (16, 44), (11, 40), (11, 24)], GLASS)
+    i.poly([(12, 28), (35, 28), (35, 40), (31, 43), (16, 43), (12, 40)], BLOOD)                                 # the dose
+    for x, y in ((17, 33), (24, 37), (29, 31), (20, 39)):
+        i.px(x, y, GEM_R.shade(1.5))                                                                            # bubbles
+    i.line([(14, 18), (14, 26)], WHITE, 1)                                                                      # glass glint
+    i.poly([(39, 5), (34, 13), (38, 13), (33, 21), (42, 11), (38, 11), (43, 5)], LIGHTNING)                    # the jolt
+
+
+def blood_pact(i):
+    i.rect(10, 6, 37, 40, PAPER)                                                                                # the contract
+    i.ell(7, 3, 13, 9, PAPER.shade(-1)); i.ell(34, 37, 40, 43, PAPER.shade(-1))                                 # rolled ends
+    for y in (11, 15, 19, 23):
+        i.line([(14, y), (33, y)], INK, 1)
+    i.line([(14, 30), (25, 30)], INK, 1)                                                                        # the signature line
+    i.line([(15, 28), (18, 26), (21, 29), (24, 27)], BLOOD, 1)                                                  # signed in red
+    i.ell(26, 29, 38, 41, WAX); i.ell(29, 32, 35, 38, WAX.shade(-1.2))                                          # the seal
+    i.poly([(20, 36), (23, 41), (21, 46), (18, 46), (16, 41)], BLOOD)                                           # a drop
+    i.px(18, 41, WHITE)
+
+
+def clockwork_heart(i):
+    i.ell(6, 8, 26, 28, COPPER); i.ell(22, 8, 42, 28, COPPER)                                                   # the heart's lobes
+    i.poly([(7, 20), (41, 20), (24, 43)], COPPER)
+    i.ring(24, 23, 8, 2.5, GOLD)                                                                                # a gear set in it
+    for k in range(8):
+        a = k / 8 * 6.2832
+        import math as _m
+        i.rect(24 + 10 * _m.cos(a) - 1, 23 + 10 * _m.sin(a) - 1, 24 + 10 * _m.cos(a) + 1, 23 + 10 * _m.sin(a) + 1, GOLD, "flat")
+    i.ell(21, 20, 27, 26, GEM_R)
+    i.line([(38, 30), (44, 36)], IRON_D, 2); i.ring(44, 38, 3, 1.5, IRON_D)                                      # the winding key
+    i.px(12, 12, WHITE); i.px(13, 11, WHITE)
+
+
+def cursed_doubloon(i):
+    i.ring(24, 24, 20, 2, RUNE)                                                                                 # the curse's glow
+    i.ell(7, 7, 41, 41, TARNISH)
+    i.ring(24, 24, 14, 2, TARNISH.shade(-1.4))
+    i.ell(16, 13, 32, 29, BONE)                                                                                 # a grinning skull stamped in it
+    i.rect(19, 27, 29, 33, BONE, "flat")
+    i.ell(18, 18, 23, 23, DARK); i.ell(25, 18, 30, 23, DARK)
+    i.px(20, 20, RUNE); i.px(27, 20, RUNE)
+    for x in (20, 23, 26):
+        i.rect(x, 30, x + 1, 32, DARK, "flat")
+    i.line([(33, 10), (29, 17), (33, 21)], DARK, 1)                                                             # a crack
+
+
+def ember_of_rebirth(i):
+    i.poly([(10, 37), (38, 37), (34, 45), (14, 45)], IRON_D)                                                    # the brazier
+    i.rect(8, 35, 40, 38, IRON)
+    i.poly([(30, 3), (37, 12), (37, 22), (31, 31), (22, 35), (15, 33), (13, 27), (19, 22), (17, 15), (24, 16), (25, 8)], FIRE)   # a fiery feather
+    i.poly([(29, 9), (33, 15), (32, 23), (26, 29), (20, 31), (23, 24), (21, 19), (26, 19)], FIRE_Y)
+    i.line([(14, 34), (30, 6)], GOLD_D, 1)                                                                      # its quill
+    for x, y in ((9, 18), (41, 10), (40, 27), (11, 8), (6, 28)):
+        i.px(x, y, FIRE_Y)                                                                                      # rising sparks
+
+
+def executioners_mark(i):
+    i.poly([(24, 4), (43, 24), (24, 44), (5, 24)], BONE)                                                        # a bone token
+    i.ring(24, 24, 12, 2, BLOOD)                                                                                # the mark: a red target
+    i.ring(24, 24, 6, 2, BLOOD)
+    i.ell(22, 22, 27, 27, GEM_R)
+    for a, b in (((24, 6), (24, 13)), ((24, 35), (24, 42)), ((6, 24), (13, 24)), ((35, 24), (42, 24))):
+        i.line([a, b], INK, 1)                                                                                  # the sight's ticks
+    i.ring(24, 4, 2, 1, GOLD)
+
+
+def gilded_tooth(i):
+    i.poly([(11, 10), (17, 6), (24, 9), (31, 6), (37, 10), (37, 24), (33, 42), (28, 42), (26, 30), (22, 30), (20, 42), (15, 42), (11, 24)], GOLD)
+    i.line([(14, 12), (14, 24)], WHITE, 1)                                                                      # shine
+    i.line([(24, 10), (24, 20)], GOLD_D, 1)                                                                     # the cusp
+    i.ell(19, 14, 29, 24, GEM_G)                                                                                # an inlaid stone
+    for x, y in ((40, 6), (42, 8), (40, 10), (38, 8), (40, 8)):
+        i.px(x, y, WHITE)                                                                                       # a twinkle
+
+
+def kindling_fuse(i):
+    for k, c in enumerate((WOOD_D, WOOD, WOOD_D, WOOD)):
+        o = k * 3
+        i.line([(6 + o, 34 + o - 4), (30 + o, 10 + o - 4)], c, 4)                                               # a bundle of sticks
+    i.line([(13, 38), (23, 28)], BURLAP, 2); i.line([(25, 26), (35, 16)], BURLAP, 2)                             # twine round it
+    i.line([(13, 26), (19, 32)], BURLAP, 2); i.line([(23, 16), (29, 22)], BURLAP, 2)
+    i.line([(33, 6), (38, 4), (40, 8)], LEATHER_D, 1)                                                           # the fuse
+    i.ell(37, 3, 45, 11, FIRE); i.ell(39, 5, 43, 9, FIRE_Y)                                                    # its spark
+    for x, y in ((35, 1), (46, 4), (45, 13)):
+        i.px(x, y, FIRE_Y)
+
+
+def lullaby_box(i):
+    i.poly([(8, 8), (38, 4), (40, 16), (10, 20)], WOOD)                                                         # the open lid
+    i.poly([(11, 10), (36, 7), (37, 14), (12, 17)], BLUE)                                                       # its lining
+    i.rect(7, 22, 41, 42, WOOD)
+    i.rect(7, 22, 41, 25, WOOD_D)
+    i.rect(11, 28, 37, 38, WOOD_D)                                                                              # the panel
+    i.ell(20, 29, 28, 37, GOLD)                                                                                 # a moon on it
+    i.ell(23, 29, 29, 35, WOOD_D)
+    i.line([(41, 31), (45, 31)], GOLD, 2); i.line([(45, 29), (45, 34)], GOLD, 2)                                # the crank
+    i.ell(30, 13, 34, 17, INK); i.line([(33, 15), (33, 9)], INK, 1)                                             # a note drifting up
+    i.ell(36, 17, 39, 20, INK); i.line([(38, 18), (38, 13)], INK, 1)
+
+
+def misers_lockbox(i):
+    i.rect(6, 16, 42, 42, IRON_D)
+    i.rect(6, 12, 42, 18, IRON)                                                                                 # the lid
+    i.rect(9, 20, 39, 39, IRON)
+    for x in (9, 38):
+        for y in (21, 38):
+            i.px(x, y, GOLD)                                                                                    # rivets
+    i.rect(20, 7, 28, 13, GOLD_D, "flat")                                                                       # a coin slot crammed full
+    i.ell(19, 3, 29, 9, GOLD)
+    i.ring(24, 26, 4, 2, GOLD)                                                                                  # the padlock
+    i.rect(18, 28, 30, 38, GOLD)
+    i.ell(22, 31, 26, 35, DARK); i.rect(23, 33, 25, 37, DARK, "flat")
+
+
+def oaken_buckler(i):
+    i.ell(4, 4, 44, 44, IRON_D)                                                                                 # iron rim
+    i.ell(7, 7, 41, 41, WOOD)
+    for x in (14, 20, 27, 33):
+        i.line([(x, 8), (x, 40)], WOOD_D, 1)                                                                    # planks
+    i.ell(16, 16, 32, 32, IRON)                                                                                 # the boss
+    i.ell(20, 20, 28, 28, IRON.shade(1))
+    for x, y in ((12, 12), (36, 12), (12, 36), (36, 36)):
+        i.px(x, y, GOLD)
+    i.px(19, 19, WHITE)
+
+
+def overclock_gear(i):
+    import math as _m
+    for k in range(10):                                                                                         # teeth
+        a = k / 10 * 6.2832
+        cx, cy = 24 + 17 * _m.cos(a), 26 + 17 * _m.sin(a)
+        i.ell(cx - 3, cy - 3, cx + 3, cy + 3, COPPER)
+    i.ell(8, 10, 40, 42, COPPER)
+    i.ring(24, 26, 10, 2, COPPER.shade(-1.4))
+    i.ell(17, 19, 31, 33, FIRE)                                                                                 # running hot
+    i.ell(21, 23, 27, 29, FIRE_Y)
+    for x0, y0 in ((36, 8), (40, 4)):
+        i.line([(x0, y0), (x0 + 3, y0 - 3)], CLOUD, 2)                                                           # a puff of steam
+    i.ell(38, 1, 45, 6, CLOUD)
+
+
+def rangers_spyglass(i):
+    i.line([(6, 40), (18, 28)], LEATHER, 7)                                                                     # the eyepiece tube
+    i.line([(16, 30), (30, 16)], GOLD, 8)
+    i.line([(28, 18), (40, 6)], GOLD_D, 10)                                                                     # the wide end
+    for a, b in (((15, 26), (20, 31)), ((27, 14), (32, 19))):
+        i.line([a, b], GOLD_D, 2)                                                                               # its bands
+    i.ell(35, 1, 46, 12, GLASS); i.px(38, 4, WHITE)                                                             # the lens
+    i.ell(3, 39, 9, 45, IRON_D)
+
+
+def scouts_whistle(i):
+    i.line([(6, 10), (12, 6), (18, 10), (16, 20)], BURLAP, 2)                                                   # the cord
+    i.ring(16, 22, 3, 1.5, GOLD_D)
+    i.rect(16, 22, 34, 31, GOLD)                                                                                # a brass whistle
+    i.ell(26, 18, 42, 36, GOLD)                                                                                 # its round chamber
+    i.ell(30, 22, 38, 32, GOLD_D)
+    i.rect(16, 22, 20, 31, GOLD_D, "flat")                                                                      # the mouthpiece
+    i.rect(23, 22, 27, 25, DARK, "flat")                                                                        # the vent
+    i.px(30, 21, WHITE)
+    for a, b in (((40, 12), (44, 8)), ((43, 18), (47, 17)), ((35, 9), (36, 4))):
+        i.line([a, b], CLOUD, 1)                                                                                # its call
+
+
+def shield_breaker(i):
+    i.poly([(5, 14), (18, 10), (21, 26), (14, 36), (6, 30)], IRON)                                              # a shield split in two
+    i.poly([(23, 30), (30, 42), (20, 45), (12, 40)], IRON.shade(-0.6))
+    i.line([(18, 10), (21, 26), (14, 36)], DARK, 1)
+    i.line([(26, 18), (42, 34)], WOOD, 4)                                                                       # the hammer's haft
+    i.rect(24, 4, 44, 16, IRON_D)                                                                               # its head, swung down
+    i.rect(24, 4, 27, 16, IRON)
+    for x, y in ((20, 8), (22, 22), (10, 24)):
+        i.px(x, y, WHITE)                                                                                       # sparks of the hit
+
+
+def spring_flask(i):
+    i.rect(20, 3, 28, 8, LEAF)                                                                                  # a leaf stopper
+    i.rect(21, 8, 27, 15, GLASS, "flat")
+    i.ell(8, 13, 40, 45, GLASS)
+    i.ell(10, 24, 38, 44, ICE)                                                                                  # spring water
+    i.ell(14, 28, 22, 34, WHITE)
+    i.line([(12, 20), (14, 16)], WHITE, 1)
+    for x, y in ((36, 8), (40, 13)):
+        i.ell(x, y, x + 3, y + 4, ICE)                                                                          # droplets
+
+
+def thiefs_gloves(i):
+    i.poly([(10, 44), (10, 26), (6, 18), (10, 16), (14, 22), (14, 8), (18, 8), (19, 20), (20, 5), (24, 5), (25, 19),
+            (26, 7), (30, 7), (31, 21), (32, 11), (36, 11), (36, 30), (32, 44)], LEATHER_D)                       # a dark glove
+    i.rect(9, 38, 33, 44, LEATHER)                                                                              # its cuff
+    for x in (12, 18, 24, 30):
+        i.px(x, 41, GOLD_D)
+    i.ell(28, 22, 44, 38, GOLD); i.ell(31, 25, 41, 35, GOLD_D)                                                  # a coin palmed
+    i.px(36, 30, GOLD)
+
+
+def trailblazers_map(i):
+    i.poly([(5, 10), (17, 6), (30, 10), (43, 6), (43, 38), (30, 42), (17, 38), (5, 42)], PAPER)                  # a folded map
+    i.line([(17, 6), (17, 38)], PAPER.shade(-1.5), 1); i.line([(30, 10), (30, 42)], PAPER.shade(-1.5), 1)       # folds
+    i.ell(8, 26, 16, 34, LEAF); i.ell(32, 13, 40, 21, MAP_BLUE)                                                  # a wood and a lake
+    for k in range(7):
+        x, y = 10 + k * 4, 36 - k * 3 - (k % 2) * 2
+        i.px(x, y, BLOOD)                                                                                       # the blazed trail
+    i.line([(36, 24), (40, 28)], BLOOD, 2); i.line([(40, 24), (36, 28)], BLOOD, 2)                              # the spot
+
+
+def vile_thorn(i):
+    i.line([(6, 42), (16, 30), (22, 22), (30, 14), (40, 6)], VEIL.shade(-1.2), 4)                               # a twisting purple stem
+    for (x, y, dx, dy) in ((14, 33, -5, -2), (19, 26, 4, 4), (26, 19, -5, -1), (33, 12, 4, 4)):
+        i.poly([(x, y), (x + dx, y + dy), (x + 1, y + 2)], VEIL)                                                 # thorns
+    i.ell(28, 26, 38, 38, LEAF)                                                                                 # a drop of poison
+    i.poly([(33, 20), (37, 28), (29, 28)], LEAF)
+    i.px(31, 30, WHITE)
+    i.ell(37, 3, 44, 10, GEM_P)                                                                                 # a sickly bud
+
+
+def withering_thorns(i):
+    i.line([(5, 40), (20, 26), (32, 20), (43, 8)], WOOD_D, 3)                                                    # a dry branch
+    i.line([(20, 26), (16, 14)], WOOD_D, 2); i.line([(32, 20), (40, 28)], WOOD_D, 2)
+    for (x, y, dx, dy) in ((12, 33, 3, 4), (24, 23, -3, -4), (36, 15, 4, 3), (18, 19, -4, 1), (38, 26, 3, -3)):
+        i.poly([(x, y), (x + dx, y + dy), (x + 1, y)], BONE.shade(-1))                                           # thorns
+    for (x, y) in ((13, 10), (41, 31), (8, 30)):
+        i.ell(x - 3, y - 2, x + 3, y + 3, SAND.shade(-1.2))                                                     # withered leaves
+    i.px(28, 40, SAND.shade(-1.6)); i.px(33, 43, SAND.shade(-1.6))                                              # falling
+
+
 RECIPES = {f.__name__: f for f in (
-    berserkers_mask, bounty_ledger, cartographers_lens, coin_purse, ember_brand, fragile_champion, gale_banner, gamblers_coin, giant_slayer,
-    glass_cannon, golden_idol, guardian_ward, healing_bell, hunters_compass, iron_hide, keen_edge, lucky_charm, numbing_frost, oracles_bone,
-    pacemaker, prism_shard, reckless_banner, seers_mirror, siege_engine, smoldering_torch, snare_wire, storm_coil, surveyors_ledger,
-    swift_feather, tarnished_crown, tide_charm, titans_bane, traders_pouch, training_weights, vampiric_fang, veil_of_mist, verdant_seed,
-    veterans_medal, war_banner, wardens_seal)}
+    adrenaline_vial, berserkers_mask, blood_pact, clockwork_heart, cursed_doubloon, ember_brand, ember_of_rebirth, executioners_mark,
+    gale_banner, gamblers_coin, giant_slayer, gilded_tooth, glass_cannon, golden_idol, guardian_ward, healing_bell, hunters_compass,
+    kindling_fuse, lucky_charm, lullaby_box, misers_lockbox, numbing_frost, oaken_buckler, oracles_bone, overclock_gear, prism_shard,
+    rangers_spyglass, scouts_whistle, shield_breaker, smoldering_torch, snare_wire, spring_flask, storm_coil, tarnished_crown,
+    thiefs_gloves, tide_charm, titans_bane, traders_pouch, trailblazers_map, training_weights, vampiric_fang, veil_of_mist, verdant_seed,
+    vile_thorn, war_banner, wardens_seal, withering_thorns)}
 
 
 def relic_ids() -> list[str]:

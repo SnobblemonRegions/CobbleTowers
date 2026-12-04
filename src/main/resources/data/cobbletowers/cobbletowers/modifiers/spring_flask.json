@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Spring Water Flask",
+  "risk": "minor",
+  "weight": 40,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "sustain"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "phase",
+        "side": "self",
+        "id": "spring_flask",
+        "when": {
+          "turn": 3
+        },
+        "announce": "The Spring Water Flask refreshes your lead!",
+        "text": "On turn 3, your lead recovers to 70% HP and shakes off its stat drops",
+        "tone": "good",
+        "do": [
+          {
+            "op": "heal",
+            "side": "self",
+            "to_percent": 70
+          },
+          {
+            "op": "cure",
+            "side": "self"
+          }
+        ]
+      }
+    ]
+  }
+}

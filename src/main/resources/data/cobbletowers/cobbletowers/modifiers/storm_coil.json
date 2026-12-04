@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "type": "custom",
   "display_name": "Storm Coil",
   "risk": "minor",
@@ -13,9 +13,14 @@
   "effect": {
     "battle": [
       {
+        "op": "terrain",
+        "id": "electricterrain",
+        "duration": 5
+      },
+      {
         "op": "damage",
         "side": "self",
-        "percent": 115,
+        "percent": 110,
         "type": "Electric"
       }
     ]

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Cursed Doubloon",
+  "risk": "moderate",
+  "weight": 30,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "economy",
+    "risk"
+  ],
+  "effect": {
+    "reward_percent": 135,
+    "battle": [
+      {
+        "op": "hp",
+        "side": "self",
+        "percent": 85
+      }
+    ]
+  }
+}

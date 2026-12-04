@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "type": "enemy",
   "display_name": "Colossus",
   "risk": "severe",
@@ -9,7 +9,7 @@
   "stack_limit": 1,
   "excludes": [
     "cobbletowers:bulwark_boss",
-    "cobbletowers:fragile_champion"
+    "cobbletowers:titans_bane"
   ],
   "effect": {
     "boss_health_percent": 175,
