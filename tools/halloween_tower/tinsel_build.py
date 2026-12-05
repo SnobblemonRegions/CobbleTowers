@@ -50,6 +50,7 @@ YELLOW_CARPET = "minecraft:yellow_carpet"
 RED_CARPET = "minecraft:red_carpet"
 WHITE_CARPET = "minecraft:white_carpet"
 
+RUBBLE = {"minecraft:tuff", "minecraft:cobbled_deepslate", "minecraft:dark_oak_planks"}   # the corner outcrops, re-skinned
 AXIS_Z = 48            # the door, the entry, the champion's spot and the dais all lie on it
 
 
@@ -336,6 +337,131 @@ def icicles(t, f: int, top: int) -> None:
             t.set(x, top, z, rod)
             if H.noise(x, z, 21) % 3 == 0 and t.free(x, top - 1, z):
                 t.set(x, top - 1, z, rod)
+
+
+# ---- floors 1 to 4: the Gingerbread Hall --------------------------------------------------------------------------------------------
+
+def set_free(t, x: int, y: int, z: int, block: str) -> None:
+    """Sets a block only where the cell is still air, so a garland goes round the banners and lamps instead of through them."""
+    if t.free(x, y, z):
+        t.set(x, y, z, block)
+
+
+def garland(t, a0: int, a1: int, y: int, fixed: int, along_x: bool, spacing: int = 6) -> None:
+    """A lit garland under the eaves, dipping a block between its hooks, broken wherever something already hangs on the wall."""
+    for a in range(a0, a1 + 1):
+        phase = (a - a0) % spacing
+        dip = 1 if 1 < phase < spacing - 1 else 0
+        block = BULBS[(a // 3) % len(BULBS)] if (a - a0) % 3 == 1 else LEAVES
+        x, z = (a, fixed) if along_x else (fixed, a)
+        set_free(t, x, y - dip, z, block)
+
+
+def wreath_disc(t, cx: int, cz: int, y: int, stripe: str) -> None:
+    """The battle disc as a wreath seen from above: a dark rim, a ring of candy stripes, holly green with red berries, and a peppermint middle."""
+    for dx in range(-13, 14):
+        for dz in range(-13, 14):
+            r = math.hypot(dx, dz)
+            if r > 12.5:
+                continue
+            if r > 11.3:
+                block = DARK_OAK
+            elif r > 9.6:
+                seg = int((math.degrees(math.atan2(dz, dx)) + 360) // 12)
+                block = stripe if seg % 2 == 0 else WHITE
+            elif r > 5.2:
+                block = RED if H.noise(cx + dx, cz + dz, 31) % 9 == 0 else GREEN
+            else:
+                continue
+            t.set(cx + dx, y, cz + dz, block)
+    peppermint_rug(t, cx, cz, y, 5.0)
+
+
+def giant_candle(t, x: int, f: int, z: int, stripe: str) -> None:
+    """A candy-striped candle three blocks square where a brazier stood: diagonal stripes round it, a gold collar, and a flame that is a glowing
+    square tapering to a point (never a plus)."""
+    t.air(x - 1, x + 1, f, f + 6, z - 1, z + 1)
+    ring = ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0))      # round the outside, so the bands wind like a candy cane
+    t.fill(x, x, f, f + 3, z, z, WHITE_C)
+    for y in range(f, f + 4):
+        for i, (dx, dz) in enumerate(ring):
+            t.set(x + dx, y, z + dz, stripe if (i - (y - f)) % 4 < 2 else WHITE_C)
+    t.fill(x - 1, x + 1, f + 4, f + 4, z - 1, z + 1, "minecraft:yellow_stained_glass")
+    t.set(x, f + 4, z, LAMP)
+    t.set(x, f + 5, z, LAMP)
+    t.set(x, f + 6, z, "minecraft:yellow_stained_glass")
+
+
+def gingerbread_hall(t, floor: int) -> None:
+    """Floors 1 to 4, after the prep room's Hearth Lodge: a board floor with a wreath for the battle disc, a gingerbread wainscot with icing, a
+    beamed ceiling with lanterns, lit garlands, the braziers turned to giant candy candles, little decorated firs with presents in the corners where
+    the rubble was, and on the dais a tree between two nutcrackers. The banners, the window slits, the door and the gate keep their blocks."""
+    f = H.feet(floor)
+    t.mirror = H.mirrored(floor)
+    top = f + H.CLEAR - 1
+    ground = f - 1
+    x0, x1 = H.ARENA_X
+    z0, z1 = H.ARENA_Z
+    stripe = RED_C if floor % 2 else GREEN_C
+    # out with the Hollow's Eve furniture: the corner rubble, the braziers, the lanterns at the coffer crossings, the great present on the dais
+    for (cx0, cx1, cz0, cz1) in ((20, 28, 37, 43), (68, 76, 37, 43), (20, 28, 66, 72), (68, 76, 66, 72)):
+        for x in range(cx0, cx1 + 1):
+            for z in range(cz0, cz1 + 1):
+                for y in range(f, f + 3):
+                    if t.at(SX(t, x), y, z).split("[")[0] in RUBBLE:
+                        t.set(x, y, z, AIR)
+    for x in (36, 60):
+        for z in (41, 65):
+            t.air(x, x, top - 2, top, z, z)
+    t.air(73, 76, f + 2, f + 4, 47, 49)
+    for z in (54, 60):                                    # the lamps on the floor at the side walls
+        t.set(x0, f, z, AIR)
+        t.set(x1, f, z, AIR)
+    # the floor: spruce boards with a dark seam every sixth row, a dark border, and the wreath
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            t.set(x, ground, z, DARK_OAK if (z - z0) % 6 == 0 or x in (x0, x1) or z in (z0, z1) else SPRUCE)
+    wreath_disc(t, 50, AXIS_Z, ground, stripe)
+    # the dais keeps its two steps, in boards now
+    t.fill(68, 76, f, f, 41, 68, SPRUCE)
+    t.fill(67, 67, f, f, 41, 68, stairs("spruce", "east"))
+    t.fill(72, 76, f + 1, f + 1, 45, 64, SPRUCE)
+    t.fill(71, 71, f + 1, f + 1, 45, 64, stairs("spruce", "east"))
+    # the ceiling: boards, dark beams across the hall with a lantern under each, lamps set in the boards between
+    t.fill(x0, x1, f + H.CLEAR, f + H.CLEAR, z0, z1, SPRUCE)
+    for x in range(24, 75, 8):
+        t.fill(x, x, top, top, z0, z1, BEAM)
+        t.set(x, top - 1, 42, HANGING)
+        t.set(x, top - 1, 54, HANGING)
+    for x in range(26, 75, 4):
+        if (x - 24) % 8:
+            for z in range(40, 71, 4):
+                t.set(x, f + H.CLEAR, z, LAMP)
+    panel_walls(t, f, top, DARK_OAK, SNOW, SNOW)
+    # garlands under the eaves, round whatever already hangs on the walls
+    garland(t, x0 + 1, x1 - 1, top - 1, z0, True)
+    garland(t, x0 + 1, x1 - 1, top - 1, z1, True)
+    garland(t, z0 + 1, z1 - 1, top - 1, x0, False)
+    garland(t, z0 + 1, z1 - 1, top - 1, x1, False)
+    # the four braziers become candles
+    for bx, bz in ((38, 40), (62, 40), (38, 58), (62, 58)):
+        giant_candle(t, bx, f, bz, stripe)
+    # a little decorated fir in each corner with presents at its foot
+    papers = (RED, GREEN, WHITE, "minecraft:light_blue_wool")
+    for i, (tx, tz, side) in enumerate(((23, 40, 1), (23, 69, -1), (73, 39, 1), (73, 70, -1))):
+        clip = lambda x, y, z: z0 <= z <= z1 and x0 <= x <= x1 and t.free(x, y, z)
+        cone_tree(t, tx, f, tz, 6, 2.3, True, False, clip=clip)
+        for j, (dx, dz) in enumerate(((3, 0), (2, 2 * side), (0, 3 * side), (-2, 2 * side))):
+            px, pz = tx + dx, tz + dz
+            if x0 <= px <= x1 and z0 <= pz <= z1 and t.free(px, f, pz):
+                small_present(t, px, f, pz, papers[(i + j) % 4], j % 2 == 0)
+    # the dais: a decorated fir in the middle of the upper step with presents round it, a nutcracker either side on the lower step
+    cone_tree(t, 74, f + 2, AXIS_Z, 6, 2.6, True, False)
+    for j, (dx, dz) in enumerate(((-2, -3), (-2, 3), (-3, -1), (-3, 1))):
+        small_present(t, 74 + dx, f + 2, AXIS_Z + dz, papers[j], j < 2)
+    for zc in (AXIS_Z - 4, AXIS_Z + 4):
+        nutcracker(t, 69, f + 1, zc)
+    t.mirror = False
 
 
 # ---- floor 5: the Toy Workshop ---------------------------------------------------------------------------------------------------
@@ -634,6 +760,8 @@ def ice_underfoot(t) -> list[str]:
 
 def build_all(t) -> None:
     allow_walk_over()
+    for floor in range(1, 5):
+        gingerbread_hall(t, floor)
     frost(t)
     workshop(t)
     summit(t)
