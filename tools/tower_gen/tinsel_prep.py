@@ -39,6 +39,7 @@ ICZ = (Z0 + Z1) // 2          # 20
 WALL_TOP = F + 9              # the walls' last block before the roof starts to slope
 RIDGE = F + 18                # the inside of the ridge
 VENDOR_X = 22                 # the stall's first column: 22..28, the vendor at 25
+MAP_X0, MAP_X1 = 13, 36       # the route map's panel on the north wall
 
 LEAVES = "minecraft:spruce_leaves[distance=7,persistent=true,waterlogged=false]"
 BULBS = ("minecraft:ochre_froglight", "minecraft:verdant_froglight", "minecraft:pearlescent_froglight", "minecraft:sea_lantern")
@@ -88,6 +89,8 @@ def build() -> T.Grid:
     for x in range(X0, X1 + 1, 5):
         for xx in (x, mirror_x(x)):
             for z in (Z0, Z1):
+                if z == Z0 and MAP_X0 - 2 <= xx <= MAP_X1 + 2:
+                    continue                                    # the chimney breast: the route map's panel stays in plain sight
                 g.box("pier", xx, F, z, xx, WALL_TOP, z)
     # the floor: spruce boards with a dark border, and the rug in the middle
     g.box("floor", X0, F - 1, Z0, X1, F - 1, Z1)
@@ -137,7 +140,7 @@ def rug(g: T.Grid) -> None:
 def map_breast(g: T.Grid) -> None:
     """The route-map panel on the north wall framed as a chimney breast: brick piers either side up to the roof, a spruce mantel over the panel
     with a garland and lights along it, a stone hearth in front."""
-    panel_x0, panel_x1 = 13, 36
+    panel_x0, panel_x1 = MAP_X0, MAP_X1
     for x in (panel_x0 - 2, panel_x0 - 1, panel_x1 + 1, panel_x1 + 2):
         g.box("minecraft:bricks", x, F, Z0, x, ceiling(Z0), Z0)
     g.box("minecraft:bricks", panel_x0 - 2, F + 10, Z0, panel_x1 + 2, ceiling(Z0), Z0)
@@ -298,6 +301,10 @@ def validate(g: T.Grid) -> list[str]:
     panel = {g.name(x, F + 4, Z0 - 1) for x in range(13, 37)}
     if panel != {"minecraft:black_concrete"} and panel != {THEME.get("map_panel", "minecraft:black_concrete")}:
         problems.append(f"the map panel is not a whole black panel: {sorted(panel)}")
+    # the map is drawn on the panel's face, in the row in front of it: nothing may stand there (5 Dec 2026: timber posts hid it)
+    blocking = sorted({(x, g.name(x, y, Z0)) for x in range(MAP_X0, MAP_X1 + 1) for y in range(F + 2, F + 9) if g.grid[x, y, Z0] != 0})
+    if blocking:
+        problems.append(f"blocks stand in front of the map panel: {blocking[:6]}")
     return problems
 
 
