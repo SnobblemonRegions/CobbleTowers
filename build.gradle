@@ -37,11 +37,20 @@ repositories {
         }
         filter { includeGroup 'maven.modrinth' }
     }
+    // Snobble Stats, the developer stats library shared with AscensionLib and CobbleRaids, kept in the repo (libs/maven).
+    exclusiveContent {
+        forRepository { maven { url = file('libs/maven') } }
+        filter { includeGroup 'com.snobble' }
+    }
 }
 
 dependencies {
     minecraft 'com.mojang:minecraft:1.21.1'
     mappings loom.officialMojangMappings()
+    // Snobble Stats (plain Java): the developer stats and event log, nested in the jar. Fabric Loader keeps one copy, the newest,
+    // when AscensionLib and CobbleRaids carry it too, so nothing extra is installed.
+    implementation 'com.snobble:snobble-stats:1.0.0'
+    include 'com.snobble:snobble-stats:1.0.0'
 
     modImplementation 'net.fabricmc:fabric-loader:0.17.2'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.6+1.21.1'
