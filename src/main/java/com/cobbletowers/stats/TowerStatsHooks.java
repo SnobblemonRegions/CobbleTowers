@@ -2,6 +2,7 @@ package com.cobbletowers.stats;
 
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
 import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
+import com.cobblemon.mod.common.api.Priority;
 import com.cobblemon.mod.common.api.events.CobblemonEvents;
 import com.cobblemon.mod.common.api.events.battles.BattleFaintedEvent;
 import com.cobblemon.mod.common.api.events.battles.BattleVictoryEvent;
@@ -44,7 +45,9 @@ public final class TowerStatsHooks {
                 TowerLog.error("Could not register /cobbletowers devstats", ex);
             }
         });
-        CobblemonEvents.BATTLE_VICTORY.subscribe(TowerStatsHooks::onVictory);
+        // HIGHEST: the battle adapter's own victory handler settles the floor at once (the run leaves ENCOUNTER_ACTIVE, or fails), so a
+        // later handler finds no run being fought and every battle went unrecorded. Read it first, while the floor is still being fought.
+        CobblemonEvents.BATTLE_VICTORY.subscribe(Priority.HIGHEST, TowerStatsHooks::onVictory);
         CobblemonEvents.BATTLE_FAINTED.subscribe(TowerStatsHooks::onFainted);
         CobblemonEvents.MEGA_EVOLUTION.subscribe(event -> mechanic(event.getPokemon(), "mega"));
         CobblemonEvents.TERASTALLIZATION.subscribe(event -> mechanic(event.getPokemon(), "tera"));
