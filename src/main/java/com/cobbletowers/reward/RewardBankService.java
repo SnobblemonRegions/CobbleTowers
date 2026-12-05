@@ -250,6 +250,7 @@ public final class RewardBankService {
         if (terminal && !settleOnly) banked = banked.committed(finalKey(runId), now);
         TowerRuns.save(server, banked, true);
         TowerLog.info("Run {} banked its rewards through floor {}: {}", runId, run.floorIndex(), grants);
+        com.cobbletowers.stats.TowerStatsLog.payout(run, grants.stream().map(g -> g.item() + "x" + g.amount() + (g.perPlayer() ? " each" : "")).toList(), trickCut);
 
         if (participants.isEmpty()) return;
         if (grants.isEmpty() && !settleOnly) return;   // a settlement with no bonus still counts the day's completion below
@@ -270,6 +271,7 @@ public final class RewardBankService {
                 for (UUID playerId : participants) {
                     if (!kept(run, position, playerId, percent)) continue;
                     store.add(playerId, new PendingTowerReward(runId, run.floorIndex(), grant.item(), grant.amount(), now));
+                    com.cobbletowers.stats.TowerStatsLog.rewardBanked(runId, playerId, run.floorIndex(), grant.item(), grant.amount());
                 }
             } else {
                 // Rotated by floor and position so a one-item grant does not always reach the first player.
@@ -278,6 +280,7 @@ public final class RewardBankService {
                     if (!kept(run, position, share.getKey(), percent)) continue;
                     store.add(share.getKey(),
                             new PendingTowerReward(runId, run.floorIndex(), grant.item(), share.getValue(), now));
+                    com.cobbletowers.stats.TowerStatsLog.rewardBanked(runId, share.getKey(), run.floorIndex(), grant.item(), share.getValue());
                 }
             }
             position++;

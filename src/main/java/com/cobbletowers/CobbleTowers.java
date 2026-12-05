@@ -178,6 +178,7 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.season.SeasonService.install();
         com.cobbletowers.season.ChatIntegration.install();
         com.cobbletowers.contract.ContractService.install();
+        com.cobbletowers.stats.TowerStatsHooks.install();   // developer stats (Snobble Stats); players never see them
         com.cobbletowers.trial.LoginSummary.install();
         com.cobbletowers.runtime.TowerCommandGuard.install();
         RecoverySweep.install();

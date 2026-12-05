@@ -303,6 +303,11 @@ public final class DraftService {
         return Optional.of(draft);
     }
 
+    /** The developer stats' name for a draft: {@code event}, {@code relic}, {@code route} (a route step) or {@code draft}. */
+    private static String draftKind(PersistedDraft draft) {
+        return draft.event() ? "event" : draft.relic() ? "relic" : draft.route() ? "route" : "draft";
+    }
+
     /** Records a vote and settles once everybody has voted. @return the draft, or empty when none is open */
     public static Optional<PersistedDraft> vote(MinecraftServer server, UUID runId, UUID playerId,
                                                 int cardIndex, long now) {
@@ -315,6 +320,7 @@ public final class DraftService {
 
         PersistedDraft voted = open.get().withVote(playerId, cardIndex);
         TowerRuns.save(server, run.withModifiers(run.modifiers().withDraft(voted), now), false);
+        com.cobbletowers.stats.TowerStatsLog.voted(runId, playerId, draftKind(voted), voted.floorIndex(), voted.cards().get(cardIndex));
 
         if (everybodyVoted(run, voted)) return Optional.of(settle(server, runId, now));
         return Optional.of(voted);
@@ -352,6 +358,8 @@ public final class DraftService {
         String kind = draft.event() ? "event" : draft.relic() ? "relic" : "draft";
         for (ResourceLocation card : resolved.cards()) com.cobbletowers.mastery.TuningCounters.bump(server, kind + "_offered." + card);
         com.cobbletowers.mastery.TuningCounters.bump(server, kind + "_taken." + won);
+        com.cobbletowers.stats.TowerStatsLog.draftSettled(run, draftKind(draft), draft.floorIndex(), resolved.cards(), result.cardIndex(),
+                draft.votes(), result.byTieBreak());
 
         if (draft.event()) {
             return settleEvent(server, run, runId, resolved, won, result.byTieBreak(), now);
