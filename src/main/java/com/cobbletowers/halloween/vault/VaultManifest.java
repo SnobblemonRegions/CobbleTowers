@@ -12,8 +12,7 @@ import java.util.List;
 /** Loads the vault's animation and event manifests from the jar. Pure; no Minecraft types. */
 public final class VaultManifest {
 
-    public static final String ID = "halloween/jack_o_lantern_vault";
-    private static final String BASE = "/data/cobbletowers/" + ID + "/";
+    public static final String ID = VaultSkin.JACK_O_LANTERN.id;
 
     private final JsonObject animation;
     private final JsonObject events;
@@ -26,15 +25,20 @@ public final class VaultManifest {
     }
 
     public static VaultManifest load() {
-        return new VaultManifest(read("animation.json"), read("events.json"));
+        return load(VaultSkin.JACK_O_LANTERN);
     }
 
-    private static JsonObject read(String name) {
-        try (InputStream in = VaultManifest.class.getResourceAsStream(BASE + name)) {
-            if (in == null) throw new IOException("missing resource " + BASE + name);
+    public static VaultManifest load(VaultSkin skin) {
+        String base = "/data/cobbletowers/" + skin.id + "/";
+        return new VaultManifest(read(base + "animation.json"), read(base + "events.json"));
+    }
+
+    private static JsonObject read(String path) {
+        try (InputStream in = VaultManifest.class.getResourceAsStream(path)) {
+            if (in == null) throw new IOException("missing resource " + path);
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException ex) {
-            throw new IllegalStateException("Cannot load the Jack-o'-Lantern Vault manifest " + name, ex);
+            throw new IllegalStateException("Cannot load the vault manifest " + path, ex);
         }
     }
 

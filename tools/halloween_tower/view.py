@@ -71,11 +71,19 @@ class Textures:
         self.cache[name] = np.asarray(im, dtype=np.uint8)
         return self.cache[name]
 
+    # blocks whose texture has another name (Tinselpeak's snow, quartz, carpets and potted plants, which drew as flat grey before)
+    ALIAS = {"snow_block": "snow", "snow": "snow", "smooth_quartz": "quartz_block_bottom", "potted_red_tulip": "red_tulip",
+             "potted_spruce_sapling": "spruce_sapling"}
+
     def material(self, base: str) -> str:
+        if base.endswith("_carpet"):
+            return base[: -len("_carpet")] + "_wool"
         for cut in ("_stairs", "_slab", "_wall", "_fence_gate", "_fence", "_button", "_pressure_plate"):
             if base.endswith(cut):
                 base = base[: -len(cut)]
                 break
+        if base in self.ALIAS:
+            return self.ALIAS[base]
         for cand in (base, base + "s", base + "_planks", base + "_block", base.replace("_brick", "_bricks"), base + "_bricks",
                      base.replace("_wood", "_log")):                  # *_wood is a log with bark on all six faces
             if cand in self.names:

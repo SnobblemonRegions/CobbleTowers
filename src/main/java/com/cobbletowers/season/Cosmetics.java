@@ -17,8 +17,15 @@ public final class Cosmetics {
 
     public enum Kind { TITLE, BADGE, BANNER, CLUB }
 
-    /** A cosmetic taken apart: its season, its own name ({@code title_champion}) and what kind it is. */
-    public record Parsed(int season, String name, Kind kind) {}
+    /**
+     * A cosmetic taken apart: its season, its own name ({@code title_champion}) and what kind it is. An event title ({@code e2026:title_christmas_star},
+     * P60) has {@code event} set and its year in {@code season}: it belongs to no season and keeps no season number in its name.
+     */
+    public record Parsed(int season, String name, Kind kind, boolean event) {
+        public Parsed(int season, String name, Kind kind) {
+            this(season, name, kind, false);
+        }
+    }
 
     /**
      * One piece of the text in front of a name, with the colour it is shown in (a vanilla formatting name such as
@@ -41,6 +48,16 @@ public final class Cosmetics {
     public static Optional<Parsed> parse(String id) {
         if (id == null) return Optional.empty();
         int colon = id.indexOf(':');
+        if (colon >= 2 && id.charAt(0) == 'e') {                // an event title: e<year>:title_<name>, titles only
+            try {
+                int year = Integer.parseInt(id.substring(1, colon));
+                String name = id.substring(colon + 1);
+                return year >= 2000 && name.startsWith("title_") && name.length() > "title_".length()
+                        ? Optional.of(new Parsed(year, name, Kind.TITLE, true)) : Optional.empty();
+            } catch (NumberFormatException invalid) {
+                return Optional.empty();
+            }
+        }
         if (colon < 2 || id.charAt(0) != 's') return Optional.empty();
         int season;
         try {
@@ -61,6 +78,7 @@ public final class Cosmetics {
     /** The full name, for lists: {@code Champion of The Rising Tide}. */
     public static String fullName(Parsed cosmetic, String seasonName) {
         String rest = cosmetic.name().substring(cosmetic.name().indexOf('_') + 1);
+        if (cosmetic.event()) return words(rest) + " (" + seasonName + ")";
         return switch (cosmetic.kind()) {
             case TITLE -> capitalize(rest) + " of " + seasonName;
             case BADGE -> seasonName + " Badge";
@@ -78,6 +96,7 @@ public final class Cosmetics {
     public static Optional<String> shortTitle(Parsed cosmetic) {
         if (cosmetic.kind() != Kind.TITLE) return Optional.empty();
         String rest = cosmetic.name().substring("title_".length());
+        if (cosmetic.event()) return Optional.of(words(rest));   // an event title is worn as it is: "Christmas Star"
         return Optional.of(capitalize(rest) + " S" + cosmetic.season());
     }
 
@@ -168,6 +187,22 @@ public final class Cosmetics {
         } catch (NumberFormatException invalid) {
             return 0;
         }
+    }
+
+    /** The event an event title was earned at, for its full name: {@code Tinselpeak 2026}. */
+    public static String eventName(Parsed cosmetic) {
+        return (cosmetic.name().contains("christmas") ? "Tinselpeak " : "Event ") + cosmetic.season();
+    }
+
+    /** {@code christmas_star} to {@code Christmas Star}. */
+    static String words(String text) {
+        StringBuilder out = new StringBuilder();
+        for (String word : text.split("_")) {
+            if (word.isEmpty()) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(capitalize(word));
+        }
+        return out.toString();
     }
 
     private static String capitalize(String text) {

@@ -185,7 +185,7 @@ class IntermissionEventsTest {
             assertTrue(message.toLowerCase(java.util.Locale.ROOT).contains("refuse"), option + ": " + message);
             assertTrue(seen.add(message), option + " repeats another refusal's line: " + message);
         }
-        assertEquals(9, seen.size(), "one refusal per room");
+        assertEquals(10, seen.size(), "one refusal per room");
     }
 
     // ---- P45 rooms ---------------------------------------------------------------------------------
@@ -322,7 +322,7 @@ class IntermissionEventsTest {
             IntermissionEvents.roomFor(content, run, 1, false, id -> 10_000).ifPresent(room -> seen.merge(room, 1, Integer::sum));
         }
         for (Room room : Room.values()) {
-            if (room == Room.ECHO_DUEL || room == Room.SHRINE || room == Room.TRICK_OR_TREAT) continue;   // the shrine needs relic room and a relic to give: covered above; the vault is only ever a route stop of an event tower
+            if (room == Room.ECHO_DUEL || room == Room.SHRINE || room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE) continue;   // the shrine needs relic room and a relic to give: covered above; the vault is only ever a route stop of an event tower
             assertTrue(seen.getOrDefault(room, 0) > 0, room + " never came up: " + seen);
         }
         assertTrue(seen.getOrDefault(Room.REST, 0) > seen.getOrDefault(Room.LIBRARY, 0), "Rest is the most common room: " + seen);
@@ -334,7 +334,7 @@ class IntermissionEventsTest {
         TowerContent content = content(tagged("blade", "offense"));
         for (long seed = 0; seed < 2000; seed++) {
             assertTrue(IntermissionEvents.roomFor(content, run(seed, 1, RunModifierState.EMPTY), 1, false, id -> 10_000)
-                    .filter(room -> room == Room.TRICK_OR_TREAT).isEmpty());
+                    .filter(room -> room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE).isEmpty());
         }
         String label = IntermissionEvents.labelAt(IntermissionEvents.Option.TRICK_OPEN, 3);
         assertTrue(label.contains("mimic") && label.contains("relic") && label.contains("5%"), label);

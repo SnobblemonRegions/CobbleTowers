@@ -80,7 +80,8 @@ public final class CosmeticsService {
 
     /** A cosmetic's full name, for messages and lists. */
     public static String nameOf(String id) {
-        return Cosmetics.parse(id).map(parsed -> Cosmetics.fullName(parsed, Seasons.definition(parsed.season()).name())).orElse(id);
+        return Cosmetics.parse(id).map(parsed -> Cosmetics.fullName(parsed,
+                parsed.event() ? Cosmetics.eventName(parsed) : Seasons.definition(parsed.season()).name())).orElse(id);
     }
 
     // ---- what the player sees ---------------------------------------------------------------------------

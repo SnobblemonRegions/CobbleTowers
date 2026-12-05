@@ -39,7 +39,7 @@ class RouteGraphTest {
         Map<Kind, Integer> counts = new HashMap<>();
         for (int floor = 1; floor <= 3000; floor++) for (Kind k : RouteGraph.kindsAt(5, floor, Rules.NONE)) counts.merge(k, 1, Integer::sum);
         for (Kind k : Kind.values()) {
-            if (k == Kind.TRICK_OR_TREAT) continue;   // only an event tower's route offers it, tested below
+            if (k == Kind.TRICK_OR_TREAT || k == Kind.PRESENT_PILE) continue;   // only an event tower's route offers it, tested below
             if (k == Kind.BLACK_MARKET) continue;     // only the route map offers it, never the per-step draw
             assertTrue(counts.getOrDefault(k, 0) > 100, k + " appears: " + counts);
         }
@@ -55,6 +55,19 @@ class RouteGraphTest {
             for (Kind k : RouteGraph.kindsAt(5, floor, event)) counts.merge(k, 1, Integer::sum);
         }
         assertTrue(counts.getOrDefault(Kind.TRICK_OR_TREAT, 0) > 100, "an event tower has it: " + counts);
+    }
+
+    @Test
+    void thePresentPileIsOnlyOfferedOnTinselpeak() {
+        Rules christmas = new Rules(false, false, Optional.empty(), false, true);
+        Map<Kind, Integer> counts = new HashMap<>();
+        for (int floor = 1; floor <= 3000; floor++) {
+            assertFalse(RouteGraph.kindsAt(5, floor, Rules.NONE).contains(Kind.PRESENT_PILE), "an ordinary tower never has it");
+            assertFalse(RouteGraph.kindsAt(5, floor, new Rules(false, false, Optional.empty(), true)).contains(Kind.PRESENT_PILE), "nor Hollow's Eve");
+            for (Kind k : RouteGraph.kindsAt(5, floor, christmas)) counts.merge(k, 1, Integer::sum);
+        }
+        assertTrue(counts.getOrDefault(Kind.PRESENT_PILE, 0) > 100, "Tinselpeak has it: " + counts);
+        assertFalse(counts.containsKey(Kind.TRICK_OR_TREAT), "and not the vault: " + counts);
     }
 
     @Test
