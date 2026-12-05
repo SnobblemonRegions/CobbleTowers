@@ -1,5 +1,5 @@
 """Tinselpeak's own rooms (P60), built into the re-skinned Hollow's Eve tower: the Toy Workshop (floor 5), the Starlit Summit (floor 10, open to the
-sky, the great tree behind the champion) and the Frost Halls (floors 6 to 9, a cold blue-and-white skin).
+sky, the great tree behind the champion), the Gingerbread Hall (floors 1 to 4) and the Frost Halls (floors 6 to 9, the same hall gone cold).
 
 Everything here writes inside a floor's own arena box, or re-colours a floor's own blocks, so every anchor, gate, door and lane of the layout stays
 where hollow_tower.py put it and its walk check still runs unchanged. Writes are in floor-local coordinates (Tower.mirror is set per floor), the
@@ -50,6 +50,7 @@ YELLOW_CARPET = "minecraft:yellow_carpet"
 RED_CARPET = "minecraft:red_carpet"
 WHITE_CARPET = "minecraft:white_carpet"
 
+ORNAMENTS = ("minecraft:red_concrete", BULBS[0], "minecraft:light_blue_concrete", BULBS[2], GOLD, BULBS[1])
 RUBBLE = {"minecraft:tuff", "minecraft:cobbled_deepslate", "minecraft:dark_oak_planks"}   # the corner outcrops, re-skinned
 AXIS_Z = 48            # the door, the entry, the champion's spot and the dais all lie on it
 
@@ -133,7 +134,7 @@ def nutcracker(t, x: int, y0: int, z: int, facing_west: bool = True) -> None:
 
 
 def cone_tree(t, x: int, y0: int, z: int, height: int, base_r: float, ornaments: bool, snow_tips: bool, clip=None,
-              star: bool = False) -> int:
+              star: bool = False, palette: tuple[str, ...] | None = None, tinsel: str = GOLD) -> int:
     """A cartoon fir: a trunk, then tiers of leaves, each tier a fat skirt that steps in toward the top. Ornaments are a few lit and coloured
     blocks set into the tiers' rims, a garland spirals round it. Returns the y of the tip. `clip(x, y, z)` says where leaves may go."""
     t.fill(x, x, y0, y0 + 1, z, z, TRUNK)
@@ -159,10 +160,9 @@ def cone_tree(t, x: int, y0: int, z: int, height: int, base_r: float, ornaments:
                     a = (math.degrees(math.atan2(dz, dx)) + 360) % 360
                     spiral = (a - (y - first) * 34) % 360
                     if spiral < 20:
-                        block = GOLD                                   # the garland, wound round from bottom to top
+                        block = tinsel                                 # the garland, wound round from bottom to top
                     elif H.noise(px * 3 + y, pz * 5 - y, 11) < 70:
-                        block = ("minecraft:red_concrete", BULBS[0], "minecraft:light_blue_concrete", BULBS[2], GOLD,
-                                 BULBS[1])[H.noise(px, pz, y) % 6]
+                        block = (palette or ORNAMENTS)[H.noise(px, pz, y) % 6]
                 elif snow_tips and rim and tier_u > 0.75 and H.noise(px, pz, y) % 3 == 0:
                     block = SNOW
                 t.set(px, y, pz, block)
@@ -248,7 +248,7 @@ def rail_loop(t, x0: int, x1: int, y: int, z0: int, z1: int) -> None:
     t.set(x1, y, z1, rail("north_west"))
 
 
-def peppermint_rug(t, cx: int, cz: int, y: int, r: float) -> None:
+def peppermint_rug(t, cx: int, cz: int, y: int, r: float, arm: str = RED, base: str = WHITE, rim: str = GOLD) -> None:
     """A round rug in the floor: a peppermint swirl of three red arms on white, a gold rim."""
     ir = int(r) + 1
     for dx in range(-ir, ir + 1):
@@ -257,12 +257,12 @@ def peppermint_rug(t, cx: int, cz: int, y: int, r: float) -> None:
             if d > r + 0.5:
                 continue
             if d > r - 0.6:
-                block = GOLD
+                block = rim
             elif d < 1.2:
-                block = RED
+                block = arm
             else:
                 a = math.atan2(dz, dx) + d / 3.2
-                block = RED if math.sin(3 * a) > 0.15 else WHITE
+                block = arm if math.sin(3 * a) > 0.15 else base
             t.set(cx + dx, y, cz + dz, block)
 
 
@@ -284,14 +284,14 @@ def bauble(t, cx: int, y0: int, cz: int, shell: str, band: str = GOLD) -> None:
     t.set(cx, y0 + 5, cz, GOLD)
 
 
-def panel_walls(t, f: int, top: int, wainscot: str, band: str, drip: str) -> None:
+def panel_walls(t, f: int, top: int, wainscot: str, band: str, drip: str, plain: str = MUD) -> None:
     """The arena's four wall faces dressed like a gingerbread house: a two-high wainscot, an icing band over it, brick, then icing along the top
     with a drip every third block. Only plain wall is touched: windows, lamps, the door and the gate keep their blocks."""
     x0, x1 = H.ARENA_X
     z0, z1 = H.ARENA_Z
 
     def dress(x: int, y: int, z: int, along: int) -> None:
-        if t.at(SX(t, x), y, z).split("[")[0] != MUD:
+        if t.at(SX(t, x), y, z).split("[")[0] != plain:
             return
         if y <= f + 1:
             block = wainscot
@@ -347,17 +347,18 @@ def set_free(t, x: int, y: int, z: int, block: str) -> None:
         t.set(x, y, z, block)
 
 
-def garland(t, a0: int, a1: int, y: int, fixed: int, along_x: bool, spacing: int = 6) -> None:
+def garland(t, a0: int, a1: int, y: int, fixed: int, along_x: bool, spacing: int = 6, bulbs: tuple[str, ...] = BULBS) -> None:
     """A lit garland under the eaves, dipping a block between its hooks, broken wherever something already hangs on the wall."""
     for a in range(a0, a1 + 1):
         phase = (a - a0) % spacing
         dip = 1 if 1 < phase < spacing - 1 else 0
-        block = BULBS[(a // 3) % len(BULBS)] if (a - a0) % 3 == 1 else LEAVES
+        block = bulbs[(a // 3) % len(bulbs)] if (a - a0) % 3 == 1 else LEAVES
         x, z = (a, fixed) if along_x else (fixed, a)
         set_free(t, x, y - dip, z, block)
 
 
-def wreath_disc(t, cx: int, cz: int, y: int, stripe: str) -> None:
+def wreath_disc(t, cx: int, cz: int, y: int, stripe: str, rim: str = DARK_OAK, holly: str = GREEN, berry: str = RED, dust: str | None = None,
+                rug: tuple[str, str, str] = (RED, WHITE, GOLD)) -> None:
     """The battle disc as a wreath seen from above: a dark rim, a ring of candy stripes, holly green with red berries, and a peppermint middle."""
     for dx in range(-13, 14):
         for dz in range(-13, 14):
@@ -365,19 +366,20 @@ def wreath_disc(t, cx: int, cz: int, y: int, stripe: str) -> None:
             if r > 12.5:
                 continue
             if r > 11.3:
-                block = DARK_OAK
+                block = rim
             elif r > 9.6:
                 seg = int((math.degrees(math.atan2(dz, dx)) + 360) // 12)
                 block = stripe if seg % 2 == 0 else WHITE
             elif r > 5.2:
-                block = RED if H.noise(cx + dx, cz + dz, 31) % 9 == 0 else GREEN
+                n = H.noise(cx + dx, cz + dz, 31)
+                block = berry if n % 9 == 0 else dust if dust and n % 4 == 1 else holly
             else:
                 continue
             t.set(cx + dx, y, cz + dz, block)
-    peppermint_rug(t, cx, cz, y, 5.0)
+    peppermint_rug(t, cx, cz, y, 5.0, *rug)
 
 
-def giant_candle(t, x: int, f: int, z: int, stripe: str) -> None:
+def giant_candle(t, x: int, f: int, z: int, stripe: str, glass: str = "minecraft:yellow_stained_glass", flame: str = LAMP) -> None:
     """A candy-striped candle three blocks square where a brazier stood: diagonal stripes round it, a gold collar, and a flame that is a glowing
     square tapering to a point (never a plus)."""
     t.air(x - 1, x + 1, f, f + 6, z - 1, z + 1)
@@ -386,10 +388,10 @@ def giant_candle(t, x: int, f: int, z: int, stripe: str) -> None:
     for y in range(f, f + 4):
         for i, (dx, dz) in enumerate(ring):
             t.set(x + dx, y, z + dz, stripe if (i - (y - f)) % 4 < 2 else WHITE_C)
-    t.fill(x - 1, x + 1, f + 4, f + 4, z - 1, z + 1, "minecraft:yellow_stained_glass")
-    t.set(x, f + 4, z, LAMP)
-    t.set(x, f + 5, z, LAMP)
-    t.set(x, f + 6, z, "minecraft:yellow_stained_glass")
+    t.fill(x - 1, x + 1, f + 4, f + 4, z - 1, z + 1, glass)
+    t.set(x, f + 4, z, flame)
+    t.set(x, f + 5, z, flame)
+    t.set(x, f + 6, z, glass)
 
 
 def gingerbread_hall(t, floor: int) -> None:
@@ -712,37 +714,134 @@ def frost(t) -> None:
         t.grid[2:H.SIZE_X - 2, g, 2:H.SIZE_Z - 2] = gmap[t.grid[2:H.SIZE_X - 2, g, 2:H.SIZE_Z - 2]]
         t.mirror = H.mirrored(floor)
         icicles(t, H.feet(floor), H.feet(floor) + H.CLEAR - 1)
-        frost_ceiling(t, H.feet(floor))
     t.mirror = False
 
 
-def frost_ceiling(t, f: int) -> None:
-    """The arena's lit coffer strips read as office lighting in white: they turn to blue ice, and chandeliers of icicles hang at their crossings."""
+SEA = "minecraft:sea_lantern"
+PEARL = "minecraft:pearlescent_froglight"
+BLUE_DEEP = "minecraft:blue_concrete"
+FROST_TRIM = "minecraft:cyan_terracotta"
+FROST_BULBS = (SEA, PEARL, SEA, "minecraft:verdant_froglight")
+FROST_ORNAMENTS = (BLUE_C, SEA, BLUE_DEEP, PEARL, GOLD, WHITE_C)
+FROST_RUBBLE = {"minecraft:tuff", "minecraft:cobbled_deepslate", "minecraft:diorite"}      # the corner outcrops after the cold re-skin
+
+
+def snowman(t, x: int, y0: int, z: int, scarf: str) -> None:
+    """A snowman 5 wide and 7 high where a nutcracker stands on floors 1 to 4: a big rounded body with coal buttons, a scarf with a tail, a head
+    two high (the carrot on the lower row, coal eyes above it, so snow shows round both) and a black top hat with a band. No arms (a body with arms
+    out is a cross). It looks down the arena (-x)."""
+    for y in (y0, y0 + 1):
+        for dx in (-1, 0, 1):
+            for dz in range(-2, 3):
+                if abs(dz) == 2 and dx != 0:
+                    continue                                          # the corners off, so the body reads round
+                t.set(x + dx, y, z + dz, SNOW)
+    t.set(x - 1, y0, z, BLACK_C)                                      # coal buttons
+    t.set(x - 1, y0 + 1, z, BLACK_C)
+    t.fill(x - 1, x + 1, y0 + 2, y0 + 2, z - 1, z + 1, scarf)
+    t.set(x - 1, y0 + 1, z + 1, scarf)                                # the scarf's tail
+    t.fill(x - 1, x + 1, y0 + 3, y0 + 4, z - 1, z + 1, SNOW)
+    t.set(x - 2, y0 + 3, z, "minecraft:orange_terracotta")            # the carrot
+    t.set(x - 1, y0 + 4, z - 1, BLACK_C)                              # coal eyes
+    t.set(x - 1, y0 + 4, z + 1, BLACK_C)
+    t.fill(x - 1, x + 1, y0 + 5, y0 + 6, z - 1, z + 1, BLACK_C)
+    t.fill(x - 1, x - 1, y0 + 5, y0 + 5, z - 1, z + 1, scarf)         # the hat band
+
+
+def chandelier(t, x: int, ring: int, top: int, z: int) -> None:
+    """An icicle chandelier hung from a beam: a chain, a frosted-glass crown with a lamp, and a full square of icicles round a lamp under it."""
+    for y in range(ring + 2, top):
+        t.set(x, y, z, CHAIN)
+    t.fill(x - 1, x + 1, ring + 1, ring + 1, z - 1, z + 1, "minecraft:white_stained_glass")
+    t.set(x, ring + 1, z, SEA)
+    for dx in (-1, 0, 1):
+        for dz in (-1, 0, 1):
+            t.set(x + dx, ring, z + dz, SEA if dx == dz == 0 else "minecraft:end_rod[facing=down]")
+
+
+def frost_hall(t, floor: int) -> None:
+    """Floors 6 to 9, the Gingerbread Hall gone cold: the snowfield floor with a frosted wreath for the battle disc and a trim round it, a sky-blue
+    wainscot with a snow band, an ice ceiling on pale birch beams with icicle chandeliers and lanterns, cool-lit garlands, frost candles
+    with blue flames, snowy firs in the corners, and on the dais a snowy tree between two snowmen. Runs after the cold re-skin."""
+    f = H.feet(floor)
+    t.mirror = H.mirrored(floor)
+    top = f + H.CLEAR - 1
+    ceiling = f + H.CLEAR
+    ground = f - 1
     x0, x1 = H.ARENA_X
     z0, z1 = H.ARENA_Z
-    ceiling = f + H.CLEAR
+    stripe = BLUE_C if floor % 2 else BLUE_DEEP
+    # out with the Hollow's Eve furniture, as on floors 1 to 4
+    for (cx0, cx1, cz0, cz1) in ((20, 28, 37, 43), (68, 76, 37, 43), (20, 28, 66, 72), (68, 76, 66, 72)):
+        for x in range(cx0, cx1 + 1):
+            for z in range(cz0, cz1 + 1):
+                for y in range(f, f + 3):
+                    if t.at(SX(t, x), y, z).split("[")[0] in FROST_RUBBLE:
+                        t.set(x, y, z, AIR)
+    for x in (36, 60):
+        for z in (41, 65):
+            t.air(x, x, top - 2, top, z, z)
+    t.air(73, 76, f + 2, f + 4, 47, 49)
+    for z in (54, 60):
+        t.set(x0, f, z, AIR)
+        t.set(x1, f, z, AIR)
+    # the floor: the snowfield stays, with a trim round the edge, lights set flush in it, and the wreath
     for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
-            if t.at(SX(t, x), ceiling, z) == "minecraft:sea_lantern":
-                t.set(x, ceiling, z, "minecraft:blue_ice")
-    # lights set flush in the snowfield between the chandeliers, clear of the disc in the middle
+        for z in (z0, z1):
+            t.set(x, ground, z, FROST_TRIM)
+    for z in range(z0, z1 + 1):
+        for x in (x0, x1):
+            t.set(x, ground, z, FROST_TRIM)
     for x in range(30, 70, 12):
         for z in (47, 59):
             if math.hypot(x - 50, z - 48) > 13.5:
-                t.set(x, f - 1, z, "minecraft:sea_lantern")
-    rod = "minecraft:end_rod[facing=down]"
-    for x in (24, 36, 48, 60, 72):
-        for z in (41, 53, 65):
-            for y in range(f + 6, ceiling):
-                t.set(x, y, z, CHAIN)
-            t.fill(x - 1, x + 1, f + 5, f + 5, z - 1, z + 1, "minecraft:white_stained_glass")
-            t.set(x, f + 5, z, "minecraft:sea_lantern")
-            for dx in (-1, 0, 1):
-                for dz in (-1, 0, 1):
-                    if dx == 0 and dz == 0:
-                        continue
-                    t.set(x + dx, f + 4, z + dz, rod)
-            t.set(x, f + 4, z, "minecraft:sea_lantern")
+                t.set(x, ground, z, SEA)
+    wreath_disc(t, 50, AXIS_Z, ground, stripe, rim=FROST_TRIM, berry="minecraft:light_blue_wool", dust=SNOW,
+                rug=("minecraft:light_blue_wool", WHITE, FROST_TRIM))
+    # the dais, two snowy steps
+    t.fill(68, 76, f, f, 41, 68, SNOW)
+    t.fill(67, 67, f, f, 41, 68, stairs("smooth_quartz", "east"))
+    t.fill(72, 76, f + 1, f + 1, 45, 64, SNOW)
+    t.fill(71, 71, f + 1, f + 1, 45, 64, stairs("smooth_quartz", "east"))
+    # the ceiling: ice on pale beams, lamps set in the ice between them; icicle chandeliers and blue lanterns hang from the beams
+    t.fill(x0, x1, ceiling, ceiling, z0, z1, "minecraft:packed_ice")
+    for x in range(26, 75, 8):
+        t.fill(x, x, top, top, z0, z1, "minecraft:stripped_birch_wood[axis=z]")
+        if x in (42, 58):
+            chandelier(t, x, f + 4, top, 42)
+            chandelier(t, x, f + 4, top, 54)
+        elif x == 50:
+            chandelier(t, x, f + 5, top, AXIS_Z)
+        else:
+            t.set(x, top - 1, 42, HANGING)
+            t.set(x, top - 1, 54, HANGING)
+    for x in range(30, 75, 8):
+        for z in range(40, 71, 4):
+            t.set(x, ceiling, z, SEA)
+    panel_walls(t, f, top, BLUE_C, SNOW, "minecraft:packed_ice", plain="minecraft:quartz_bricks")
+    garland(t, x0 + 1, x1 - 1, top - 1, z0, True, bulbs=FROST_BULBS)
+    garland(t, x0 + 1, x1 - 1, top - 1, z1, True, bulbs=FROST_BULBS)
+    garland(t, z0 + 1, z1 - 1, top - 1, x0, False, bulbs=FROST_BULBS)
+    garland(t, z0 + 1, z1 - 1, top - 1, x1, False, bulbs=FROST_BULBS)
+    # the braziers become frost candles with blue flames
+    for bx, bz in ((38, 40), (62, 40), (38, 58), (62, 58)):
+        giant_candle(t, bx, f, bz, stripe, glass="minecraft:light_blue_stained_glass", flame=SEA)
+    # snowy firs in the corners, presents in cold papers at their feet
+    papers = ("minecraft:light_blue_wool", WHITE, "minecraft:cyan_wool", "minecraft:blue_wool")
+    for i, (tx, tz, side) in enumerate(((23, 40, 1), (23, 69, -1), (73, 39, 1), (73, 70, -1))):
+        clip = lambda x, y, z: z0 <= z <= z1 and x0 <= x <= x1 and t.free(x, y, z)
+        cone_tree(t, tx, f, tz, 6, 2.3, True, True, clip=clip, palette=FROST_ORNAMENTS)
+        for j, (dx, dz) in enumerate(((3, 0), (2, 2 * side), (0, 3 * side), (-2, 2 * side))):
+            px, pz = tx + dx, tz + dz
+            if x0 <= px <= x1 and z0 <= pz <= z1 and t.free(px, f, pz):
+                small_present(t, px, f, pz, papers[(i + j) % 4], j % 2 == 0)
+    # the dais: a snowy tree with presents, a snowman either side
+    cone_tree(t, 74, f + 2, AXIS_Z, 6, 2.6, True, True, palette=FROST_ORNAMENTS)
+    for j, (dx, dz) in enumerate(((-2, -3), (-2, 3), (-3, -1), (-3, 1))):
+        small_present(t, 74 + dx, f + 2, AXIS_Z + dz, papers[j], j < 2)
+    for zc in (AXIS_Z - 4, AXIS_Z + 4):
+        snowman(t, 69, f + 1, zc, stripe)
+    t.mirror = False
 
 
 def ice_underfoot(t) -> list[str]:
@@ -763,6 +862,8 @@ def build_all(t) -> None:
     for floor in range(1, 5):
         gingerbread_hall(t, floor)
     frost(t)
+    for floor in range(6, 10):
+        frost_hall(t, floor)
     workshop(t)
     summit(t)
     t.mirror = False
