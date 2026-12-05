@@ -119,7 +119,7 @@ public final class RouteWalls {
     /** The trim block of the hall board's frame: the tower's own trim (tools/tower_gen/themes.py). */
     public static BlockState trimOf(String trim) {
         return switch (trim) {
-            case "duskvale" -> Blocks.CALCITE.defaultBlockState();
+            case "duskvale", "tinselpeak" -> Blocks.CALCITE.defaultBlockState();   // Tinselpeak: the icing
             case "rootvale" -> Blocks.STRIPPED_OAK_WOOD.defaultBlockState();
             case "tideforge" -> Blocks.POLISHED_DIORITE.defaultBlockState();
             default -> Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState();

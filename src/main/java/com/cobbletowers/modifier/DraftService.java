@@ -174,7 +174,13 @@ public final class DraftService {
         var tower = TowerDefinitionRegistry.content().towers().get(run.towerId());
         return new com.cobbletowers.route.RouteGraph.Rules(com.cobbletowers.trial.TrialRules.hasRule(run, "no_healing_rooms"),
                 com.cobbletowers.trial.TrialRules.hasRule(run, "relics_every_second_floor"), com.cobbletowers.trial.TrialRules.roomBias(run),
-                tower != null && tower.window().isPresent());   // an event tower may have the Trick or Treat vault
+                eventRoomOf(tower).filter(e -> e == com.cobbletowers.trick.EventRoom.HOLLOWS_EVE).isPresent(),   // an event tower may have its event room
+                eventRoomOf(tower).filter(e -> e == com.cobbletowers.trick.EventRoom.TINSELPEAK).isPresent());
+    }
+
+    /** The event room a tower offers on its route (P55, P60), none for a tower that is always open. */
+    public static java.util.Optional<com.cobbletowers.trick.EventRoom> eventRoomOf(com.cobbletowers.definition.TowerDefinition tower) {
+        return tower == null ? java.util.Optional.empty() : com.cobbletowers.trick.EventRoom.of(tower.id(), tower.window().isPresent());
     }
 
     /**
@@ -215,7 +221,8 @@ public final class DraftService {
 
     /** Where the run stands on its tower's branching map (P56); only for a tower with {@code route_map}. */
     public static com.cobbletowers.route.RouteMapView.Spot mapSpot(TowerContent content, com.cobbletowers.definition.TowerDefinition tower, PersistedRun run) {
-        return com.cobbletowers.route.RouteMapView.at(run.seed(), run.floorIndex(), tower.floorCount(), tower.window().isPresent(),
+        return com.cobbletowers.route.RouteMapView.at(run.seed(), run.floorIndex(), tower.floorCount(),
+                eventRoomOf(tower).map(com.cobbletowers.trick.EventRoom::stop).orElse(null),
                 row -> content.milestoneAt(run.towerId(), row).isPresent(), run.modifiers()::laneAt,
                 com.cobbletowers.blackmarket.BlackMarket.allowed(run) ? com.cobbletowers.route.RouteMap.WITH_MARKET : com.cobbletowers.route.RouteMap.PLAYABLE);
     }
@@ -474,7 +481,7 @@ public final class DraftService {
         TowerLog.info("Run {} event choice {} at floor {}{}: {}", runId, won, resolved.floorIndex(),
                 tie ? " on a seed tie-break" : "", outcome.map(com.cobbletowers.intermission.IntermissionEvents.Outcome::message).orElse("unknown option"));
         if (com.cobbletowers.intermission.IntermissionEvents.Option.fromCard(won)
-                .filter(option -> option == com.cobbletowers.intermission.IntermissionEvents.Option.TRICK_OPEN).isPresent()) {
+                .filter(com.cobbletowers.trick.EventRoom::opens).isPresent()) {
             // The vote only unlocks the vault (TODO #6): the Trick or Treat door opens and the real chest waits for a click.
             PersistedRun saved = run.withModifiers(base.withDraft(resolved), now);
             com.cobbletowers.trick.TrickOrTreatService.unlock(server, saved, resolved.floorIndex());

@@ -110,6 +110,8 @@ public final class IntermissionCues {
             rows.add(new Row("do", round.climbing() ? "Climb the stair together" : "Walk to the arena door together"));
         }
         if (rows.isEmpty()) return Tracker.NONE;
+        // Tinselpeak: how much of the day's Tinsel this player has earned, last, as a status rather than a thing to do
+        if (tower != null && viewer != null) com.cobbletowers.trick.TinselPay.todayRow(server, run, tower, viewer.getUUID()).ifPresent(rows::add);
         return new Tracker(ascend > 0 ? "TOWER CONQUERED" : "INTERMISSION", right, List.copyOf(rows));
     }
 

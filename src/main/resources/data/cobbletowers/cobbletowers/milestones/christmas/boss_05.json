@@ -1,0 +1,6 @@
+{
+  "floor": 5,
+  "kind": "boss",
+  "raid_definition": "cobbleraids:christmas_abomasnow",
+  "banks_rewards": true
+}

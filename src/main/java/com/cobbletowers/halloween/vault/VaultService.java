@@ -39,7 +39,7 @@ public final class VaultService {
 
     private static final Map<UUID, Vault> VAULTS = new LinkedHashMap<>();
     private static final List<BiConsumer<UUID, VaultEvent>> LISTENERS = new ArrayList<>();
-    private static VaultManifest manifest;
+    private static final Map<VaultSkin, VaultManifest> MANIFESTS = new java.util.EnumMap<>(VaultSkin.class);
     private static VaultReveal reveal;
     private static boolean installed;
 
@@ -49,8 +49,8 @@ public final class VaultService {
         if (installed) return;
         installed = true;
         VaultModels.bootstrap();
-        manifest = VaultManifest.load();
-        reveal = new VaultReveal(manifest.animation());
+        for (VaultSkin skin : VaultSkin.values()) MANIFESTS.put(skin, VaultManifest.load(skin));
+        reveal = new VaultReveal(MANIFESTS.get(VaultSkin.JACK_O_LANTERN).animation());   // every skin shares the timing
         ServerTickEvents.END_SERVER_TICK.register(VaultService::tick);
         ServerState.onStop(VaultService::clear);
     }
@@ -67,9 +67,16 @@ public final class VaultService {
 
     /** As {@link #spawn(ServerLevel, BlockPos, VaultFacing)}, with a click box: {@code onClick} runs on the server thread for a main-hand click. */
     public static UUID spawn(ServerLevel level, BlockPos floor, VaultFacing facing, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> onClick) {
+        return spawn(level, floor, facing, VaultSkin.JACK_O_LANTERN, onClick);
+    }
+
+    /** As above, in a skin: its models and its cosmetic events, on the shared machine. */
+    public static UUID spawn(ServerLevel level, BlockPos floor, VaultFacing facing, VaultSkin skin,
+                             java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> onClick) {
         UUID id = UUID.randomUUID();
         Vec3 root = new Vec3(floor.getX() + 0.5, floor.getY(), floor.getZ() + 0.5);
-        VAULTS.put(id, new Vault(id, level.dimension(), root, facing, new VaultDisplay(level, root, facing, onClick), manifest.newMachine()));
+        VaultManifest manifest = MANIFESTS.get(skin);
+        VAULTS.put(id, new Vault(id, level.dimension(), root, facing, new VaultDisplay(level, root, facing, skin, onClick), manifest.newMachine(), manifest));
         return id;
     }
 
@@ -138,10 +145,12 @@ public final class VaultService {
         final VaultFacing facing;
         final VaultDisplay display;
         final VaultMachine machine;
+        final VaultManifest manifest;
         /** Ticks since the reveal candy spawned, or -1; and the tick the collect began, or -1. */
         int revealTicks = -1, collectStart = -1;
 
-        Vault(UUID id, ResourceKey<Level> dimension, Vec3 root, VaultFacing facing, VaultDisplay display, VaultMachine machine) {
+        Vault(UUID id, ResourceKey<Level> dimension, Vec3 root, VaultFacing facing, VaultDisplay display, VaultMachine machine, VaultManifest manifest) {
+            this.manifest = manifest;
             this.id = id;
             this.dimension = dimension;
             this.root = root;

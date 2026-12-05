@@ -75,4 +75,11 @@ class RoomDresserKindsTest {
         assertEquals("", state.routeKindAtFloor(1));
         assertEquals(SHRINE, state.routeKindAtFloor(2));
     }
+
+    @Test
+    void aHeldPresentPileIsDressedAsThePresentPileNotTheHalloweenRoom() {
+        String pile = com.cobbletowers.route.RouteGraph.Kind.PRESENT_PILE.name();
+        assertEquals(List.of(B, pile, B), RoomDresser.kindsWithoutRoute(List.of(B, B, B), 3, -1, "", true, 1,
+                com.cobbletowers.route.RouteGraph.Kind.PRESENT_PILE));
+    }
 }

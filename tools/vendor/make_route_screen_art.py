@@ -47,14 +47,14 @@ BUTTON_Y = 205                           # the hotbar
 BUTTON_X = [16, 160]
 ICON, RING, LINK = 18, 22, 36
 
-STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "shop", "treat", "boss"]
-NAMES = ["START", "BATTLE", "ELITE BATTLE", "REST", "SHRINE", "FORGE", "LIBRARY", "VAULT", "MYSTIC POOL", "MERCHANT", "TRICK OR TREAT", "BOSS"]
-SHORT = ["START", "BATTLE", "ELITE", "REST", "SHRINE", "FORGE", "LIBRARY", "VAULT", "POOL", "MERCHANT", "TREAT", "BOSS"]
+STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "shop", "treat", "boss", "present"]
+NAMES = ["START", "BATTLE", "ELITE BATTLE", "REST", "SHRINE", "FORGE", "LIBRARY", "VAULT", "MYSTIC POOL", "MERCHANT", "TRICK OR TREAT", "BOSS", "PRESENT PILE"]
+SHORT = ["START", "BATTLE", "ELITE", "REST", "SHRINE", "FORGE", "LIBRARY", "VAULT", "POOL", "MERCHANT", "TREAT", "BOSS", "PRESENTS"]
 NAME_W = 84
 
 # character blocks (mirrored in RouteScreenFont.java)
 PANEL_BASE = 0xE000
-ICON_BASE, ICON_STEP = 0xE100, 0x20      # + slot * 0x20 + stop (12 = fog); slots 0..2 lanes, 3..5 choice rows
+ICON_BASE, ICON_STEP = 0xE100, 0x20      # + slot * 0x20 + stop (len(STOPS) = fog); slots 0..2 lanes, 3..5 choice rows
 RING_BASE = 0xE200                       # + lane
 STRAIGHT_BASE, DOWN_BASE, UP_BASE = 0xE300, 0xE310, 0xE320
 DIGIT_BASE = 0xE400                      # + digit; 10 = dash
@@ -514,7 +514,7 @@ def main():
     providers.append({"type": "bitmap", "file": "cobbletowers:font/screen/panel_right.png", "ascent": top_ascent(top), "height": PANEL_H, "chars": [chr(PANEL_BASE + 1)]})
     for slot, y_c in enumerate(LANES + CHOICES):
         providers.append({"type": "bitmap", "file": "cobbletowers:font/route_icons.png", "ascent": top_ascent(y_c - ICON // 2), "height": ICON,
-                          "chars": [chars(ICON_BASE + slot * ICON_STEP, 13)]})
+                          "chars": [chars(ICON_BASE + slot * ICON_STEP, len(STOPS) + 1)]})
     for lane, y_c in enumerate(LANES):
         providers.append({"type": "bitmap", "file": "cobbletowers:font/route_rings.png", "ascent": top_ascent(y_c - RING // 2), "height": RING,
                           "chars": [chr(RING_BASE + lane)]})
@@ -527,7 +527,7 @@ def main():
     providers.append({"type": "bitmap", "file": "cobbletowers:font/screen/digits.png", "ascent": top_ascent(HEADER_Y - 4), "height": 8, "chars": [chars(DIGIT_BASE, 11)]})
     for row, y_c in enumerate(CHOICES):
         providers.append({"type": "bitmap", "file": "cobbletowers:font/screen/names.png", "ascent": top_ascent(y_c - 4), "height": 9,
-                          "chars": [chars(NAME_BASE + row * NAME_STEP, 12)]})
+                          "chars": [chars(NAME_BASE + row * NAME_STEP, len(NAMES))]})
     providers.append({"type": "bitmap", "file": "cobbletowers:font/screen/arrows.png", "ascent": top_ascent(BUTTON_Y - 6), "height": 12, "chars": [chars(ARROW_BASE, 2)]})
     advances = {}
     for i in range(7):

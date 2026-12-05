@@ -61,6 +61,8 @@ for schematic in validation/schematics/*.schem; do
   # The Hollow's Eve generator writes hollow_tower.schem; its structure is committed as battle_tower_halloween.nbt.
   structure="$name"
   [ "$name" = "hollow_tower" ] && structure="battle_tower_halloween"
+  # Tinselpeak (P60): tinsel_tower.py writes tinsel_tower.schem; tinsel_build.py dresses it into battle_tower_christmas.nbt.
+  [ "$name" = "tinsel_tower" ] && structure="battle_tower_christmas"
   "$py" validation/schem_to_structure.py --check "$schematic"     "src/main/resources/data/cobbletowers/structure/${structure}.nbt"
 done
 # BlockArchitect-style builds ship as .mcfunction (setblock lists), with an optional <name>.options.json for lighting.

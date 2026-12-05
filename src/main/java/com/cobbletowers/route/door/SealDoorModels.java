@@ -22,7 +22,10 @@ import net.minecraft.world.item.component.CustomModelData;
 public final class SealDoorModels {
 
     /** Keep in step with TRIM_IDS in the generator. */
-    public static final List<String> TRIMS = List.of("neutral", "duskvale", "rootvale", "tideforge", "poke", "hollows_eve");
+    public static final List<String> TRIMS = List.of("neutral", "duskvale", "rootvale", "tideforge", "poke", "hollows_eve", "tinselpeak",
+            "tinselpeak_gift");
+    /** Tinselpeak's Present Pile lane wears a wrapped gift, its one ribbon down the seam (P60). */
+    public static final String GIFT_TRIM = "tinselpeak_gift";
     static final String[] PARTS = {"frame", "frame_glow", "left", "left_glow", "right", "right_glow"};
 
     private SealDoorModels() {}
@@ -33,8 +36,14 @@ public final class SealDoorModels {
             case "duskvale", "rootvale", "tideforge" -> towerId.getPath();
             case "test" -> "poke";
             case "halloween" -> "hollows_eve";
+            case "christmas" -> "tinselpeak";
             default -> "neutral";
         };
+    }
+
+    /** The trim of one lane's door: the tower's own, except Tinselpeak's Present Pile lane, which is a wrapped gift. */
+    public static String trimOf(ResourceLocation towerId, RouteGraph.Kind kind) {
+        return kind == RouteGraph.Kind.PRESENT_PILE ? GIFT_TRIM : trimOf(towerId);
     }
 
     /** The stop whose icon a lane of {@code kind} shows on its door. A kind with no stop of its own shows the battle icon. */

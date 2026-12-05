@@ -28,12 +28,19 @@ TEXTURES = ASSETS / "textures/item/gate_door"
 
 # Model ids by tower; the mod picks one with SealDoorModels.trimOf. Keep in step with SealDoorModels.TRIMS.
 TRIM_IDS = {"neutral": "Neutral", "duskvale": "Duskvale", "rootvale": "Rootvale", "tideforge": "Tideforge", "poke": "Poke Tower",
-            "hollows_eve": "Hollow's Eve"}
+            "hollows_eve": "Hollow's Eve", "tinselpeak": "Tinselpeak", "tinselpeak_gift": "Tinselpeak Gift"}
 cb.TRIMS.setdefault("Hollow's Eve", dict(leaf="#2b2730", band="#e07a1f", frame="#3a3540", accent="#e07a1f", glow="#ffb347",
                                          note="blackstone, ember bands, lantern glow"))
 
+# Tinselpeak (P60): every lane's door is gingerbread with an icing frame and candy-stripe bands; the Present Pile lane's door is a wrapped gift whose
+# one gold ribbon runs down the seam, so the ribbon parts as the leaves swing in. Both are painted whole by their own painter (PAINTERS below).
+cb.TRIMS.setdefault("Tinselpeak", dict(leaf="#8a5530", band="#e2b24a", frame="#ece7dc", accent="#b02e35", glow="#ffd27a",
+                                       note="gingerbread leaves, icing frame, candy bands, gold seal"))
+cb.TRIMS.setdefault("Tinselpeak Gift", dict(leaf="#b02e35", band="#e2b24a", frame="#2f6b3f", accent="#e2b24a", glow="#ffe08a",
+                                            note="red wrapping, one gold ribbon down the seam, a bow on the seal"))
+
 # The route stops, in RouteMap.Stop order (the icon sheet's order too).
-STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "merchant", "trick_or_treat", "boss"]
+STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "merchant", "trick_or_treat", "boss", "present_pile"]
 
 ATLAS = 128                      # the trim texture: the door image at (0, 0), 80 x 96, then solid swatches
 IMG_W, IMG_H = 80, 96
@@ -45,12 +52,166 @@ GLOW_R = 4.15
 SEAM_INSET = 0.06                              # the seal halves stand back from the seam by this much (model units)
 
 
+# ---------------------------------------------------------------- the Tinselpeak painters
+
+RED, WHITE, GOLD, GREEN = cb.hexc("#b02e35"), cb.hexc("#f4efe6"), cb.hexc("#e2b24a"), cb.hexc("#2f6b3f")
+
+
+def candy_strip(k, x0, y0, x1, y1, period=6):
+    """Diagonal red and white stripes over a rectangle (a candy cane laid flat), shaded at its edges."""
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            red = ((x + y) // (period // 2)) % 2 == 0
+            c = RED if red else WHITE
+            if y == y0 or x == x0:
+                c = cb.shade(c, 1.1)
+            elif y == y1 - 1 or x == x1 - 1:
+                c = cb.shade(c, 0.72)
+            k.d.point((x, y), fill=cb.shade(c, 1 + k.rng.uniform(-0.03, 0.03)))
+
+
+def icing_line(k, pts, colour=None):
+    """A piped icing bead: a 1-texel white line with a lighter top and a shadow one texel below."""
+    c = colour or WHITE
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        k.d.line((x0, y0 + 1, x1, y1 + 1), fill=cb.shade(k.leaf, 0.55))
+        k.d.line((x0, y0, x1, y1), fill=c)
+
+
+def gingerbread_door(k):
+    """Tinselpeak: an icing frame with a candy stripe down each jamb and a garland under the slit, gingerbread leaves with piped panels and
+    candy-stripe bands, a gold seal."""
+    d, rng = k.d, k.rng
+    for x0, x1 in ((cb.DX0, cb.DX0 + cb.B), (cb.DX1 - cb.B, cb.DX1)):
+        cb.noise_fill(d, rng, x0, cb.DY0, x1, cb.DY1, k.frame, 0.025)
+        d.line((x0, cb.DY0, x0, cb.DY1 - 1), fill=cb.shade(k.frame, 1.05))
+        d.line((x1 - 1, cb.DY0, x1 - 1, cb.DY1 - 1), fill=cb.shade(k.frame, 0.7))
+        candy_strip(k, x0 + 5, cb.GY0 + 2, x1 - 5, cb.DY1 - 2)
+    cb.noise_fill(d, rng, cb.DX0, cb.DY0, cb.DX1, cb.GY0, k.frame, 0.025)
+    d.line((cb.DX0, cb.DY0, cb.DX1 - 1, cb.DY0), fill=cb.shade(k.frame, 1.1))
+    k.lintel_slit(False)
+    # the garland under the slit: pine with gold and red berries, never a plus (single berries on a line)
+    gy = cb.DY0 + 11
+    for x in range(cb.DX0 + 2, cb.DX1 - 2):
+        wave = int(round(1.2 * math.sin(x / 3.0)))
+        for dy in (-1, 0, 1):
+            d.point((x, gy + wave + dy), fill=cb.shade(GREEN, 0.85 + 0.25 * ((x * 7 + dy * 3) % 5) / 4))
+    for i, x in enumerate(range(cb.DX0 + 5, cb.DX1 - 3, 7)):
+        d.point((x, gy + int(round(1.2 * math.sin(x / 3.0)))), fill=GOLD if i % 2 else RED)
+    d.line((cb.DX0, cb.GY0 - 1, cb.DX1 - 1, cb.GY0 - 1), fill=cb.shade(k.frame, 0.6))
+    # the leaves: gingerbread, a piped icing panel on each, candy bands across both
+    cb.noise_fill(d, rng, cb.GX0, cb.GY0, cb.GX1, cb.DY1, k.leaf, 0.06)
+    for x in range(cb.GX0, cb.GX1, 3):                     # baked speckle
+        for y in range(cb.GY0, cb.DY1, 3):
+            if rng.random() < 0.22:
+                d.point((x + rng.randrange(2), y + rng.randrange(2)), fill=cb.shade(k.leaf, 0.7))
+    mid = (cb.GX0 + cb.GX1) // 2
+    for a, b in ((cb.GX0 + 3, mid - 3), (mid + 3, cb.GX1 - 3)):
+        top, bot = cb.GY0 + 4, cb.DY1 - 5
+        icing_line(k, [(a, top), (b - 1, top)])
+        icing_line(k, [(a, bot), (b - 1, bot)])
+        for x in (a, b - 1):
+            for y in range(top, bot + 1):
+                d.point((x, y), fill=WHITE)
+        for x in (a, b - 1):                                # rounded corners: the bead turns, it does not meet square
+            for y in (top, bot):
+                d.point((x, y), fill=k.leaf)
+    for y in (cb.GY0 + 12, cb.DY1 - 16):
+        candy_strip(k, cb.GX0, y, cb.GX1, y + 4)
+    d.line((mid, cb.GY0, mid, cb.DY1 - 1), fill=cb.shade(k.leaf, 0.4))
+    cy = cb.GY0 + 34
+    k.disc(mid, cy, 15, GOLD, cb.shade(RED, 0.62), False)
+    d.ellipse((mid - 12, cy - 12, mid + 12, cy + 12), outline=cb.shade(GOLD, 0.8))
+
+
+def gift_door(k):
+    """Tinselpeak's Present Pile: a pine frame with gold piping and a row of bulbs, red wrapping paper with a dotted print, one gold ribbon down the
+    seam and a bow on the seal. One ribbon only: a ribbon across as well would make a plus."""
+    d, rng = k.d, k.rng
+    for x0, x1 in ((cb.DX0, cb.DX0 + cb.B), (cb.DX1 - cb.B, cb.DX1)):
+        cb.noise_fill(d, rng, x0, cb.DY0, x1, cb.DY1, k.frame, 0.05)
+        for x in (x0 + 2, x1 - 3):
+            d.line((x, cb.GY0, x, cb.DY1 - 1), fill=GOLD)
+        d.line((x0, cb.DY0, x0, cb.DY1 - 1), fill=cb.shade(k.frame, 1.15))
+        d.line((x1 - 1, cb.DY0, x1 - 1, cb.DY1 - 1), fill=cb.shade(k.frame, 0.65))
+        for y in range(cb.GY0 + 6, cb.DY1 - 4, 10):        # needles: short dark ticks
+            for x in range(x0 + 4, x1 - 4, 3):
+                d.point((x, y + (x % 2)), fill=cb.shade(k.frame, 0.7))
+    cb.noise_fill(d, rng, cb.DX0, cb.DY0, cb.DX1, cb.GY0, k.frame, 0.05)
+    d.line((cb.DX0, cb.DY0, cb.DX1 - 1, cb.DY0), fill=cb.shade(k.frame, 1.2))
+    d.line((cb.DX0 + 2, cb.DY0 + 2, cb.DX1 - 3, cb.DY0 + 2), fill=GOLD)
+    k.lintel_slit(False)
+    bulbs = (RED, GOLD, cb.hexc("#7fd39a"), WHITE)
+    for i, x in enumerate(range(cb.DX0 + 4, cb.DX1 - 3, 6)):
+        y = cb.DY0 + 12
+        d.line((x - 3, y - 1, x + 3, y - 1), fill=cb.shade(k.frame, 0.5))
+        c = bulbs[i % len(bulbs)]
+        d.rectangle((x, y, x + 1, y + 1), fill=c)
+        d.point((x, y), fill=cb.shade(c, 1.25))
+    d.line((cb.DX0, cb.GY0 - 1, cb.DX1 - 1, cb.GY0 - 1), fill=cb.shade(k.frame, 0.55))
+    # the paper: red with a staggered print of white dots and small gold diamonds, a soft diagonal sheen
+    cb.noise_fill(d, rng, cb.GX0, cb.GY0, cb.GX1, cb.DY1, k.leaf, 0.035)
+    for y in range(cb.GY0, cb.DY1):
+        for x in range(cb.GX0, cb.GX1):
+            if (x - y) % 23 in (0, 1):
+                d.point((x, y), fill=cb.shade(k.leaf, 1.08))
+    for row, y in enumerate(range(cb.GY0 + 4, cb.DY1 - 2, 8)):
+        for x in range(cb.GX0 + 3 + (4 if row % 2 else 0), cb.GX1 - 2, 8):
+            if row % 2:
+                d.point((x, y - 1), fill=GOLD)
+                d.point((x - 1, y), fill=GOLD)
+                d.point((x + 1, y), fill=cb.shade(GOLD, 0.8))
+                d.point((x, y + 1), fill=cb.shade(GOLD, 0.8))
+                d.point((x, y), fill=k.leaf)                 # a hollow diamond, never a filled plus
+            else:
+                d.rectangle((x, y, x + 1, y + 1), fill=WHITE)
+                d.point((x + 1, y + 1), fill=cb.shade(WHITE, 0.82))
+    mid = (cb.GX0 + cb.GX1) // 2
+    # the ribbon, 10 texels wide, split by the seam
+    for x in range(mid - 5, mid + 5):
+        edge = x in (mid - 5, mid + 4)
+        for y in range(cb.GY0, cb.DY1):
+            c = cb.shade(GOLD, 0.7) if edge else cb.shade(GOLD, 1.12 if x in (mid - 3, mid + 2) else 1.0)
+            d.point((x, y), fill=cb.shade(c, 1 + rng.uniform(-0.025, 0.025)))
+    d.line((mid, cb.GY0, mid, cb.DY1 - 1), fill=cb.shade(GOLD, 0.5))
+    cy = cb.GY0 + 34
+    # the bow: two loops either side of the knot, two tails below, all clipped to their own leaf so they part with it
+    layer = Image.new("RGBA", k.img.size)
+    ld = ImageDraw.Draw(layer)
+    def loop(cx, cy0, ax, ay, tilt):
+        pts = []
+        for i in range(32):
+            t = 2 * math.pi * i / 32
+            x, y = ax * math.cos(t), ay * math.sin(t)
+            pts.append((cx + x * math.cos(tilt) - y * math.sin(tilt), cy0 + x * math.sin(tilt) + y * math.cos(tilt)))
+        return pts
+    for side in (-1, 1):
+        tilt = math.radians(-22 * side)                    # each loop lies outwards and lifts at its tip
+        lx = mid + side * 14
+        ld.polygon(loop(lx, cy - 9, 12, 6.5, tilt), fill=cb.shade(GOLD, 0.7))
+        ld.polygon(loop(lx, cy - 9, 10.5, 5, tilt), fill=GOLD)
+        ld.polygon(loop(lx + side * 2, cy - 9.5 - 0.8 * side * side, 5, 2, tilt), fill=cb.shade(GOLD, 0.6))
+        ld.polygon([(mid + side * 4, cy + 12), (mid + side * 13, cy + 30), (mid + side * 8, cy + 30), (mid + side * 2, cy + 16)],
+                   fill=cb.shade(GOLD, 0.92))
+        ld.line([(mid + side * 4, cy + 12), (mid + side * 13, cy + 30)], fill=cb.shade(GOLD, 0.7))
+    k.img.alpha_composite(layer)
+    k.disc(mid, cy, 15, cb.shade(GOLD, 0.78), GOLD, False)
+    d.ellipse((mid - 12, cy - 12, mid + 12, cy + 12), outline=cb.shade(GOLD, 1.15))
+
+
+PAINTERS = {"Tinselpeak": gingerbread_door, "Tinselpeak Gift": gift_door}
+
+
 def door_image(trim: dict) -> Image.Image:
     """The shut door as the hall sees it, 80 x 96 texels: the board's frame, leaves, bands, seam and seal, without the icon."""
     img = Image.new("RGBA", (cb.TW, cb.TH))
     glow = Image.new("RGB", (cb.TW, cb.TH))
     import random
     k = cb.Kit(img, glow, trim, Image.new("RGBA", (1, 1)), random.Random(7))
+    painter = next((fn for name, fn in PAINTERS.items() if cb.TRIMS.get(name) is trim), None)
+    if painter:
+        painter(k)
+        return img.crop((cb.DX0, cb.DY0, cb.DX1, cb.DY1))
     k.frame_parts()
     k.lintel_slit(False)
     k.leaf_fill(cb.GX0, cb.GX1)
@@ -153,7 +314,7 @@ def icon_model(index: int, side: int):
     a, b = (SEAL_X - ICON_HALF, SEAL_X) if side < 0 else (SEAL_X, SEAL_X + ICON_HALF)
     left_edge = SEAL_X + ICON_HALF                      # model x at the icon's viewer-left column
     c0, c1 = (left_edge - b) * 4, (left_edge - a) * 4   # icon columns, 0-18
-    sheet = (234, 18)
+    sheet = ((len(STOPS) + 1) * 18, 18)   # every stop's icon, then the fog glyph
     front = uv(index * 18 + c0, 0, index * 18 + c1, 18, sheet)
     clear = uv(index * 18, 0, index * 18 + 0.01, 0.01, sheet)
     el = {"name": "icon", "from": [a, SEAL_Y - ICON_HALF, -0.97], "to": [b, SEAL_Y + ICON_HALF, -0.92],

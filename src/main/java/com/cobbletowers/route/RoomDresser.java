@@ -85,6 +85,12 @@ public final class RoomDresser {
      * @param chosenKind its recorded stop kind, or blank
      */
     public static List<String> kindsWithoutRoute(List<String> have, int doors, int chosenDoor, String chosenKind, boolean holdsTrickRoom, int trickDoor) {
+        return kindsWithoutRoute(have, doors, chosenDoor, chosenKind, holdsTrickRoom, trickDoor, RouteGraph.Kind.TRICK_OR_TREAT);
+    }
+
+    /** As above, the held event room being {@code eventKind} (Tinselpeak's Present Pile, Hollow's Eve's Trick or Treat). Pure. */
+    public static List<String> kindsWithoutRoute(List<String> have, int doors, int chosenDoor, String chosenKind, boolean holdsTrickRoom, int trickDoor,
+                                                 RouteGraph.Kind eventKind) {
         List<String> out = new ArrayList<>(doors);
         for (int door = 0; door < doors; door++) {
             out.add(door < have.size() && !have.get(door).isEmpty() ? have.get(door) : RouteGraph.Kind.BATTLE.name());
@@ -92,7 +98,7 @@ public final class RoomDresser {
         if (chosenKind != null && !chosenKind.isEmpty() && chosenDoor >= 0 && chosenDoor < doors) {
             out.set(chosenDoor, chosenKind);
         } else if (holdsTrickRoom && trickDoor >= 0 && trickDoor < doors) {
-            out.set(trickDoor, RouteGraph.Kind.TRICK_OR_TREAT.name());
+            out.set(trickDoor, eventKind.name());
         }
         return out;
     }
@@ -134,7 +140,8 @@ public final class RoomDresser {
         if (draft.isEmpty()) {
             int floor = run.floorIndex();
             wanted = kindsWithoutRoute(have, layout.doors().size(), run.modifiers().laneAt(floor), run.modifiers().routeKindAtFloor(floor),
-                    com.cobbletowers.trick.TrickOrTreatService.holdsRoom(run), doorOfLane(run.modifiers().lastLane(), layout.doors().size()));
+                    com.cobbletowers.trick.TrickOrTreatService.holdsRoom(run), doorOfLane(run.modifiers().lastLane(), layout.doors().size()),
+                    com.cobbletowers.trick.TrickOrTreatService.roomOf(run).kind());
         }
         List<String> now = new ArrayList<>(wanted);
         for (int door = 0; door < wanted.size(); door++) {
@@ -152,7 +159,7 @@ public final class RoomDresser {
                 if (!TrickDoors.install(level, run.runId(), doorway, origin, false)) now.set(door, "");
             } else {
                 TrickDoors.uninstall(level, doorway, origin);
-                if (!SealDoors.install(level, run.runId(), doorway, origin, SealDoorModels.trimOf(run.towerId()), SealDoorModels.stopOf(kind))) {
+                if (!SealDoors.install(level, run.runId(), doorway, origin, SealDoorModels.trimOf(run.towerId(), kind), SealDoorModels.stopOf(kind))) {
                     now.set(door, "");
                 }
             }
