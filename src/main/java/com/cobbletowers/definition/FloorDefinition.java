@@ -24,7 +24,17 @@ public record FloorDefinition(
         Optional<ResourceLocation> rulesetOverride,
         List<ResourceLocation> modifierIds,
         Optional<FloorLayout> layout,
-        Optional<ResourceLocation> bossPoolId) implements FloorView {
+        Optional<ResourceLocation> bossPoolId,
+        Optional<String> weather) implements FloorView {
+
+    /** Weathers a floor may open its boss fight in (P60, Tinselpeak's Snowfall): Showdown condition ids. */
+    public static final java.util.Set<String> WEATHERS = java.util.Set.of("raindance", "sunnyday", "sandstorm", "snow");
+
+    /** A floor with no weather of its own: every floor before P60. */
+    public FloorDefinition(ResourceLocation id, int index, Optional<MilestoneKind> milestone, Optional<ResourceLocation> rulesetOverride,
+                           List<ResourceLocation> modifierIds, Optional<FloorLayout> layout, Optional<ResourceLocation> bossPoolId) {
+        this(id, index, milestone, rulesetOverride, modifierIds, layout, bossPoolId, Optional.empty());
+    }
 
     public FloorDefinition {
         Objects.requireNonNull(id, "id");
@@ -34,6 +44,10 @@ public record FloorDefinition(
         Objects.requireNonNull(bossPoolId, "bossPoolId");
         modifierIds = List.copyOf(modifierIds);
         if (index < 1) throw new IllegalArgumentException("index must be >= 1, got " + index);
+        Objects.requireNonNull(weather, "weather");
+        if (weather.isPresent() && !WEATHERS.contains(weather.get())) {
+            throw new IllegalArgumentException("field 'weather' must be one of " + new java.util.TreeSet<>(WEATHERS) + ", got '" + weather.get() + "'");
+        }
     }
 
     public static FloorDefinition fromJson(ResourceLocation id, JsonObject root) {
@@ -50,7 +64,9 @@ public record FloorDefinition(
                         : Optional.empty(),
                 // Optional: a milestone floor takes its handpicked boss from the milestone instead,
                 // and content written before bosses existed still loads.
-                TowerJson.optionalId(root, "boss_pool"));
+                TowerJson.optionalId(root, "boss_pool"),
+                // Optional (P60): the weather this floor's boss fight opens in, for the whole fight, unless the run drafted its own.
+                root.has("weather") ? Optional.of(TowerJson.requireString(root, "weather").trim().toLowerCase(Locale.ROOT)) : Optional.empty());
     }
 
     private static MilestoneKind parseMilestone(String raw) {

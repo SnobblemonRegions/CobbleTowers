@@ -6,6 +6,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.Locale;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
@@ -15,6 +16,8 @@ import net.minecraft.resources.ResourceLocation;
  * CobbleRaids definition it is built from (TDS #52).
  * @param banksRewards whether clearing it banks the run's rewards (TDS #24)
  * @param phases the boss's phases (P58): validated {@code phase} operations in their logical form (side foe = the boss), at most {@link #MAX_PHASES}
+ * @param seasonal dated stand-ins for the boss (P60): during its window a seasonal boss replaces {@code raidDefinitionId}, such as Tinselpeak's
+ *                 Santa Snorlax on Christmas; the first whose window holds wins
  */
 public record MilestoneDefinition(
         ResourceLocation id,
@@ -22,7 +25,16 @@ public record MilestoneDefinition(
         MilestoneKind kind,
         Optional<ResourceLocation> raidDefinitionId,
         boolean banksRewards,
-        JsonArray phases) {
+        JsonArray phases,
+        List<Seasonal> seasonal) {
+
+    /** A boss that stands in for the milestone's own one while {@code window} is open. */
+    public record Seasonal(ResourceLocation raidDefinition, TowerWindow window) {
+        public Seasonal {
+            Objects.requireNonNull(raidDefinition, "raidDefinition");
+            Objects.requireNonNull(window, "window");
+        }
+    }
 
     /** The most phases one boss may have. */
     public static final int MAX_PHASES = 3;
@@ -30,7 +42,21 @@ public record MilestoneDefinition(
     /** A milestone with no phases: every one before P58. */
     public MilestoneDefinition(ResourceLocation id, int floorIndex, MilestoneKind kind,
                                Optional<ResourceLocation> raidDefinitionId, boolean banksRewards) {
-        this(id, floorIndex, kind, raidDefinitionId, banksRewards, new JsonArray());
+        this(id, floorIndex, kind, raidDefinitionId, banksRewards, new JsonArray(), List.of());
+    }
+
+    /** A milestone with phases and no seasonal boss. */
+    public MilestoneDefinition(ResourceLocation id, int floorIndex, MilestoneKind kind,
+                               Optional<ResourceLocation> raidDefinitionId, boolean banksRewards, JsonArray phases) {
+        this(id, floorIndex, kind, raidDefinitionId, banksRewards, phases, List.of());
+    }
+
+    /** The boss this milestone fights at {@code nowMillis}: a seasonal stand-in whose window holds, else its own. */
+    public Optional<ResourceLocation> raidDefinitionAt(long nowMillis) {
+        for (Seasonal entry : seasonal) {
+            if (entry.window().contains(nowMillis)) return Optional.of(entry.raidDefinition());
+        }
+        return raidDefinitionId;
     }
 
     public MilestoneDefinition {
@@ -38,6 +64,8 @@ public record MilestoneDefinition(
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(raidDefinitionId, "raidDefinitionId");
         Objects.requireNonNull(phases, "phases");
+        Objects.requireNonNull(seasonal, "seasonal");
+        seasonal = List.copyOf(seasonal);
         phases = phases.deepCopy();
         if (phases.size() > MAX_PHASES) {
             throw new IllegalArgumentException("a boss has at most " + MAX_PHASES + " phases, got " + phases.size());
@@ -58,7 +86,23 @@ public record MilestoneDefinition(
                 parseKind(TowerJson.requireString(root, "kind")),
                 TowerJson.optionalId(root, "raid_definition"),
                 TowerJson.bool(root, "banks_rewards", true),
-                phasesOf(root));
+                phasesOf(root),
+                seasonalOf(root));
+    }
+
+    /** The {@code seasonal} list: {@code {"raid_definition": ..., "start": ISO, "end": ISO}} each. A broken entry refuses the file. */
+    private static List<Seasonal> seasonalOf(JsonObject root) {
+        JsonElement raw = root.get("seasonal");
+        if (raw == null) return List.of();
+        if (!raw.isJsonArray()) throw new IllegalArgumentException("field 'seasonal' must be a list");
+        List<Seasonal> out = new java.util.ArrayList<>();
+        for (JsonElement element : raw.getAsJsonArray()) {
+            if (!element.isJsonObject()) throw new IllegalArgumentException("a seasonal entry must be an object: " + element);
+            JsonObject entry = element.getAsJsonObject();
+            out.add(new Seasonal(ResourceLocation.parse(TowerJson.requireString(entry, "raid_definition")),
+                    TowerWindow.parse(TowerJson.requireString(entry, "start"), TowerJson.requireString(entry, "end"))));
+        }
+        return out;
     }
 
     /** The {@code phases} list, each entry validated as a boss phase; one that is not valid refuses the file rather than silently doing nothing. */

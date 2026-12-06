@@ -52,6 +52,7 @@ public final class RouteBookPages {
             case POOL -> "P";
             case MERCHANT -> "M";
             case TRICK_OR_TREAT -> "T";
+            case PRESENT_PILE -> "G";
             case BOSS -> "!";
         };
     }
@@ -69,6 +70,7 @@ public final class RouteBookPages {
             case POOL -> "Mystic Pool";
             case MERCHANT -> "Black Market";
             case TRICK_OR_TREAT -> "Trick or Treat";
+            case PRESENT_PILE -> "Present Pile";
             case BOSS -> "Boss";
         };
     }

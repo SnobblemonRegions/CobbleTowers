@@ -80,6 +80,14 @@ public final class LaneArrival {
                     new Prop(4, 1, 0, Blocks.JACK_O_LANTERN.defaultBlockState()),
                     new Prop(4, 2, 0, Blocks.PUMPKIN.defaultBlockState()),
                     new Prop(4, 0, 0, Blocks.ORANGE_CARPET.defaultBlockState()));
+            case PRESENT_PILE -> List.of(
+                    new Prop(4, -2, 0, Blocks.GREEN_WOOL.defaultBlockState()),
+                    new Prop(4, -1, 0, Blocks.RED_WOOL.defaultBlockState()),
+                    new Prop(4, 1, 0, Blocks.RED_WOOL.defaultBlockState()),
+                    new Prop(4, 2, 0, Blocks.GREEN_WOOL.defaultBlockState()),
+                    new Prop(4, -1, 1, Blocks.GOLD_BLOCK.defaultBlockState()),
+                    new Prop(4, 1, 1, Blocks.GOLD_BLOCK.defaultBlockState()),
+                    new Prop(4, 0, 0, Blocks.RED_CARPET.defaultBlockState()));
             case BLACK_MARKET -> List.of(
                     new Prop(4, -1, 0, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()),
                     new Prop(4, 1, 0, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()),

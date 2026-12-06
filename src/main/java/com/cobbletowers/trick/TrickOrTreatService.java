@@ -101,7 +101,9 @@ public final class TrickOrTreatService {
     public static void tend(MinecraftServer server, PersistedRun run) {
         try {
             UUID runId = run.runId();
-            if (openCard(run) >= 0) TowerDoors.standTrickDoor(server, run, run.modifiers().lastLane());   // the Hallowbound door on this room too (P57)
+            EventRoom room = roomOf(run);
+            if (!room.hasProp()) return;   // no art for this room yet: the vote settles the coin at once (unlock)
+            if (openCard(run) >= 0 && room.trickDoor()) TowerDoors.standTrickDoor(server, run, run.modifiers().lastLane());   // the Hallowbound door (P57)
             if (SHOWN.containsKey(runId) || BY_RUN.containsKey(runId) || NO_SPOT.contains(runId)) return;
             if (openCard(run) < 0) return;
             Optional<TowerDoors.RoomSpot> spot = TowerDoors.roomSpot(server, run, run.modifiers().lastLane());
@@ -109,7 +111,7 @@ public final class TrickOrTreatService {
                 NO_SPOT.add(runId);
                 return;
             }
-            UUID vault = VaultService.spawn(spot.get().level(), spot.get().vault(), VaultFacing.WEST, player -> click(server, runId, player));
+            UUID vault = VaultService.spawn(spot.get().level(), spot.get().vault(), VaultFacing.WEST, room.vaultSkin(), player -> click(server, runId, player));
             SHOWN.put(runId, vault);
         } catch (RuntimeException ex) {
             TowerLog.error("Run {}: showing the Trick or Treat vault failed", run.runId(), ex);
@@ -124,7 +126,14 @@ public final class TrickOrTreatService {
 
     /** The index of the "open it" card in the run's open vote, or -1 when that vote is not on. */
     static int openCard(PersistedRun run) {
-        return run.modifiers().draft().filter(draft -> !draft.resolved()).map(draft -> draft.cards().indexOf(IntermissionEvents.Option.TRICK_OPEN.cardId())).orElse(-1);
+        ResourceLocation card = roomOf(run).open().cardId();
+        return run.modifiers().draft().filter(draft -> !draft.resolved()).map(draft -> draft.cards().indexOf(card)).orElse(-1);
+    }
+
+    /** The event room this run's tower offers (P60); the Jack-o'-Lantern Vault for any event tower without one of its own. */
+    public static EventRoom roomOf(PersistedRun run) {
+        var tower = TowerDefinitionRegistry.content().towers().get(run.towerId());
+        return EventRoom.of(run.towerId(), true).filter(room -> tower == null || tower.window().isPresent()).orElse(EventRoom.HOLLOWS_EVE);
     }
 
     /** What a click on the vault does, in order: it is another team's; a rare is out (a throw); it is open; it is unlocked (open it); a vote is on; or it stays shut. */
@@ -148,16 +157,17 @@ public final class TrickOrTreatService {
         boolean ours = mine.isPresent() && mine.get().runId().equals(runId);
         Click action = clickAction(ours, ours && HauntedRare.active(runId), BY_RUN.containsKey(runId), UNLOCKED.containsKey(runId),
                 ours && openCard(mine.get()) >= 0);
+        String noun = TowerRuns.get(runId).map(r -> roomOf(r).noun()).orElse("vault");
         String message = switch (action) {
-            case FOREIGN -> "This vault belongs to another team.";
+            case FOREIGN -> "This " + noun + " belongs to another team.";
             case THROW -> HauntedRare.throwBy(server, player);   // the rare is out: a click on the vault is a throw
-            case ALREADY_OPEN -> "The vault is already open.";
+            case ALREADY_OPEN -> "The " + noun + " is already open.";
             case OPEN_NOW -> openFromChest(server, runId);
             case VOTE -> {
                 String vote = com.cobbletowers.intermission.IntermissionService.pick(server, player, openCard(mine.get()));
-                yield "Vote recorded.".equals(vote) ? "You voted to open the vault." : vote;
+                yield "Vote recorded.".equals(vote) ? "You voted to open the " + noun + "." : vote;
             }
-            case SHUT -> "The vault stays shut.";
+            case SHUT -> "The " + noun + " stays " + ("present".equals(noun) ? "wrapped." : "shut.");
         };
         if (!message.isEmpty()) player.displayClientMessage(Component.literal(message), true);
     }
@@ -184,7 +194,7 @@ public final class TrickOrTreatService {
         Optional<PersistedRun> run = TowerRuns.get(runId);
         if (run.isEmpty()) return "";
         open(server, run.get(), floor);
-        return "The vault creaks open...";
+        return "present".equals(roomOf(run.get()).noun()) ? "The ribbon slips loose..." : "The vault creaks open...";
     }
 
     // ---- opening ---------------------------------------------------------------------------------
@@ -200,23 +210,25 @@ public final class TrickOrTreatService {
 
     private static void openUnguarded(MinecraftServer server, PersistedRun run, int floorIndex) {
         if (BY_RUN.containsKey(run.runId())) return;
-        TrickRules.Result result = TrickRules.roll(EncounterSeed.hidden(run.seed(), run.runId()), floorIndex);
+        EventRoom room = roomOf(run);
+        TrickRules.Result result = TrickRules.roll(EncounterSeed.hidden(run.seed(), run.runId()), floorIndex, room.trickPercent());
         Optional<TowerDoors.RoomSpot> spot = TowerDoors.roomSpot(server, run, run.modifiers().lastLane());
         if (spot.isEmpty()) {
             // No built room to show it in: still settle the coin, so the vote is never a silent nothing.
-            TowerLog.warn("Run {}: no room for the Trick or Treat vault of floor {}; settling {} without it", run.runId(), floorIndex, result);
+            if (room.hasProp()) TowerLog.warn("Run {}: no room for the {} of floor {}; settling {} without it", run.runId(), room.propName(), floorIndex, result);
             Active bare = new Active(server, run.runId(), floorIndex, NO_VAULT, result);
             BY_RUN.put(run.runId(), bare);   // opened: a second vote or click must not roll the coin again
             if (result == TrickRules.Result.TREAT) treat(bare); else mimic(bare, null);
             return;
         }
         UUID shown = SHOWN.remove(run.runId());
-        UUID vault = shown != null && VaultService.state(shown) != null ? shown : VaultService.spawn(spot.get().level(), spot.get().vault(), VaultFacing.WEST);
+        UUID vault = shown != null && VaultService.state(shown) != null ? shown
+                : VaultService.spawn(spot.get().level(), spot.get().vault(), VaultFacing.WEST, room.vaultSkin(), null);
         Active active = new Active(server, run.runId(), floorIndex, vault, result);
         BY_VAULT.put(vault, active);
         BY_RUN.put(run.runId(), active);
         VaultService.start(vault, result == TrickRules.Result.TREAT ? VaultMachine.Outcome.TREAT : VaultMachine.Outcome.TRICK);
-        TowerLog.info("Run {} opened the Jack-o'-Lantern Vault of floor {}: {}", run.runId(), floorIndex, result);
+        TowerLog.info("Run {} opened the {} of floor {}: {}", run.runId(), room.propName(), floorIndex, result);
     }
 
     private static void onVaultEvent(UUID vault, VaultEvent event) {
@@ -241,6 +253,7 @@ public final class TrickOrTreatService {
         if (found.isEmpty()) return;
         PersistedRun run = found.get();
         int purse = IntermissionEvents.vaultPurse(active.floor());
+        EventRoom room = roomOf(run);
         String relicLine = "";
         // the run is saved first: a crash between the two leaves a free relic, never a paid-for nothing
         if (TrickRules.treatHasRelic(EncounterSeed.hidden(run.seed(), run.runId()), active.floor())) {
@@ -252,17 +265,21 @@ public final class TrickOrTreatService {
             }
         }
         creditEach(server, run, purse);
-        int candy = queueCandyCorn(server, run, active.floor());
+        int candy = room.candyCorn() ? queueCandyCorn(server, run, active.floor()) : 0;
         if (candy > 0) relicLine += " and " + candy + " Candy Corn";
+        if (room == EventRoom.TINSELPEAK) {
+            int tinsel = TinselPay.queue(server, run, TowerDefinitionRegistry.content().towers().get(run.towerId()), active.floor(), TinselRules.TREAT, "treat");
+            if (tinsel > 0) relicLine += " and " + tinsel + " Tinsel";
+        }
         TowerLog.info("Run {} treat on floor {}: {} Tower Tokens each{}", run.runId(), active.floor(), purse, relicLine);
         for (PersistedParticipant participant : run.participants()) {
             if (!participant.state().isInRun()) continue;   // a player who left is not healed by the run's vault
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
             if (player == null) continue;
             com.cobbletowers.economy.VendorServices.apply(VendorEffect.FULL_HEAL, player);
-            player.sendSystemMessage(Component.literal("A treat! The vault pays " + purse + " Tower Tokens" + relicLine + " and the party is healed."));
+            player.sendSystemMessage(Component.literal("A treat! The " + room.propName() + " pays " + purse + " Tower Tokens" + relicLine + " and the party is healed."));
         }
-        HauntedRare.offer(server, run, active.floor());
+        if (room.hauntedRare()) HauntedRare.offer(server, run, active.floor());
     }
 
     // ---- a trick ---------------------------------------------------------------------------------
@@ -293,7 +310,7 @@ public final class TrickOrTreatService {
             if (TowerEncounters.startMimicDuel(server, run, player, ordinal++, where)) {
                 EchoDuels.begin(run.runId(), player.getUUID(), EchoDuels.MIMIC);
                 fight.waiting.add(player.getUUID());
-                player.sendSystemMessage(Component.literal("A MIMIC! The vault was a trap, and it has already taken "
+                player.sendSystemMessage(Component.literal(trapLine(roomOf(run)) + ", and it has already taken "
                         + (relic.isPresent() ? "a relic and " : "") + TrickRules.LOSS_CUT_PERCENT + "% of the final loot. Beat it to win them back."));
             }
         }
@@ -318,7 +335,8 @@ public final class TrickOrTreatService {
         if (!playerWon) fight.anyLost = true;
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
         if (player != null) {
-            player.sendSystemMessage(Component.literal(playerWon ? "You beat the mimic." : "The mimic wins this round."));
+            String who = TowerRuns.get(runId).map(TrickOrTreatService::roomOf).orElse(EventRoom.HOLLOWS_EVE).ambush();
+            player.sendSystemMessage(Component.literal(playerWon ? "You beat " + who + "." : capital(who) + " wins this round."));
         }
         if (fight.waiting.isEmpty()) settle(server, runId, fight, !fight.anyLost);
     }
@@ -368,7 +386,7 @@ public final class TrickOrTreatService {
         PersistedRun run = found.get();
         if (!won) {
             TowerLog.info("Run {} lost the mimic of floor {}: relic {} taken, loot cut stays", runId, fight.floor, fight.relicTaken.orElse(null));
-            notify(server, run, "The mimic keeps its winnings" + (fight.relicTaken.isPresent() ? ": a relic" : "") + " and 5% of the final loot.");
+            notify(server, run, capital(roomOf(run).ambush()) + " keeps its winnings" + (fight.relicTaken.isPresent() ? ": a relic" : "") + " and 5% of the final loot.");
             return;
         }
         long now = System.currentTimeMillis();
@@ -381,7 +399,17 @@ public final class TrickOrTreatService {
         int half = IntermissionEvents.vaultPurse(fight.floor) / 2;
         creditEach(server, run, half);
         TowerLog.info("Run {} beat the mimic of floor {}: the price is returned and each player is paid {}", runId, fight.floor, half);
-        notify(server, run, "The mimic is beaten! You keep what it took, and the vault pays " + half + " Tower Tokens each.");
+        EventRoom room = roomOf(run);
+        notify(server, run, capital(room.ambush()) + " is beaten! You keep what it took, and the " + room.propName() + " pays " + half + " Tower Tokens each.");
+    }
+
+    /** The first words of a trick, per room. */
+    static String trapLine(EventRoom room) {
+        return room == EventRoom.TINSELPEAK ? "SNOWBALL AMBUSH! A Delibird bursts out of the presents" : "A MIMIC! The vault was a trap";
+    }
+
+    private static String capital(String text) {
+        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     // ---- housekeeping ----------------------------------------------------------------------------

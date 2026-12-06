@@ -40,7 +40,9 @@ public final class RouteGraph {
          * The Black Market (owner, 30 Nov 2026): no room of its own; once the party takes its door, the Gilded Merchant's shop in that hall lays out
          * relics for sale ({@link com.cobbletowers.blackmarket.BlackMarket}).
          */
-        BLACK_MARKET(null);
+        BLACK_MARKET(null),
+        /** Tinselpeak's Present Pile (P60): the same coin as Trick or Treat, its own name and odds. Only where {@link Rules#presentPile} says so. */
+        PRESENT_PILE(Room.PRESENT_PILE);
 
         private final Room room;
 
@@ -72,8 +74,12 @@ public final class RouteGraph {
      * @param bias the room a rotating trial leans toward (lower case), if any
      * @param trickOrTreat the Trick or Treat vault may be a stop (an event tower)
      */
-    public record Rules(boolean noRest, boolean relicFloors, Optional<String> bias, boolean trickOrTreat) {
-        public static final Rules NONE = new Rules(false, false, Optional.empty(), false);
+    public record Rules(boolean noRest, boolean relicFloors, Optional<String> bias, boolean trickOrTreat, boolean presentPile) {
+        public static final Rules NONE = new Rules(false, false, Optional.empty(), false, false);
+
+        public Rules(boolean noRest, boolean relicFloors, Optional<String> bias, boolean trickOrTreat) {
+            this(noRest, relicFloors, bias, trickOrTreat, false);
+        }
 
         public Rules(boolean noRest, boolean relicFloors, Optional<String> bias) {
             this(noRest, relicFloors, bias, false);
@@ -100,6 +106,7 @@ public final class RouteGraph {
             if (kind == Kind.BLACK_MARKET) continue;              // only ever a stop on the route map, never a per-step draw
             if (kind == Kind.REST && rules.noRest()) continue;
             if (kind == Kind.TRICK_OR_TREAT && !rules.trickOrTreat()) continue;
+            if (kind == Kind.PRESENT_PILE && !rules.presentPile()) continue;
             if (relicOnly && kind != Kind.SHRINE && kind != Kind.FORGE && kind != Kind.LIBRARY) continue;
             pool.add(kind);
         }
