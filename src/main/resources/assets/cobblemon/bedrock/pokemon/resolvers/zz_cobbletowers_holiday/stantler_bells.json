@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:stantler",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_stantler_bells"
+      ],
+      "model": "cobblemon:stantler_bells.geo",
+      "texture": "cobblemon:textures/pokemon/0234_stantler/stantler_bells.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0234_stantler/stantler_bells_glow.png"
+        }
+      ]
+    }
+  ]
+}

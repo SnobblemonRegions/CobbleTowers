@@ -34,6 +34,11 @@
     "iceshard",
     "earthquake"
   ],
+  "traits": {
+    "aspects": [
+      "snobble_abomasnow_festive"
+    ]
+  },
   "rewards": {
     "choices": {
       "all": {}

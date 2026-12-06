@@ -34,6 +34,11 @@
     "willowisp",
     "spikes"
   ],
+  "traits": {
+    "aspects": [
+      "snobble_froslass_holly"
+    ]
+  },
   "rewards": {
     "choices": {
       "all": {}

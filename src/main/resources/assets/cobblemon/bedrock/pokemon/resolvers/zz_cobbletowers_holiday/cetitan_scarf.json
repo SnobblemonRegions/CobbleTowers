@@ -1,0 +1,13 @@
+{
+  "species": "cobblemon:cetitan",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_cetitan_scarf"
+      ],
+      "model": "cobblemon:cetitan_scarf.geo",
+      "texture": "cobblemon:textures/pokemon/0975_cetitan/cetitan_scarf.png"
+    }
+  ]
+}

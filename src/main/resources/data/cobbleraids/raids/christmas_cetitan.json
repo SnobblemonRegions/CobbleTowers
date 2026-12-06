@@ -34,6 +34,11 @@
     "bellydrum",
     "iceshard"
   ],
+  "traits": {
+    "aspects": [
+      "snobble_cetitan_scarf"
+    ]
+  },
   "rewards": {
     "choices": {
       "all": {}

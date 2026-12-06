@@ -34,6 +34,11 @@
     "megahorn",
     "thunderwave"
   ],
+  "traits": {
+    "aspects": [
+      "snobble_stantler_bells"
+    ]
+  },
   "rewards": {
     "choices": {
       "all": {}

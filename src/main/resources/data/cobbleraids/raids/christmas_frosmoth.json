@@ -34,6 +34,11 @@
     "bugbuzz",
     "gigadrain"
   ],
+  "traits": {
+    "aspects": [
+      "snobble_frosmoth_festive"
+    ]
+  },
   "rewards": {
     "choices": {
       "all": {}
