@@ -145,6 +145,11 @@ public final class HubCommand {
             lines.add(portal.tower().getPath() + " host: " + at(origin, portal.host()) + "; its dialog runs: cobbletowers play keeper <player> "
                     + portal.tower());
         }
+        for (HubLayout.EventGate event : layout.events()) {
+            HubLayout.Portal portal = event.portal();
+            lines.add(portal.tower().getPath() + " host (event gate, stands only while that tower is open): " + at(origin, portal.host())
+                    + "; its dialog runs: cobbletowers play keeper <player> " + portal.tower());
+        }
         source.sendSuccess(() -> Component.literal(String.join("\n", lines)), false);
     }
 

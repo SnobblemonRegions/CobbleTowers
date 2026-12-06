@@ -1457,6 +1457,25 @@ def facing(dx: int, dz: int) -> float:
     return (math.degrees(math.atan2(-dx, dz)) + 360) % 360
 
 
+def event_portals() -> list[dict]:
+    """Gates that stand only while their event tower is open (owner, 6 Dec 2026). Tinselpeak's Gingerbread Arch stands on the fountain's south
+    rim, facing the warp pad: the walk-in box is over the rim, so a player steps up into it on purpose; the veil fills the arch's opening. Its
+    model is tools/tower_gen/tinsel_gate.py, drawn by the mod; nothing is built into the structure. No Gate Altar (its ring would cover the pad):
+    a party gathers on the forecourt in front."""
+    import tinsel_gate as tgate
+    x, z = C, C + 10                                    # the rim's middle block
+    return [{
+        "tower": "cobbletowers:christmas",
+        "min": [x - 2, G + 1, z - 1], "max": [x + 2, G + 8, z],
+        "back": {"x": x, "y": G, "z": z + 6, "yaw": 180.0},
+        "host": {"x": x, "y": G, "z": z + 4, "yaw": 0.0},
+        "color": 0xFFD678,
+        "arch": {"model": "cobbletowers:tinsel_gate/arch", "at": [x + 0.5, G + tgate.CENTRE_Y, z + 0.5], "scale": tgate.SCALE},
+        "sign": {"text": "TINSELPEAK", "color": 0x9E1B1B, "at": [x + 0.5 + tgate.SIGN["x"], G + tgate.SIGN["y"], z + 0.5 + tgate.SIGN["z"]],
+                 "scale": tgate.SIGN["scale"]},
+    }]
+
+
 def layout() -> dict:
     """What the mod needs to know about the pasted hub, in its own coordinates: each tower's portal (the opening and the step behind it),
     the spot in front to set a walker back on, the host's dais, the veil's colour; and the warp pad."""
@@ -1477,7 +1496,8 @@ def layout() -> dict:
             **party_layout(tower, out),
         })
     return {"structure": "cobbletowers:tower_hub", "size": [SX, SY, SZ],
-            "pad": {"x": SPAWN[0], "y": G, "z": SPAWN[1], "yaw": 180.0}, "portals": portals, "shrines": shrine_layout(),
+            "pad": {"x": SPAWN[0], "y": G, "z": SPAWN[1], "yaw": 180.0}, "portals": portals, "event_portals": event_portals(),
+            "shrines": shrine_layout(),
             "records": records_layout(),
             "ring": {"y": G - 1, "r": RING_R[1], "lit": PARTY_LIT, "unlit": PARTY_UNLIT,
                      "stone": {"lit": PARTY_LIT, "unlit": PARTY_UNLIT}, "cells": [[x, z, arc] for x, z, arc in ring_cells()]}}
