@@ -2,6 +2,11 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.24 (2026-12-06)
+
+### Fixed
+- The Community Tree in the Tower Hub is green and lit with the rest of the hub instead of almost black.
+
 ## 1.0.23 (2026-12-05)
 
 ### New
