@@ -98,6 +98,7 @@ CHRISTMAS = {
     "vault": "minecraft:spruce_planks",               # ceiling surface
     "rib": "minecraft:stripped_dark_oak_wood",        # ceiling beams
     "floor": "minecraft:spruce_planks",               # field of the floor
+    "floor_alt": "minecraft:dark_oak_planks",         # the stop rooms' second floor panel, as the Gingerbread Hall's dark seams
     "inlay": "minecraft:red_terracotta",              # floor inlay, runners
     "accent": "minecraft:gold_block",                 # keystones, ribbon, star tops
     "hanging": "minecraft:red_wool",                  # banners and the stand awning

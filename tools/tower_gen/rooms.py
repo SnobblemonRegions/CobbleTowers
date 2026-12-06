@@ -71,8 +71,10 @@ class Room:
 
 # ---- the shared bones of every room -----------------------------------------------------------------------------------------------
 
-def base(r: Room, field: str = "floor", alt: str = "minecraft:polished_diorite") -> None:
-    """A floor of large panels with a red runner down the aisle, gold studs at its edges every fourth block."""
+def base(r: Room, field: str = "floor", alt: str | None = None) -> None:
+    """A floor of large panels with a red runner down the aisle, gold studs at its edges every fourth block. A theme may name its own second
+    panel ("floor_alt"); polished diorite otherwise."""
+    alt = alt or r.t.get("floor_alt", "minecraft:polished_diorite")
     for x in range(W):
         for z in range(D):
             r.set(x, 0, z, field if ((x // 3) + (z // 3)) % 2 == 0 else alt)
@@ -333,6 +335,74 @@ def present_pile(r: Room) -> None:
             r.set(x, 4, z, "accent")
 
 
+# ---- Tinselpeak's dressing, over every room of the christmas theme ------------------------------------------------------------------
+
+BULBS = ("minecraft:ochre_froglight", "minecraft:verdant_froglight", "minecraft:pearlescent_froglight", "minecraft:sea_lantern")
+
+
+def free(r: Room, x: int, y: int, z: int) -> bool:
+    return 0 <= x < W and 0 <= y < H and 0 <= z < D and int(r.grid[x, y, z]) == 0
+
+
+def garlands(r: Room, y: int = 6) -> None:
+    """A lit garland down each wall under the light cove: it runs along the first open column out from the wall (round the piers and shelves),
+    hooks at the ribs and dips a block between them, a coloured bulb at each dip."""
+    for side in (0, 1):
+        for z in range(D):
+            xs = (0, 1, 2) if side == 0 else (10, 9, 8)
+            x = next((c for c in xs if free(r, c, y, z)), None)
+            if x is None:
+                continue
+            phase = (z - 3) % 4                               # 0 at a rib, 2 halfway between
+            yy = y - 1 if phase == 2 and free(r, x, y - 1, z) else y
+            block = BULBS[(z // 4 + side) % len(BULBS)] if phase == 2 else LEAVES
+            r.set(x, yy, z, block)
+
+
+def back_wreath(r: Room) -> None:
+    """A wreath over the back doorway: a ring of needles with a gold berry at each corner and a red bow under it. The aisle's last lantern
+    hung in front of it, so it comes down."""
+    for y in range(5, 9):
+        name = r.palette[int(r.grid[5, y, 1])]
+        if name.startswith(("minecraft:lantern", "minecraft:chain")):
+            r.set(5, y, 1, AIR)
+    for x in range(4, 7):
+        for y in range(5, 8):
+            if (x, y) == (5, 6):
+                continue
+            corner = x in (4, 6) and y in (5, 7)
+            r.set(x, y, 0, "accent" if corner else LEAVES)
+    r.set(5, 4, 0, "minecraft:red_wool")
+
+
+def nutcracker(r: Room, x: int, z: int) -> None:
+    """A toy soldier one block wide where a guardian stood: black boots, white trousers, a red coat, a face, a tall black hat with a gold plume."""
+    for y, block in ((1, "minecraft:black_concrete"), (2, "minecraft:white_concrete"), (3, "minecraft:red_concrete"),
+                     (4, "minecraft:white_terracotta"), (5, "minecraft:black_concrete")):
+        r.set(x, y, z, block)
+    r.set(x, 6, z, "accent")
+
+
+def stocking(r: Room, x: int, z: int) -> None:
+    """A stocking hung from the mantel: a white cuff over a red foot."""
+    r.set(x, 3, z, "minecraft:white_wool")
+    r.set(x, 2, z, "minecraft:red_wool")
+
+
+def festive(r: Room, kind: str) -> None:
+    if kind == "battle":
+        for z in (1, 5, 9, 13):
+            nutcracker(r, 1, z)
+            nutcracker(r, 9, z)
+    elif kind == "rest":
+        stocking(r, 8, 6)
+        stocking(r, 8, 8)
+        r.fill(9, 9, 1, 2, 12, 13, AIR)
+        tree(r, 9, 12)
+    garlands(r)
+    back_wreath(r)
+
+
 ROOMS = {"battle": battle, "rest": rest, "shrine": shrine, "gambler": gambler, "forge": forge, "library": library, "vault": vault, "pool": pool}
 # Rooms only an event tower has: built for its theme alone, and also installed as the shared room_<kind> RoomDresser falls back to.
 EVENT_ROOMS = {"christmas": {"present_pile": present_pile}}
@@ -341,6 +411,8 @@ EVENT_ROOMS = {"christmas": {"present_pile": present_pile}}
 def build(kind: str, theme: dict[str, str]) -> Room:
     r = Room(theme)
     (ROOMS.get(kind) or EVENT_ROOMS[THEME_NAMES[id(theme)]][kind])(r)
+    if THEME_NAMES.get(id(theme)) == "christmas":
+        festive(r, kind)
     from tower_gen import UNGLOW, connect, unglow          # joined up as pasted (no neighbour updates); past the box is the chamber's wall
     if THEME_NAMES.get(id(theme)) in UNGLOW:
         unglow(r)                                          # Rootvale's rooms are lit by hidden lights, as its halls are
