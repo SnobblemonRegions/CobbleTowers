@@ -171,6 +171,11 @@ public final class CommunityTree {
     private static final class Tree extends ElementHolder {
 
         private static final Brightness FULL = new Brightness(15, 15);
+        /**
+         * A display takes its light from the block it stands in, and the tree's stands inside the fountain's solid spire (light 0), so it drew
+         * black. Full sky light keeps the world's day and night on it; a little block light keeps the needles green after dark.
+         */
+        private static final Brightness OUTDOORS = new Brightness(4, 15);
         private final List<ItemDisplayElement> lights = new ArrayList<>();
         private final List<ItemDisplayElement> baubles = new ArrayList<>();
         private final List<ItemStack> baubleItems = new ArrayList<>();
@@ -193,7 +198,7 @@ public final class CommunityTree {
             ItemDisplayElement e = new ItemDisplayElement(stack);
             e.setModelTransformation(ItemDisplayContext.NONE);
             e.setScale(new Vector3f(scale, scale, scale));
-            if (bright) e.setBrightness(FULL);
+            e.setBrightness(bright ? FULL : OUTDOORS);
             e.setViewRange(2.0f);
             e.setShadowRadius(0f);
             e.setDisplaySize(cull, cull);
@@ -208,7 +213,7 @@ public final class CommunityTree {
                 lights.get(0).setItem(stage >= 1 ? CommunityTreeModels.part("lights_low") : ItemStack.EMPTY);
                 lights.get(1).setItem(stage >= 2 ? CommunityTreeModels.part("lights_high") : ItemStack.EMPTY);
                 star.setItem(CommunityTreeModels.part(stage >= 3 ? "star_lit" : "star_dull"));
-                star.setBrightness(stage >= 3 ? FULL : null);
+                star.setBrightness(stage >= 3 ? FULL : OUTDOORS);
             }
             int n = CommunityTreeRules.shown(ornaments, baubles.size());
             if (n != shownBaubles) {
