@@ -139,6 +139,7 @@ public final class PartyService {
     public static void install() {
         AltarModels.bootstrap();                            // the altar's models are requested before Polymer builds the pack
         TrophyModels.bootstrap();                           // and the Records Hall trophy cases' too
+        CommunityTreeModels.bootstrap();
         SeasonChestModels.bootstrap();                      // and its Season Chest's
         DraftModels.bootstrap();                            // and the Rental Draft's cards at the gates
         UseEntityCallback.EVENT.register(PartyService::onUseEntity);
@@ -189,6 +190,7 @@ public final class PartyService {
         PLATES.values().forEach(TrialPlate::destroy);
         PLATES.clear();
         RecordsHall.clear();
+        CommunityTree.clear();
         GateDrafts.clear();
     }
 
@@ -736,6 +738,7 @@ public final class PartyService {
         GateDrafts.begin();                                 // one pass over every draft board: the shrines' and the gates'
         shrines(server, hub);
         RecordsHall.tick(server, hub);
+        CommunityTree.tick(server, hub);                    // Tinselpeak's tree round the fountain, in its window only
         gates(server, hub, now);
         GateDrafts.end();
         hud(server, hub);
