@@ -1,4 +1,4 @@
-"""The six Tinselpeak skins (and the measurements they hang on). Coordinates are the base model's, in its bones' frame."""
+"""The Tinselpeak skins (and the measurements they hang on). Coordinates are the base model's, in its bones' frame."""
 import math
 
 def C(name, f, t, paint, **kw):
@@ -138,5 +138,34 @@ SKINS = {
             C("berry_left", (1.6, 28.1, -5.2), (2.8, 29.3, -4.2), "berry", glow=True),
             C("berry_right", (-2.8, 28.1, -5.2), (-1.6, 29.3, -4.2), "berry", glow=True),
         ])],
+    },
+    "snorlax": {
+        "name": "snorlax_santa", "species": "cobblemon:snorlax", "aspect": "snobble_snorlax_santa",
+        "folder": "0143_snorlax", "model": "snorlax.geo.json", "texture": "snorlax.png",
+        "bones": [
+            B("santa_hat", "head", [
+                C("brim", (-11.5, 52.0, -9.0), (11.5, 55.0, 9.0), "white"),
+                C("tier1", (-9.0, 55.0, -7.0), (9.0, 59.0, 7.0), "red"),
+            ], pivot=(0, 53, 0)),
+            B("santa_hat_lean", "santa_hat", [
+                C("tier2", (-7.0, 58.0, -5.0), (7.0, 62.0, 5.0), "red"),
+                C("tier3", (-5.0, 61.0, -3.5), (5.0, 64.0, 3.5), "red"),
+            ], pivot=(0, 59, 2), rotation=(20, 0, 0)),
+            B("santa_hat_droop", "santa_hat_lean", [
+                C("tip", (-3.0, 63.0, -2.0), (3.0, 67.0, 2.0), "red"),
+                C("pom", (-2.5, 67.0, -2.5), (2.5, 72.0, 2.5), "white"),
+            ], pivot=(0, 64, 1), rotation=(38, 0, 0)),
+            B("santa_beard", "head", [
+                C("beard", (-10.0, 33.0, -14.0), (10.0, 41.0, -8.0), "white"),
+                C("beard_mid", (-8.0, 29.0, -15.0), (8.0, 33.0, -13.0), "white"),
+                C("beard_tip", (-5.0, 26.0, -15.5), (5.0, 29.0, -14.5), "white"),
+            ], pivot=(0, 38, 0)),
+            B("santa_belt", "belly", [
+                C("belt", (-20.0, 15.0, -15.0), (20.0, 19.0, 15.0), "coal"),
+                C("buckle", (-3.0, 14.0, -16.0), (3.0, 20.0, -15.0), "gold"),
+            ], pivot=(0, 20, 0)),
+            B("santa_cuff_right", "arm_right", [C("cuff", (-29.5, 24.0, -8.0), (-26.5, 38.0, 8.0), "white")], pivot=(-15, 35, 0)),
+            B("santa_cuff_left", "arm_left", [C("cuff", (26.5, 24.0, -8.0), (29.5, 38.0, 8.0), "white")], pivot=(15, 35, 0)),
+        ],
     },
 }

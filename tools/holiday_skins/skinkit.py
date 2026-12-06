@@ -4,9 +4,7 @@
 - writes a glow texture with only the cubes marked glow, for Cobblemon's emissive layer, so lights and stars shine at night;
 - writes the Blockbench JavaScript that opens the base model and adds the bones and cubes;
 - writes the resolver that swaps model and texture on the skin's aspect.
-Usage: skinkit.py <skin>   (writes into out/<skin>/)
-Needs the base Cobblemon assets unzipped into base/ (from the Cobblemon jar) and Blockbench with its MCP server on :3000.
-Then: js.py out/<skin>/build.js, check it in Blockbench, and export_skin.py to copy geo, textures and resolver into the mod."""
+Usage: skinkit.py <skin>   (writes into out/<skin>/)"""
 import json, math, random, sys
 from pathlib import Path
 from PIL import Image
@@ -21,6 +19,7 @@ PALETTES = {
     "berry": [(240, 60, 70), (214, 36, 52), (172, 22, 40), (130, 14, 30)],
     "holly": [(70, 150, 66), (46, 120, 52), (32, 92, 44), (22, 64, 34)],
     "brown": [(150, 100, 62), (122, 78, 48), (96, 60, 38), (70, 44, 30)],
+    "coal":  [(78, 72, 80), (58, 52, 62), (42, 38, 46), (28, 26, 32)],
 }
 
 def island(size):
