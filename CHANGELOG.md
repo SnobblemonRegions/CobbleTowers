@@ -2,6 +2,12 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.22 (2026-12-05)
+
+### New
+- Tinselpeak, the Christmas event tower (18 Dec to 4 Jan): a gingerbread lodge on a snow island, the Toy Workshop and Starlit Summit boss floors, Frost Halls on floors 6 to 9, Christmas side rooms, the Present Pile and Gift Vault, a Hearth Lodge prep room, a "Tinsel today" tracker row and a "Climbed Tinselpeak 2026" Records Hall line. Its bosses wear holiday skins: Santa Delibird, a lit-up Abomasnow with a star, Ninetales with a ribbon, Cetitan in a scarf, Stantler with sleigh bells, Frosmoth with a bow and baubles, Froslass in a holly crown. Needs AscensionLib 1.1.4 and SnobblemonServer 2.27.3.
+- Developer player stats (Snobble Stats) are back in the release build, with battles recorded correctly, read with `/cobbletowers devstats`. Players never see them.
+
 ## 1.0.21 (2026-12-04)
 
 ### Changed
