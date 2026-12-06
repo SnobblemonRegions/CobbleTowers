@@ -194,7 +194,8 @@ public final class TowerBossAdapter {
         float yaw = (float) Math.toDegrees(Math.atan2(-x, z));
         var bosses = level.getEntitiesOfClass(com.cobblemon.mod.common.entity.pokemon.PokemonEntity.class,
                 new net.minecraft.world.phys.AABB(where).inflate(3),
-                e -> com.cobbleraids.spawn.RaidBossEntityMarker.isOwnedBy(e, OWNER));
+                // the boss is the wild one on its spot (the party's are owned); found without reaching past CobbleRaids' API
+                e -> e.getPokemon().isWild());
         for (var boss : bosses) {
             boss.setYRot(yaw);
             boss.yRotO = yaw;
