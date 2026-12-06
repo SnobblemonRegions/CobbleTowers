@@ -34,6 +34,11 @@
     "drillrun",
     "iceshard"
   ],
+  "traits": {
+    "aspects": [
+      "snobble_delibird_santa"
+    ]
+  },
   "rewards": {
     "choices": {
       "all": {}
