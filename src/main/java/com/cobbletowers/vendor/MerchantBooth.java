@@ -38,7 +38,7 @@ public final class MerchantBooth {
 
     /**
      * Tinselpeak's stall (owner's walk, 6 Dec 2026): the goblin's shape in the tower's palette, symmetric. Crates and shelves behind, a wrapped
-     * present at each side, a counter between two posts with a warm lamp on each, red and gold awning stripes, two lanterns over the counter.
+     * present at each side, a counter between two posts with a warm lamp on each, red and gold awning stripes.
      */
     private static List<Part> tinsel(Direction front) {
         List<Part> out = new ArrayList<>();
@@ -63,10 +63,8 @@ public final class MerchantBooth {
         for (int f = -2; f <= 1; f++) {
             for (int r = -2; r <= 2; r++) out.add(new Part(r, 3, f, (r % 2 == 0 ? Blocks.RED_WOOL : Blocks.YELLOW_WOOL).defaultBlockState()));
         }
+        // no lanterns over the counter: the Gilded Merchant's name hangs there (owner's rig look, 6 Dec 2026); the posts' lamps light the stall
         for (int r = -2; r <= 2; r++) out.add(new Part(r, 3, 2, Blocks.RED_WOOL.defaultBlockState()));
-        BlockState lantern = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
-        out.add(new Part(-1, 2, 1, lantern));
-        out.add(new Part(1, 2, 1, lantern));
         return out;
     }
 
