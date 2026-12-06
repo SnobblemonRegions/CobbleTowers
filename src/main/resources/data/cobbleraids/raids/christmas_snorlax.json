@@ -34,6 +34,11 @@
     "curse",
     "icepunch"
   ],
+  "traits": {
+    "aspects": [
+      "snobble_snorlax_santa"
+    ]
+  },
   "rewards": {
     "choices": {
       "all": {}

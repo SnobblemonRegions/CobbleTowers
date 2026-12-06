@@ -45,6 +45,7 @@ public final class TinselPay {
             if (!participant.state().isInRun()) continue;
             UUID id = participant.playerId();
             if (climbs.paidOn(id, year) == 0) climbs.record(id, year, 1);   // the Records Hall line, whatever the box does
+            com.cobbletowers.hub.CommunityTree.hang(server, id, day);          // the Community Tree's ornament, one a day
             if (boxes.paidOn(id, day) > 0) continue;            // one box a day
             boxes.record(id, day, 1);                           // counted as opened before anything is paid: a crash never gives two
             int share = TinselRules.payable(TinselRules.gift(id, day), ledger.paidOn(id, day));
