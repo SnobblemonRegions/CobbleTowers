@@ -2,6 +2,16 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.25 (2026-12-06)
+
+### New
+- The Gingerbread Arch: while Tinselpeak is open, a gingerbread arch stands on the south rim of the Tower Hub fountain. Walk through it to start a Tinselpeak climb, with a host standing by.
+
+### Fixed
+- The Gilded Merchant in Tinselpeak and Hollow's Eve halls stands behind his own stall and faces players instead of the wall.
+- Tower bosses face the party when they appear, and exhibition opponents face their challenger.
+- With SnobblemonServer 2.27.4, the relic card no longer overlaps the tower hints when you take a relic.
+
 ## 1.0.24 (2026-12-06)
 
 ### Fixed
