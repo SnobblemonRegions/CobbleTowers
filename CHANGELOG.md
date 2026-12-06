@@ -2,6 +2,18 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.23 (2026-12-05)
+
+### New
+- Santa Snorlax: the Christmas Day champion on Tinselpeak (24 to 26 Dec) wears a Santa hat, a white beard, a belt with a gold buckle and white cuffs.
+- The Community Tree in the Tower Hub, while Tinselpeak is open: a fir round the fountain's spire. Each player's first Tinselpeak champion clear of the day hangs an ornament on it. Its lower lights come on at 250 ornaments, all its lights at 750 and its star at 1500, each announced to the whole server. On Christmas Day everyone who hung an ornament gets a Gift Box of Tinsel.
+
+### Fixed
+- The holiday boss skins no longer flicker where their scarves, collars, harnesses, crowns, lights and Santa gear meet the body.
+
+### Changed
+- Built against CobbleRaids 0.8.212.
+
 ## 1.0.22 (2026-12-05)
 
 ### New
