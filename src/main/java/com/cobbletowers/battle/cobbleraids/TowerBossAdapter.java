@@ -168,12 +168,40 @@ public final class TowerBossAdapter {
         }
 
         UUID started = ((StartResult.Started) result).encounterId();
+        faceTheParty(level, where, players);
         Binding binding = new Binding(runId, floorIndex, boss.definition(), boss.level());
         BY_ENCOUNTER.put(started, binding);
         ENCOUNTER_BY_RUN.put(runId, started);
         TowerLog.info("Floor {} boss {} started at level {} for {} player(s), encounter {}",
                 floorIndex, boss.definition(), boss.level(), players.size(), started);
         return Optional.of(started);
+    }
+
+    /**
+     * CobbleRaids sets the boss down with no turn, so it faced south whatever way the arena runs (owner's walk, 6 Dec 2026: Tinselpeak's
+     * bosses had their backs to the fight). Turns it, body and head, toward the middle of the party.
+     */
+    private static void faceTheParty(ServerLevel level, BlockPos where, List<ServerPlayer> players) {
+        Vec3 at = Vec3.atBottomCenterOf(where);
+        double x = 0, z = 0;
+        for (ServerPlayer p : players) {
+            x += p.getX();
+            z += p.getZ();
+        }
+        x = x / players.size() - at.x;
+        z = z / players.size() - at.z;
+        if (x * x + z * z < 0.01) return;
+        float yaw = (float) Math.toDegrees(Math.atan2(-x, z));
+        var bosses = level.getEntitiesOfClass(com.cobblemon.mod.common.entity.pokemon.PokemonEntity.class,
+                new net.minecraft.world.phys.AABB(where).inflate(3),
+                // the boss is the wild one on its spot (the party's are owned); found without reaching past CobbleRaids' API
+                e -> e.getPokemon().isWild());
+        for (var boss : bosses) {
+            boss.setYRot(yaw);
+            boss.yRotO = yaw;
+            boss.setYHeadRot(yaw);
+            boss.setYBodyRot(yaw);
+        }
     }
 
     /** A run's drafted effects as CobbleRaids rules, with the floor's own softening of the boss's health folded in. */
