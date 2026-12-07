@@ -2,6 +2,12 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.26 (2026-12-06)
+
+### Changed
+- While Tinselpeak is open, the Community Tree stands in the middle of the Tower Hub in the fountain's place, on a red and white tree skirt. The fountain comes back when the event ends.
+- Players can no longer walk into the Community Tree or through the Gingerbread Arch's pillars. The arch's opening, up a stone step, is still the way in.
+
 ## 1.0.25 (2026-12-06)
 
 ### New
