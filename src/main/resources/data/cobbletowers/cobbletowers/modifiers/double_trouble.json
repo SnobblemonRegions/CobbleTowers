@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "type": "enemy",
   "display_name": "Double Trouble",
   "risk": "severe",
@@ -10,6 +10,42 @@
     "cobbletowers:sharpened_claws"
   ],
   "effect": {
-    "boss_level_offset": 5
+    "boss_level_offset": 5,
+    "battle": [
+      {
+        "op": "phase",
+        "side": "foe",
+        "id": "double_trouble",
+        "when": {
+          "hp_below": 50
+        },
+        "announce": "Double Trouble: the boss rallies for its second half!",
+        "do": [
+          {
+            "op": "boost",
+            "side": "foe",
+            "stat": "atk",
+            "stages": 1
+          },
+          {
+            "op": "boost",
+            "side": "foe",
+            "stat": "spa",
+            "stages": 1
+          },
+          {
+            "op": "boost",
+            "side": "foe",
+            "stat": "spe",
+            "stages": 1
+          },
+          {
+            "op": "resist",
+            "side": "foe",
+            "percent": 80
+          }
+        ]
+      }
+    ]
   }
 }

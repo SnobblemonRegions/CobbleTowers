@@ -27,8 +27,8 @@ and species stand in for one Pokemon (an Echo swaps in its own Pokemon, the mimi
 | --- | --- |
 | Relic damage cap | together the party's damage rules deal at most x1.35 and take at least x0.80 (`cap` op) |
 | Reward percent | drafted percentages add (+20% and +50% is +70%), capped at x3; Raid Points are never multiplied |
-| Clamped levels | each boss level the level cap swallows comes back as +3% boss health |
-| Completion score | under Threat: risk points (minor 1, moderate 2, severe 3; relics 0) instead of the card count |
+| Clamped levels | each boss level the level cap swallows comes back as +5% boss health (3% until 7 Dec 2026) |
+| Completion score | share of risk taken (7 Dec 2026, Threat or not): each challenge draft adds what the picked card risks above minor (minor 0, moderate 1, severe 2; relic drafts skipped) and the most any card in it risked; the chest tier comes from 10 x taken / offered, rounded, against AscensionLib's 0/2/5/8 tiers |
 | `enrage` op | `{"op":"enrage","side":"foe","every":N}`: +1 Atk and SpA every N turns |
 
 Changed cards: War Banner x1.10 damage; Iron Hide x0.92 taken; Berserker's Mask x1.25 damage, 80% HP; Glass Cannon is a
@@ -36,6 +36,15 @@ relic, x1.40 damage, 60% HP; typed charms x1.15; Reckless Banner x1.20 dealt, x1
 Fragile Champion is a relic, boss 85% HP; Sharpened Claws boss +2 levels; Seasoned Ranks boss +3; Double Trouble boss
 +5; Crowded Floor, Mob Rule, Gauntlet and Gambler's Coin enrage the boss every 4, 2, 5 and 4 turns; Golden Idol and
 Giant Slayer move their levels to the boss; Veteran's Medal boss -2; No Setup is severe.
+
+Harder severe cards (7 Dec 2026, owner: players could pick severe cards and still win). Measured with
+`node validation/showdown/challenge_sim.js --showdown-dir <rig>/showdown`: strong level-100 rental teams against every
+tower boss at level 100, with no card a team wins about 80%. Every severe card now costs about 15-28 win points there
+(before: 0-10, apart from Colossus and Mob Rule), moderate cards 3-8:
+Bulwark boss 160% HP, one copy; Field Hospital boss 160% HP; Champion's Vigil also deals x1.15 damage; Double Trouble
+keeps +5 levels and rallies below half health (+1 Atk, SpA, Spe, takes x0.80); Crowded Floor enrages every 3 turns and
+deals x1.15; No Setup's boss starts at +1 Atk and SpA and deals x1.20; No Retreat's boss deals x1.30 with +1 Speed;
+Fortune's Wheel is moderate (a reward gamble worth x1.55 on average, no battle risk).
 
 Not yet: Seasoned Ranks' and Double Trouble's extra rank credits and Unique need an AscensionLib hook; until then they
 are boss levels only.

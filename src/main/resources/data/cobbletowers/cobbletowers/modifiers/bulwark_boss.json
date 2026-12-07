@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "type": "enemy",
   "display_name": "Bulwark",
   "risk": "severe",
   "weight": 55,
-  "stack_limit": 2,
+  "stack_limit": 1,
   "effect": {
-    "boss_health_percent": 130
+    "boss_health_percent": 160
   }
 }

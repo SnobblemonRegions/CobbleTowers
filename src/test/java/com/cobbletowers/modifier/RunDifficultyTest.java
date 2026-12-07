@@ -37,6 +37,34 @@ class RunDifficultyTest {
     }
 
     @Test
+    @DisplayName("the completion score is the share of the risk on offer taken, 0 to 10, whatever the run's length")
+    void completionScore() {
+        Map<ResourceLocation, ModifierDefinition> all = new HashMap<>();
+        for (ModifierDefinition m : new ModifierDefinition[] {card("a", "minor"), card("b", "moderate"), card("c", "severe")}) all.put(m.id(), m);
+        var content = TestRuns.contentWith(all);
+        assertEquals(0, RunDifficulty.excessOf(content, id("a")));
+        assertEquals(1, RunDifficulty.excessOf(content, id("b")));
+        assertEquals(2, RunDifficulty.excessOf(content, id("c")));
+        assertEquals(0, RunDifficulty.excessOf(content, id("gone")), "a card no longer in content");
+        assertEquals(2, RunDifficulty.mostOffered(content, java.util.List.of(id("a"), id("c"), id("b"))));
+        assertEquals(0, RunDifficulty.mostOffered(content, java.util.List.of(id("a"), id("a"))), "all minor: no choice of risk");
+
+        assertEquals(0, RunDifficulty.completionScore(RunModifierState.EMPTY), "no drafts, nothing chosen");
+        RunModifierState safest = RunModifierState.EMPTY;
+        RunModifierState riskiest = RunModifierState.EMPTY;
+        for (int draft = 0; draft < 8; draft++) {
+            safest = safest.withRisk(0, 2);
+            riskiest = riskiest.withRisk(2, 2);
+        }
+        assertEquals(0, RunDifficulty.completionScore(safest), "always the safest card: Bronze");
+        assertEquals(10, RunDifficulty.completionScore(riskiest), "always the riskiest card: the top of the scale");
+        assertEquals(10, RunDifficulty.completionScore(RunModifierState.EMPTY.withRisk(2, 2)), "a short run that took every risk scores the same");
+        RunModifierState half = RunModifierState.EMPTY.withRisk(1, 2).withRisk(1, 2).withRisk(0, 1).withRisk(1, 1);
+        assertEquals(5, RunDifficulty.completionScore(half), "3 of 6: Gold starts here");
+        assertEquals(6, RunDifficulty.completionScore(half.withRisk(1, 1)), "4 of 7 is 5.7, rounded to 6");
+    }
+
+    @Test
     @DisplayName("the labels step at 1, 4, 8 and 13 points, and the line reads well")
     void labels() {
         assertEquals("Standard", RunDifficulty.labelOf(0));
