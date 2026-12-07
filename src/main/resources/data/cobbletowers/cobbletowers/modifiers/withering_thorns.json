@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Withering Thorns",
+  "risk": "minor",
+  "weight": 45,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "sustain"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "boost",
+        "side": "foe",
+        "stat": "atk",
+        "stages": -1
+      },
+      {
+        "op": "boost",
+        "side": "foe",
+        "stat": "spa",
+        "stages": -1
+      }
+    ]
+  }
+}

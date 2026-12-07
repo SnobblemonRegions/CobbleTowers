@@ -1,0 +1,718 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "display_name": "Tinselpeak Rewards",
+  "growth_percent_per_floor": 8,
+  "tiers": {
+    "opponent_defeated": [
+      {
+        "item": "cobbletowers:cobble_dollar",
+        "min_amount": 6,
+        "max_amount": 12,
+        "weight": 90,
+        "min_floor": 1
+      },
+      {
+        "item": "cobblemon:oran_berry",
+        "min_amount": 1,
+        "max_amount": 3,
+        "weight": 30,
+        "min_floor": 1,
+        "max_floor": 4
+      },
+      {
+        "item": "cobblemon:sitrus_berry",
+        "min_amount": 1,
+        "max_amount": 3,
+        "weight": 20,
+        "min_floor": 3,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:lum_berry",
+        "min_amount": 1,
+        "max_amount": 3,
+        "weight": 20,
+        "min_floor": 5,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:aspear_berry",
+        "min_amount": 1,
+        "max_amount": 3,
+        "weight": 10,
+        "min_floor": 1,
+        "max_floor": 5
+      },
+      {
+        "item": "cobblemon:potion",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 35,
+        "min_floor": 1,
+        "max_floor": 4
+      },
+      {
+        "item": "cobblemon:super_potion",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 25,
+        "min_floor": 3,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:ultra_ball",
+        "min_amount": 2,
+        "max_amount": 4,
+        "weight": 25,
+        "min_floor": 2,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:quick_ball",
+        "min_amount": 2,
+        "max_amount": 4,
+        "weight": 20,
+        "min_floor": 2,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:great_ball",
+        "min_amount": 2,
+        "max_amount": 4,
+        "weight": 25,
+        "min_floor": 2,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:antidote",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 5,
+        "min_floor": 1,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:paralyze_heal",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 5,
+        "min_floor": 1,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:awakening",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 5,
+        "min_floor": 1,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:burn_heal",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 5,
+        "min_floor": 1,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:ice_heal",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 5,
+        "min_floor": 1,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:red_apricorn",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 5,
+        "min_floor": 1,
+        "max_floor": 4
+      },
+      {
+        "item": "cobblemon:blue_apricorn",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 5,
+        "min_floor": 1,
+        "max_floor": 4
+      },
+      {
+        "item": "cobblemon:green_apricorn",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 5,
+        "min_floor": 1,
+        "max_floor": 4
+      },
+      {
+        "item": "cobblemon:exp_candy_xs",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 22,
+        "min_floor": 1,
+        "max_floor": 5
+      },
+      {
+        "item": "cobblemon:hyper_potion",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 25,
+        "min_floor": 6,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:ultra_ball",
+        "min_amount": 2,
+        "max_amount": 3,
+        "weight": 25,
+        "min_floor": 6,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:exp_candy_s",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 25,
+        "min_floor": 4,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:exp_candy_m",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 10,
+        "min_floor": 8,
+        "max_floor": 10
+      }
+    ],
+    "floor_cleared": [
+      {
+        "item": "cobbletowers:cobble_dollar",
+        "min_amount": 20,
+        "max_amount": 40,
+        "weight": 70,
+        "min_floor": 1
+      },
+      {
+        "item": "cobblemon:exp_candy_s",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 35,
+        "min_floor": 1,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:exp_candy_m",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 25,
+        "min_floor": 4,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:hyper_potion",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 25,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:revive",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 20,
+        "min_floor": 2,
+        "max_floor": 10
+      },
+      {
+        "item": "minecraft:emerald",
+        "min_amount": 1,
+        "max_amount": 3,
+        "weight": 25
+      },
+      {
+        "item": "cobblemon:pp_up",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 5,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:ultra_ball",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 20,
+        "min_floor": 2,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:quick_ball",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 12,
+        "min_floor": 2,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:hp_up",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 4,
+        "min_floor": 4,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:protein",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 4,
+        "min_floor": 4,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:iron",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 4,
+        "min_floor": 4,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:calcium",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 4,
+        "min_floor": 4,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:zinc",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 4,
+        "min_floor": 4,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:carbos",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 4,
+        "min_floor": 4,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:ice_stone",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon-cards:booster_pack_ice",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 14
+      },
+      {
+        "item": "cobblemon:exp_candy_l",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 8,
+        "min_floor": 8,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:max_revive",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 8,
+        "min_floor": 7,
+        "max_floor": 10
+      }
+    ],
+    "boss_defeated": [
+      {
+        "item": "cobbletowers:rental_key",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 12,
+        "min_floor": 2
+      },
+      {
+        "item": "cobbleraids:raid_points",
+        "min_amount": 2,
+        "max_amount": 5,
+        "weight": 60
+      },
+      {
+        "item": "cobblemon:exp_candy_m",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 35,
+        "min_floor": 1,
+        "max_floor": 6
+      },
+      {
+        "item": "cobblemon:exp_candy_l",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 25,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:revive",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 25,
+        "min_floor": 1,
+        "max_floor": 6
+      },
+      {
+        "item": "minecraft:diamond",
+        "min_amount": 1,
+        "max_amount": 2,
+        "weight": 30
+      },
+      {
+        "item": "cobblemon:ultra_ball",
+        "min_amount": 2,
+        "max_amount": 3,
+        "weight": 20,
+        "min_floor": 2,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:hp_up",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:protein",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:iron",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:calcium",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:zinc",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:carbos",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 3,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:ice_stone",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 14
+      },
+      {
+        "item": "cobblemon:cherish_ball",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 8
+      },
+      {
+        "item": "cobblemon:never_melt_ice",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 8
+      },
+      {
+        "item": "cobblemon:icy_rock",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6
+      },
+      {
+        "item": "cobblemon-cards:booster_pack_ice",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 14
+      },
+      {
+        "item": "cobblemon-cards:booster_pack_ice",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 8
+      },
+      {
+        "item": "cobblemon-cards:booster_pack_psychic",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 8
+      },
+      {
+        "item": "cobbletowers:cobble_dollar",
+        "min_amount": 40,
+        "max_amount": 80,
+        "weight": 40
+      },
+      {
+        "item": "cobblemon:exp_candy_xl",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 8,
+        "min_floor": 8,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:max_revive",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 20,
+        "min_floor": 5,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:pp_up",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 8,
+        "min_floor": 5,
+        "max_floor": 10
+      },
+      {
+        "item": "cobblemon:rare_candy",
+        "min_amount": 1,
+        "max_amount": 1,
+        "weight": 6,
+        "min_floor": 7,
+        "max_floor": 10
+      }
+    ]
+  },
+  "rolls": {
+    "floor_cleared": 1,
+    "boss_defeated": 1
+  },
+  "crown_armor": [],
+  "milestones": {
+    "boss": {
+      "guaranteed": [
+        {
+          "item": "cobblemon:exp_candy_xl",
+          "amount": 1
+        },
+        {
+          "item": "cobblemon-cards:booster_pack_ice",
+          "amount": 1
+        },
+        {
+          "item": "cobbleraids:raid_points",
+          "amount": 10
+        }
+      ],
+      "bonus_rolls": 2,
+      "bonus_pool": [
+        {
+          "item": "cobblemon:exp_candy_l",
+          "min_amount": 1,
+          "max_amount": 2,
+          "weight": 30
+        },
+        {
+          "item": "cobblemon:revive",
+          "min_amount": 1,
+          "max_amount": 2,
+          "weight": 25
+        },
+        {
+          "item": "minecraft:diamond",
+          "min_amount": 2,
+          "max_amount": 4,
+          "weight": 25
+        },
+        {
+          "item": "cobblemon:ice_stone",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 14
+        },
+        {
+          "item": "cobblemon:cherish_ball",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:never_melt_ice",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        }
+      ]
+    },
+    "champion": {
+      "guaranteed": [
+        {
+          "item": "cobblemon:exp_candy_xl",
+          "amount": 1
+        },
+        {
+          "item": "cobblemon-cards:god_pack_ticket",
+          "amount": 1
+        },
+        {
+          "item": "cobbleraids:raid_points",
+          "amount": 25
+        }
+      ],
+      "bonus_rolls": 3,
+      "bonus_pool": [
+        {
+          "item": "cobblemon:exp_candy_l",
+          "min_amount": 2,
+          "max_amount": 3,
+          "weight": 30
+        },
+        {
+          "item": "cobblemon:max_revive",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 15
+        },
+        {
+          "item": "minecraft:diamond",
+          "min_amount": 3,
+          "max_amount": 6,
+          "weight": 25
+        },
+        {
+          "item": "minecraft:netherite_scrap",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 10
+        },
+        {
+          "item": "minecraft:golden_apple",
+          "min_amount": 1,
+          "max_amount": 2,
+          "weight": 20
+        },
+        {
+          "item": "minecraft:enchanted_golden_apple",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 3
+        },
+        {
+          "item": "cobblemon:pp_up",
+          "min_amount": 1,
+          "max_amount": 2,
+          "weight": 10
+        },
+        {
+          "item": "cobblemon:hp_up",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:protein",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:iron",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:calcium",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:zinc",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:carbos",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:ice_stone",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 14
+        },
+        {
+          "item": "cobblemon:cherish_ball",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:never_melt_ice",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 8
+        },
+        {
+          "item": "cobblemon:icy_rock",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 6
+        },
+        {
+          "item": "cobblemon:ice_stone",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 6
+        },
+        {
+          "item": "cobblemon:dawn_stone",
+          "min_amount": 1,
+          "max_amount": 1,
+          "weight": 5
+        }
+      ]
+    }
+  }
+}

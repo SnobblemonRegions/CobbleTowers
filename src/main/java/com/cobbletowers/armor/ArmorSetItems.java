@@ -95,6 +95,8 @@ public final class ArmorSetItems {
 
     private static Map<String, ResourceLocation> wornBy(ServerPlayer player) {
         Map<String, ResourceLocation> worn = new java.util.LinkedHashMap<>();
+        // Polymer can encode a stack with no player context; the lines then show unlit.
+        if (player == null) return worn;
         put(worn, "head", player.getItemBySlot(EquipmentSlot.HEAD));
         put(worn, "chest", player.getItemBySlot(EquipmentSlot.CHEST));
         put(worn, "legs", player.getItemBySlot(EquipmentSlot.LEGS));

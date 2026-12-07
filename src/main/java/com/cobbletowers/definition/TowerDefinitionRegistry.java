@@ -37,6 +37,25 @@ public final class TowerDefinitionRegistry
     /** Rotating trial towers built so far (P46), rebuilt into the content on every reload. */
     private static final java.util.Set<ResourceLocation> ROTATING = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * How far back a reload keeps rebuilding rotating towers. Older ones are dropped (one is added per period, for
+     * ever); a run that still names one rebuilds it through {@link #ensureRotating}.
+     */
+    static final int ROTATING_KEEP_DAYS = 56;
+
+    static {
+        com.cobbletowers.ServerState.onStop(ROTATING::clear);
+    }
+
+    /** Whether a rotating tower's period began more than {@link #ROTATING_KEEP_DAYS} before {@code today}. */
+    static boolean rotatingStale(ResourceLocation id, java.time.LocalDate today) {
+        var parsed = com.cobbletowers.trial.RotatingTowers.parse(id);
+        if (parsed.isEmpty()) return true;
+        long startDay = parsed.get().kind() == TrialPoolDefinition.Kind.DAILY
+                ? parsed.get().number() : parsed.get().number() * 7;
+        return today.toEpochDay() - startDay > ROTATING_KEEP_DAYS;
+    }
+
     /** The content of the last completed reload. Never null. */
     public static TowerContent content() {
         return CONTENT;
@@ -152,6 +171,8 @@ public final class TowerDefinitionRegistry
     @Override
     protected void apply(TowerContent prepared, ResourceManager manager, ProfilerFiller profiler) {
         TowerContent next = prepared;
+        java.time.LocalDate today = com.cobbletowers.trial.TrialService.today();
+        ROTATING.removeIf(id -> rotatingStale(id, today));
         for (ResourceLocation id : ROTATING) {
             TowerContent rebuilt = withRotating(next, id);
             if (rebuilt != null) next = rebuilt;

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "entries": [
+    {
+      "definition": "cobbleraids:christmas_delibird",
+      "weight": 100
+    },
+    {
+      "definition": "cobbleraids:christmas_ninetales",
+      "weight": 90
+    },
+    {
+      "definition": "cobbleraids:christmas_frosmoth",
+      "weight": 90
+    },
+    {
+      "definition": "cobbleraids:christmas_cetitan",
+      "weight": 80
+    },
+    {
+      "definition": "cobbleraids:christmas_stantler",
+      "weight": 80
+    },
+    {
+      "definition": "cobbleraids:empoleon",
+      "weight": 70
+    },
+    {
+      "definition": "cobbleraids:glastrier",
+      "weight": 60
+    }
+  ]
+}

@@ -77,12 +77,13 @@ public final class RouteBookMapPages {
             case ELITE -> "A tougher battle, for a better reward.";
             case REST -> "Fully heal the party.";
             case SHRINE -> "Take a curse: a relic now, a challenge for good.";
-            case FORGE -> "Pay CobbleDollars for a battle relic.";
+            case FORGE -> "Pay Tower Tokens for a battle relic.";
             case LIBRARY -> "Study, and take a scouting relic.";
             case VAULT -> "Crack it: a purse for everyone, or an ambush.";
             case POOL -> "Dive, and swap a relic for a different one.";
-            case MERCHANT -> "Buy from the tower's goblin.";
+            case MERCHANT -> "Relics from the Gilded Merchant, for Tower Tokens.";
             case TRICK_OR_TREAT -> "Open the Jack-o'-Lantern Vault: a treat, or a mimic.";
+            case PRESENT_PILE -> "Open a present: most hold a treat, some hide a Delibird with snowballs.";
             case BOSS -> "The floor's boss. Beat it to go on.";
         };
     }

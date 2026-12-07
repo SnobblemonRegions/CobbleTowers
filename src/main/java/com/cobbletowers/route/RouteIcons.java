@@ -36,6 +36,7 @@ public final class RouteIcons {
         ICONS.put(Stop.POOL, new Icon("pool", Items.HEART_OF_THE_SEA));
         ICONS.put(Stop.MERCHANT, new Icon("shop", Items.EMERALD));
         ICONS.put(Stop.TRICK_OR_TREAT, new Icon("treat", Items.JACK_O_LANTERN));
+        ICONS.put(Stop.PRESENT_PILE, new Icon("present", Items.RED_WOOL));
         ICONS.put(Stop.BOSS, new Icon("boss", Items.WITHER_SKELETON_SKULL));
     }
 

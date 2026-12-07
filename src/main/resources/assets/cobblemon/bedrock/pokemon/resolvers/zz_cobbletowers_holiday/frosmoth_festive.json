@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:frosmoth",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_frosmoth_festive"
+      ],
+      "model": "cobblemon:frosmoth_festive.geo",
+      "texture": "cobblemon:textures/pokemon/0873_frosmoth/frosmoth_festive.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0873_frosmoth/frosmoth_festive_glow.png"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Miser's Lockbox",
+  "risk": "moderate",
+  "weight": 35,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "economy",
+    "risk"
+  ],
+  "effect": {
+    "reward_percent": 120,
+    "battle": [
+      {
+        "op": "damage",
+        "side": "self",
+        "percent": 90,
+        "type": "any"
+      }
+    ]
+  }
+}

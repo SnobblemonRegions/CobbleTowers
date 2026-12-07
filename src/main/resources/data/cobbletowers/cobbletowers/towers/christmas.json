@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "display_name": "Tinselpeak",
+  "ruleset": "cobbletowers:standard",
+  "reward_table": "cobbletowers:christmas",
+  "scouting_profile": "cobbletowers:christmas",
+  "floors": [
+    "cobbletowers:christmas/floor_01",
+    "cobbletowers:christmas/floor_02",
+    "cobbletowers:christmas/floor_03",
+    "cobbletowers:christmas/floor_04",
+    "cobbletowers:christmas/floor_05",
+    "cobbletowers:christmas/floor_06",
+    "cobbletowers:christmas/floor_07",
+    "cobbletowers:christmas/floor_08",
+    "cobbletowers:christmas/floor_09",
+    "cobbletowers:christmas/floor_10"
+  ],
+  "milestones": [
+    "cobbletowers:christmas/boss_05",
+    "cobbletowers:christmas/champion_10"
+  ],
+  "ascension": true,
+  "boss_rush": true,
+  "pedestal_votes": true,
+  "route_map": true,
+  "prep": {
+    "structure": "cobbletowers:christmas_prep",
+    "entry": {
+      "x": 6,
+      "y": 4,
+      "z": 20,
+      "yaw": 270
+    },
+    "vendor": {
+      "x": 25,
+      "y": 4,
+      "z": 33,
+      "yaw": 180
+    },
+    "dais": {
+      "min": [
+        37,
+        6,
+        17
+      ],
+      "max": [
+        42,
+        7,
+        23
+      ]
+    },
+    "door": {
+      "min": [
+        46,
+        6,
+        17
+      ],
+      "max": [
+        46,
+        15,
+        23
+      ]
+    },
+    "threshold": {
+      "min": [
+        51,
+        6,
+        17
+      ],
+      "max": [
+        52,
+        7,
+        23
+      ]
+    },
+    "map": {
+      "min": [
+        13,
+        6,
+        4
+      ],
+      "max": [
+        36,
+        12,
+        4
+      ]
+    }
+  },
+  "window": {
+    "start": "2026-12-18T05:00:00Z",
+    "end": "2027-01-04T05:00:00Z"
+  }
+}

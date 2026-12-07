@@ -73,4 +73,18 @@ class TowerWalletStoreTest {
         assertEquals(40L, restored.balanceOf(PLAYER_A));
         assertEquals(5L, restored.balanceOf(PLAYER_B));
     }
+
+    @Test
+    @DisplayName("one unreadable wallet entry is skipped and the rest still load")
+    void badEntryIsSkipped() {
+        TowerWalletStore store = new TowerWalletStore();
+        store.credit(PLAYER_A, 40);
+        CompoundTag saved = store.save(new CompoundTag(), null);
+        CompoundTag broken = new CompoundTag();
+        broken.putLong("balance", 99);
+        saved.getList("wallets", net.minecraft.nbt.Tag.TAG_COMPOUND).add(0, broken);
+
+        TowerWalletStore loaded = TowerWalletStore.load(saved, null);
+        assertEquals(40L, loaded.balanceOf(PLAYER_A));
+    }
 }

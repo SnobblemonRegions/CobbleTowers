@@ -94,7 +94,10 @@ public final class RunsCommand {
                 .then(operatorCommands()));
     }
 
-    /** Commands a player runs for themselves: no permission. */
+    /**
+     * Commands about a player's own run. No permission check of their own, but they sit under the operator-only /cobbletowers root, so in
+     * practice only operators reach them; players use /tower (leave) and the screens.
+     */
     private static LiteralArgumentBuilder<CommandSourceStack> playerCommands() {
         LiteralArgumentBuilder<CommandSourceStack> group = Commands.literal("runs");
         group.then(Commands.literal("leave").executes(RunsCommand::leave));
@@ -162,6 +165,20 @@ public final class RunsCommand {
                 .executes(context -> winFloor(context, context.getSource().getPlayerOrException()))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> winFloor(context, EntityArgument.getPlayer(context, "player")))));
+        // The Black Market's party purchase, as a player's shop clicks would make it (admin testing and support): buy <player> <card>, agree, no.
+        group.then(op("market")
+                .then(Commands.literal("buy").then(Commands.argument("player", EntityArgument.player())
+                        .then(Commands.argument("card", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 9))
+                                .executes(context -> market(context, com.cobbletowers.blackmarket.BlackMarket.buy(context.getSource().getServer(),
+                                        EntityArgument.getPlayer(context, "player"), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "card")))))))
+                .then(Commands.literal("agree").then(Commands.argument("player", EntityArgument.player())
+                        .executes(context -> market(context, com.cobbletowers.blackmarket.BlackMarket.agree(context.getSource().getServer(),
+                                EntityArgument.getPlayer(context, "player"))))))
+                .then(Commands.literal("no").then(Commands.argument("player", EntityArgument.player())
+                        .executes(context -> market(context, com.cobbletowers.blackmarket.BlackMarket.decline(context.getSource().getServer(),
+                                EntityArgument.getPlayer(context, "player"))))))
+                .then(Commands.literal("show").then(Commands.argument("player", EntityArgument.player())
+                        .executes(context -> marketShow(context, EntityArgument.getPlayer(context, "player"))))));
         // Test tooling that drives the run machine by hand: dev build only.
         if (Dev.present()) {
             group.then(op("create")
@@ -213,6 +230,32 @@ public final class RunsCommand {
     }
 
     /** {@code /cobbletowers runs winfloor [player]}: wins the floor under way for that player's run. */
+    private static int market(CommandContext<CommandSourceStack> context, String reply) {
+        context.getSource().sendSuccess(() -> Component.literal(reply), false);
+        return 1;
+    }
+
+    /** {@code runs market show <player>}: the shelf of the player's Black Market, its prices, what is waiting and what was sold. */
+    private static int marketShow(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        Optional<PersistedRun> run = TowerRuns.forPlayer(target.getUUID());
+        if (run.isEmpty() || !com.cobbletowers.blackmarket.BlackMarket.open(run.get())) {
+            context.getSource().sendFailure(Component.literal("No Black Market is open for " + target.getGameProfile().getName() + "."));
+            return 0;
+        }
+        StringBuilder out = new StringBuilder("Black Market at floor " + run.get().floorIndex() + ":");
+        var cards = com.cobbletowers.blackmarket.BlackMarket.cards(run.get());
+        for (int i = 0; i < cards.size(); i++) {
+            var c = cards.get(i);
+            out.append(" [").append(i).append("] ").append(c.name()).append(" (").append(c.rarity()).append(", ").append(c.price())
+                    .append(c.deal() ? " DEAL was " + c.fullPrice() : "").append(")");
+        }
+        com.cobbletowers.blackmarket.BlackMarket.pending(run.get()).ifPresent(p -> out.append(" | waiting: card ").append(p.offer())
+                .append(", ").append(p.agreed().size()).append(" agreed"));
+        com.cobbletowers.blackmarket.BlackMarket.sold(run.get()).ifPresent(id -> out.append(" | sold: ").append(id));
+        context.getSource().sendSuccess(() -> Component.literal(out.toString()), false);
+        return 1;
+    }
+
     private static int winFloor(CommandContext<CommandSourceStack> context, ServerPlayer target) {
         CommandSourceStack source = context.getSource();
         Optional<PersistedRun> run = TowerRuns.forPlayer(target.getUUID());
@@ -302,11 +345,11 @@ public final class RunsCommand {
         TowerNetworking.sendVendorCatalog(source.getServer(), player, run);
 
         long balance = TowerWalletStore.get(source.getServer()).balanceOf(player.getUUID());
-        source.sendSuccess(() -> Component.literal("CobbleDollars: " + balance).withStyle(ChatFormatting.GOLD), false);
+        source.sendSuccess(() -> Component.literal("Tower Tokens: " + balance).withStyle(ChatFormatting.GOLD), false);
         for (VendorServiceDefinition service : TowerDefinitionRegistry.content().vendorCatalog()) {
             int cap = service.maxPurchasesPerRun();
             String remaining = cap <= 0 ? "unlimited" : (cap - run.purchasesOf(service.id())) + "/" + cap + " left";
-            source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "  %s -- %d CobbleDollars (%s)",
+            source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "  %s -- %d Tower Tokens (%s)",
                     service.displayName(),
                     com.cobbletowers.armor.ArmorBonusEffects.vendorPrice(player, service.priceCobbleDollars()),
                     remaining)), false);
@@ -323,7 +366,7 @@ public final class RunsCommand {
         TowerWalletStore store = TowerWalletStore.get(source.getServer());
         store.credit(player.getUUID(), amount);
         store.checkpoint(source.getServer());
-        source.sendSuccess(() -> Component.literal("Credited " + amount + " CobbleDollars to "
+        source.sendSuccess(() -> Component.literal("Credited " + amount + " Tower Tokens to "
                 + player.getGameProfile().getName()), true);
         return amount;
     }

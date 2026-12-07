@@ -38,6 +38,7 @@ public final class RunTelemetry {
             PersistedRun run = found.get();
             // Per-run gameplay events in AscensionLib's log (floors, arena waits, where and why the run ended).
             TowerTelemetry.onTransition(run, from, to, event);
+            com.cobbletowers.stats.TowerStatsLog.onTransition(run, from, to, startKind(run));
             if (to == RunState.ALLOCATING_INSTANCE && from == RunState.VALIDATING_PARTY) {
                 TuningCounters.bump(server, "run_start.total");
                 TuningCounters.bump(server, "run_start." + startKind(run));

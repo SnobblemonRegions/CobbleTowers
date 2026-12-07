@@ -51,7 +51,12 @@ public final class TrickRules {
 
     /** The mimic that fights in place of the opponent drawn for this slot: the same level, so the difficulty is the floor's, but wearing the vault's costume. */
     public static EncounterSnapshot mimicOf(EncounterSnapshot drawn) {
-        return new EncounterSnapshot(drawn.ordinal(), MIMIC_SPECIES, List.of(MIMIC_ASPECT), drawn.level());
+        return mimicOf(drawn, EventRoom.HOLLOWS_EVE);
+    }
+
+    /** The ambusher of a given event room (P60): its species and costume, at the level the floor drew. */
+    public static EncounterSnapshot mimicOf(EncounterSnapshot drawn, EventRoom room) {
+        return new EncounterSnapshot(drawn.ordinal(), room.mimicSpecies(), room.mimicAspects(), drawn.level());
     }
 
     public enum Result { TREAT, TRICK }
@@ -62,7 +67,12 @@ public final class TrickRules {
      * same opponents but not the same vault, so nobody can read the coin off a code, or write a code to choose it.
      */
     public static Result roll(long runSeed, int floorIndex) {
-        return Math.floorMod(EncounterSeed.of(runSeed, floorIndex, ORDINAL_BASE), 100) < TRICK_PERCENT ? Result.TRICK : Result.TREAT;
+        return roll(runSeed, floorIndex, TRICK_PERCENT);
+    }
+
+    /** The same coin with a room's own odds (P60: the Present Pile is a trick 40% of the time). Same draw, so 50 reads exactly as before. */
+    public static Result roll(long runSeed, int floorIndex, int trickPercent) {
+        return Math.floorMod(EncounterSeed.of(runSeed, floorIndex, ORDINAL_BASE), 100) < trickPercent ? Result.TRICK : Result.TREAT;
     }
 
     /** Whether this treat also hands over a relic. */

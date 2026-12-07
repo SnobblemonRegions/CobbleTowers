@@ -28,6 +28,7 @@ final class FloorPayout {
         Optional<PersistedRun> found = TowerRuns.get(binding.runId());
         if (found.isEmpty()) return;
         PersistedRun run = found.get();
+        if (com.cobbletowers.tutorial.Tutorial.isTutorial(run.towerId())) return;          // the replayable tutorial pays nothing (25 Nov 2026)
         TowerContent content = TowerDefinitionRegistry.content();
         String outcome = result.outcome().name();
         List<UUID> members = run.participants().stream()
@@ -59,6 +60,16 @@ final class FloorPayout {
         int from = AscensionLibRewards.segmentStart(
                 floor -> content.milestoneAt(run.towerId(), floor).isPresent(), binding.floorIndex());
         var tower = content.towers().get(run.towerId());
+        if (tower != null) {
+            // Tinselpeak (P60): Tinsel for the floor-5 boss and each cycle's champion; nothing elsewhere, outside the window or in practice.
+            com.cobbletowers.trick.TinselPay.queue(server, run, tower, binding.floorIndex(), com.cobbletowers.trick.TinselRules.milestone(
+                    tower.contentFloor(binding.floorIndex()), tower.floorCount(), tower.ascensionOf(binding.floorIndex())), "milestone");
+            if (tower.contentFloor(binding.floorIndex()) == tower.floorCount()) {
+                com.cobbletowers.trick.TinselPay.gift(server, run, tower, binding.floorIndex());
+                content.milestoneAt(run.towerId(), binding.floorIndex()).ifPresent(milestone ->
+                        com.cobbletowers.trick.TinselPay.christmasStar(server, run, tower, binding.floorIndex(), milestone));
+            }
+        }
         if (tower != null && tower.contentFloor(binding.floorIndex()) == tower.floorCount() && AscensionLibRewards.supportsCompletion()) {
             // A cycle's champion is the hour-long completion chest, scored by the run's challenge cards, its Ascension cycle and whether no player
             // Pokemon fainted during the cycle (the mastery stats reset at the cycle's first floor).

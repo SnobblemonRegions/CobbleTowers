@@ -26,7 +26,7 @@ class BattleIndexTest {
 
     private UUID add(Binding bound) {
         UUID battle = UUID.randomUUID();
-        index.register(battle, bound, 20_000);
+        index.register(battle, bound);
         return battle;
     }
 
@@ -40,14 +40,12 @@ class BattleIndexTest {
         assertEquals(1, index.byBattle.size());
         assertEquals(1, index.byRun.get(RUN).size());
         assertEquals(1, index.lastActivity.size());
-        assertEquals(1, index.probeAt.size());
 
         assertEquals(bound, index.forget(battle));
 
         assertTrue(index.byBattle.isEmpty());
         assertTrue(index.byRun.isEmpty());
         assertTrue(index.lastActivity.isEmpty());
-        assertTrue(index.probeAt.isEmpty());
         assertEquals(0, index.turns.size());
         assertEquals(0, index.stalls.size());
     }
@@ -69,7 +67,6 @@ class BattleIndexTest {
         assertEquals(1, index.byRun.get(RUN).size());
         assertEquals(1, index.byBattle.size());
         assertTrue(index.byBattle.values().iterator().next().exhibition());
-        assertEquals(0, index.probeAt.size());
     }
 
     @Test

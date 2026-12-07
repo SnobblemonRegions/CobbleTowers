@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Adrenaline Vial",
+  "risk": "minor",
+  "weight": 40,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "offense"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "phase",
+        "side": "self",
+        "id": "adrenaline_vial",
+        "when": {
+          "hp_below": 40
+        },
+        "announce": "The Adrenaline Vial kicks in!",
+        "text": "When your lead drops below 40% HP, it gains +2 Attack and +2 Sp. Atk",
+        "tone": "good",
+        "do": [
+          {
+            "op": "boost",
+            "side": "self",
+            "stat": "atk",
+            "stages": 2
+          },
+          {
+            "op": "boost",
+            "side": "self",
+            "stat": "spa",
+            "stages": 2
+          }
+        ]
+      }
+    ]
+  }
+}

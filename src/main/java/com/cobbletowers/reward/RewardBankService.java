@@ -44,6 +44,39 @@ public final class RewardBankService {
     }
 
     /**
+     * The commit key of a run's final payout: the risk bonus and the day's completion are settled once, under it, even
+     * when the floor the run ended on had already banked on arrival.
+     */
+    static String finalKey(UUID runId) {
+        return "run:" + runId + ":final:granted";
+    }
+
+    /** Whether arriving at run floor {@code floorIndex} banks: a milestone that banks, or the end of an Ascension cycle (P30). */
+    static boolean banksOnArrival(TowerContent content, TowerDefinition tower, int floorIndex) {
+        return content.milestoneAt(tower.id(), floorIndex).map(MilestoneDefinition::banksRewards).orElse(false)
+                || tower.ascension() && com.cobbletowers.ascension.AscensionPolicy.isCycleEnd(floorIndex, tower.floorCount());
+    }
+
+    /** The run floor of the payout point before the one the run stands on, or 0 when there was none. */
+    static int previousBankFloor(TowerContent content, PersistedRun run) {
+        TowerDefinition tower = content.towers().get(run.towerId());
+        if (tower == null) return 0;
+        for (int floor = run.floorIndex() - 1; floor >= 1; floor--) {
+            if (banksOnArrival(content, tower, floor)) return floor;
+        }
+        return 0;
+    }
+
+    /** The ledger the run banked on arrival at the floor it stands on: from the payout point before it, through this floor. */
+    static List<LedgerEntry> lastBankedStretch(PersistedRun run, int previousBankFloor) {
+        List<LedgerEntry> priced = new ArrayList<>();
+        for (LedgerEntry entry : run.ledger()) {
+            if (entry.floorIndex() > previousBankFloor && entry.floorIndex() <= run.floorIndex()) priced.add(entry);
+        }
+        return List.copyOf(priced);
+    }
+
+    /**
      * Whether this arrival is a real payout point, and the table to price it from. At INTERMISSION only a milestone
      * floor pays; COMPLETED and CASHED_OUT always pay what remains.
      */
@@ -51,15 +84,7 @@ public final class RewardBankService {
         TowerDefinition tower = content.towers().get(run.towerId());
         if (tower == null) return Optional.empty();
         if (run.state() == RunState.RECOVERY_REQUIRED) return Optional.empty();   // only through bankParked
-        if (run.state() == RunState.INTERMISSION) {
-            boolean banks = content.milestoneAt(run.towerId(), run.floorIndex())
-                    .map(MilestoneDefinition::banksRewards)
-                    .orElse(false)
-                    // The end of an Ascension cycle always banks (P30): it is where the team may cash out.
-                    || tower.ascension() && com.cobbletowers.ascension.AscensionPolicy.isCycleEnd(
-                            run.floorIndex(), tower.floorCount());
-            if (!banks) return Optional.empty();
-        }
+        if (run.state() == RunState.INTERMISSION && !banksOnArrival(content, tower, run.floorIndex())) return Optional.empty();
         return content.rewardTable(tower.rewardTableId());
     }
 
@@ -148,7 +173,7 @@ public final class RewardBankService {
      * it.
      */
     public static void bank(MinecraftServer server, UUID runId, long now) {
-        bank(server, runId, now, false);
+        bank(server, runId, now, false, true);
     }
 
     /**
@@ -157,38 +182,55 @@ public final class RewardBankService {
      * for finishing or cashing out). Only for a run in RECOVERY_REQUIRED; idempotent like {@link #bank}.
      */
     public static void bankParked(MinecraftServer server, UUID runId, long now) {
-        bank(server, runId, now, true);
+        bank(server, runId, now, true, false);
     }
 
-    private static void bank(MinecraftServer server, UUID runId, long now, boolean parked) {
+    /**
+     * @param live a transition is ending the run now. Only then is a final payout settled on a floor that already banked
+     *             on arrival; the restart sweep does not, so runs finished before final keys existed are not paid twice.
+     */
+    private static void bank(MinecraftServer server, UUID runId, long now, boolean parked, boolean live) {
         Optional<PersistedRun> found = TowerRuns.get(runId);
         if (found.isEmpty()) return;
         PersistedRun run = found.get();
-        if (run.floorIndex() <= run.lastBankedFloor()) return;
+        boolean terminal = !parked && (run.state() == RunState.COMPLETED || run.state() == RunState.CASHED_OUT);
+        // A milestone or a cycle end banks on arrival; a team that then cashes out (or finishes) there still has its
+        // final payout due: the risk bonus on that stretch and the day's completion. Until 1 Dec 2026 this returned here,
+        // so cashing out at the floor-5 boss never counted against the daily budget and never paid the bonus.
+        boolean settleOnly = false;
+        if (run.floorIndex() <= run.lastBankedFloor()) {
+            if (!terminal || !live || run.hasCommitted(finalKey(runId))) return;
+            settleOnly = true;
+        }
 
         TowerContent content = TowerDefinitionRegistry.content();
         Optional<RewardTableDefinition> table = parked ? parkedTable(content, run) : bankPoint(content, run);
         if (table.isEmpty()) return;
 
-        String key = grantKey(runId, run.floorIndex());
+        String key = settleOnly ? finalKey(runId) : grantKey(runId, run.floorIndex());
         if (run.hasCommitted(key)) return;
 
-        List<LedgerEntry> priced = unbanked(run);
+        // The stretch the arrival bank priced, priced again from the same seed: the same grants, so the bonus is exactly theirs.
+        List<LedgerEntry> priced = settleOnly ? lastBankedStretch(run, previousBankFloor(content, run)) : unbanked(run);
         ModifierEffects effects = DraftService.effects(run);
         List<RewardValuation.Grant> grants = RewardValuation.value(lootSeed(run), priced, table.get(), effects,
                 DraftService.customs(run), content.towers().get(run.towerId()).ascension() ? content.towers().get(run.towerId()).floorCount() : 0,
                 id -> content.milestoneKindOf(id), com.cobbletowers.season.SeasonSpotlight.weights(run.towerId()));
         // A daily or weekly trial pays its loot to the one scored attempt only; a practice run banks nothing from the tower's table.
         if (PracticeTrialReward.isPractice(run.options())) grants = List.of();
+        // The Tutorial Tower pays nothing from a table (25 Nov 2026): it can be replayed; its one reward is the first-clear kit.
+        if (com.cobbletowers.tutorial.Tutorial.isTutorial(run.towerId())) grants = List.of();
         // The risk bonus is paid once, with the final payout of the tower: the run is over (completed or cashed out).
-        if (run.state() == RunState.COMPLETED || run.state() == RunState.CASHED_OUT) {
+        if (terminal) {
             int bonus = riskBonusPercent(content, run);
             com.cobbletowers.mastery.TuningCounters.bump(server, "risk_bonus.final_payouts");
             if (bonus > 0) {
                 com.cobbletowers.mastery.TuningCounters.bump(server, "risk_bonus.payouts_with_bonus");
                 com.cobbletowers.mastery.TuningCounters.add(server, "risk_bonus.percent_sum", bonus);
-                grants = RiskReward.apply(grants, bonus);
+                grants = settleOnly ? RiskReward.bonusOnly(grants, bonus) : RiskReward.apply(grants, bonus);
                 TowerLog.info("Run {} final payout carries a +{}% risk bonus", runId, bonus);
+            } else if (settleOnly) {
+                grants = List.of();
             }
         }
         List<UUID> participants = currentParticipants(run);
@@ -204,10 +246,14 @@ public final class RewardBankService {
             }
         }
 
-        TowerRuns.save(server, run.banked(run.floorIndex(), key, now), true);
+        PersistedRun banked = run.banked(run.floorIndex(), key, now);
+        if (terminal && !settleOnly) banked = banked.committed(finalKey(runId), now);
+        TowerRuns.save(server, banked, true);
         TowerLog.info("Run {} banked its rewards through floor {}: {}", runId, run.floorIndex(), grants);
+        com.cobbletowers.stats.TowerStatsLog.payout(run, grants.stream().map(g -> g.item() + "x" + g.amount() + (g.perPlayer() ? " each" : "")).toList(), trickCut);
 
-        if (grants.isEmpty() || participants.isEmpty()) return;
+        if (participants.isEmpty()) return;
+        if (grants.isEmpty() && !settleOnly) return;   // a settlement with no bonus still counts the day's completion below
 
         TowerPendingRewardStore store = TowerPendingRewardStore.get(server);
         // Repeat completions in a trial day pay less of the tower's own loot (a trial is already limited to one scored attempt).
@@ -225,6 +271,7 @@ public final class RewardBankService {
                 for (UUID playerId : participants) {
                     if (!kept(run, position, playerId, percent)) continue;
                     store.add(playerId, new PendingTowerReward(runId, run.floorIndex(), grant.item(), grant.amount(), now));
+                    com.cobbletowers.stats.TowerStatsLog.rewardBanked(runId, playerId, run.floorIndex(), grant.item(), grant.amount());
                 }
             } else {
                 // Rotated by floor and position so a one-item grant does not always reach the first player.
@@ -233,6 +280,7 @@ public final class RewardBankService {
                     if (!kept(run, position, share.getKey(), percent)) continue;
                     store.add(share.getKey(),
                             new PendingTowerReward(runId, run.floorIndex(), grant.item(), share.getValue(), now));
+                    com.cobbletowers.stats.TowerStatsLog.rewardBanked(runId, share.getKey(), run.floorIndex(), grant.item(), share.getValue());
                 }
             }
             position++;

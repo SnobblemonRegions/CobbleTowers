@@ -53,7 +53,11 @@ public final class TowerWalletStore extends TowerStore {
         ListTag wallets = tag.getList(WALLETS, Tag.TAG_COMPOUND);
         for (int i = 0; i < wallets.size(); i++) {
             CompoundTag walletTag = wallets.getCompound(i);
-            store.balances.put(walletTag.getUUID(PLAYER_ID), walletTag.getLong(BALANCE));
+            try {
+                store.balances.put(walletTag.getUUID(PLAYER_ID), walletTag.getLong(BALANCE));
+            } catch (RuntimeException ex) {
+                com.cobbletowers.TowerLog.error("Skipped unreadable wallet entry {}: {}", i, walletTag, ex);
+            }
         }
         return store;
     }

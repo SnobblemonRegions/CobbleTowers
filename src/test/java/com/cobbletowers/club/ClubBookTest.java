@@ -174,4 +174,33 @@ class ClubBookTest {
         assertEquals(Result.ALREADY_CLAIMED, restored.claim(B, "2026-W41"), "a claim made before a restart is still made");
         assertEquals(Result.OK, restored.claim(A, "2026-W41"));
     }
+
+    @Test
+    @DisplayName("disbanding the club a player claimed in does not let them claim again elsewhere, even after a restart")
+    void claimSurvivesDisband() {
+        TowerClubStore store = new TowerClubStore();
+        ClubBook book = store.book();
+        book.create(A, "Ash", "Tidal_Crew", "tc", 0L);
+        book.addWeekClears(book.find("Tidal_Crew").orElseThrow(), ClubBook.WEEKLY_GOAL, "2026-W41");
+        assertEquals(Result.OK, book.claim(A, "2026-W41"));
+        assertEquals(Result.OK, book.disband(A));
+
+        book.create(B, "Bo", "Other_Crew", "oc", 0L);
+        book.join(A, "Ash", "Other_Crew");
+        book.addWeekClears(book.find("Other_Crew").orElseThrow(), ClubBook.WEEKLY_GOAL, "2026-W41");
+        assertEquals(Result.ALREADY_CLAIMED, book.claim(A, "2026-W41"), "the club is gone but the claim is not");
+
+        ClubBook restored = TowerClubStore.load(store.save(new CompoundTag(), null), null).book();
+        assertEquals(Result.ALREADY_CLAIMED, restored.claim(A, "2026-W41"), "the claim survives a restart");
+        assertEquals(Result.OK, restored.claim(B, "2026-W41"));
+    }
+
+    @Test
+    @DisplayName("a blank tag defaults to the name's first letters and digits, so an underscore in the name no longer breaks it")
+    void defaultTag() {
+        assertEquals("Tida", ClubService.defaultTag("Tidal_Crew"));
+        assertEquals("abcd", ClubService.defaultTag("a_b_c_d_e"));
+        assertTrue(ClubBook.validTag(ClubService.defaultTag("ab_cd")));
+        assertEquals(Result.OK, new ClubBook().create(A, "Ash", "a_bc", ClubService.defaultTag("a_bc"), 0L));
+    }
 }

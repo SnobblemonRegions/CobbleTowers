@@ -26,8 +26,8 @@ class BattleOutcomeTest {
     }
 
     @Test
-    @DisplayName("a tie (no winners) counts as a win for the player")
-    void tieIsAPlayerWin() {
-        assertTrue(BattleOutcome.playerWon(List.of(), PLAYER));
+    @DisplayName("a tie (no winners) is not a win: an exhibition pays only on a win")
+    void tieIsNotAWin() {
+        assertFalse(BattleOutcome.playerWon(List.of(), PLAYER));
     }
 }

@@ -34,6 +34,10 @@ public final class TowerNetworking {
         PayloadTypeRegistry.playS2C().register(TowerHallStatePayload.TYPE, TowerHallStatePayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(TrackStatePayload.TYPE, TrackStatePayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(SpectatorPanelPayload.TYPE, SpectatorPanelPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(RelicRevealPayload.TYPE, RelicRevealPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(RelicShelfPayload.TYPE, RelicShelfPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(PartyHudPayload.TYPE, PartyHudPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(TowerCuePayload.TYPE, TowerCuePayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(HauntedRareTrayPayload.TYPE, HauntedRareTrayPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(RewardRevealPayload.TYPE, RewardRevealPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(VendorCatalogPayload.TYPE, VendorCatalogPayload.STREAM_CODEC);
@@ -57,11 +61,6 @@ public final class TowerNetworking {
     }
 
     private static final ActionRate ACTION_RATE = new ActionRate();
-
-    /** Hands a client's action to the server thread, where it is taken like any other. */
-    private static void queue(MinecraftServer server, ServerPlayer player, Runnable action) {
-        server.execute(() -> guarded(player, action));
-    }
 
     /**
      * A screen action from a client, whichever transport it came by: rate-limited, and a fault ends that action, not the
@@ -172,7 +171,17 @@ public final class TowerNetworking {
             case STAY -> IntermissionService.cashOut(server, player, false);
             case VENDOR -> IntermissionService.vendor(server, player);
             case REFRESH -> "";
+            case MARKET_BUY -> com.cobbletowers.blackmarket.BlackMarket.buy(server, player, payload.argument());
+            // the argument is the card the shop showed, plus one; 0 is a page that does not send it, and is not checked
+            case MARKET_AGREE -> com.cobbletowers.blackmarket.BlackMarket.agree(server, player, payload.argument() - 1);
+            case MARKET_NO -> com.cobbletowers.blackmarket.BlackMarket.decline(server, player);
         };
+        if (payload.action().name().startsWith("MARKET_")) {
+            // the shop stays up: its own refresh carries the reply (BlackMarket.refreshShops); the line also reaches the action bar
+            if (!reply.isEmpty()) player.displayClientMessage(net.minecraft.network.chat.Component.literal(reply), true);
+            com.cobbletowers.runtime.TowerRuns.forPlayer(player.getUUID()).ifPresent(run -> sendVendorCatalog(server, player, run, reply));
+            return;
+        }
         if (payload.action() != IntermissionActionPayload.Action.VENDOR) {
             IntermissionService.openScreen(server, player, reply);
         }
@@ -203,6 +212,8 @@ public final class TowerNetworking {
         ParticipantService.runOf(buyer.getUUID())
                 .ifPresent(current -> sendVendorCatalog(server, buyer, current, message));
         if (result == VendorPurchaseService.Result.SUCCESS) {
+            // The Gilded Merchant bows to the sale in the world, as the counter screen shows it (P59).
+            com.cobbletowers.vendor.VendorNpc.bowFor(server, run.get());
             // The party's health or status may have changed (a heal): the intermission screen behind the vendor shows it, so it is sent again,
             // to the buyer and to the teammate who got the service.
             IntermissionService.refresh(server, buyer);
@@ -224,7 +235,11 @@ public final class TowerNetworking {
     public static void sendVendorCatalog(MinecraftServer server, ServerPlayer player, PersistedRun run, String message) {
         TowerContent content = TowerDefinitionRegistry.content();
         long balance = TowerWalletStore.get(server).balanceOf(player.getUUID());
+        // Only what is sold where the vendor is open now: the preparation room's stand sells run supplies only (P59).
+        com.cobbletowers.definition.VendorPlace place = com.cobbletowers.vendor.VendorNpc.openPlace(run)
+                .orElse(com.cobbletowers.definition.VendorPlace.ATRIUM);
         List<VendorCatalogPayload.Entry> entries = content.vendorCatalog().stream()
+                .filter(service -> service.soldAt(place))
                 .map(service -> catalogEntry(service, run, player))
                 .toList();
         // Everyone still in the run, the caller first: the picker defaults to "yourself".
@@ -237,7 +252,9 @@ public final class TowerNetworking {
             if (participant.playerId().equals(player.getUUID())) team.add(0, entry);
             else team.add(entry);
         }
-        sendVendorCatalog(player, new VendorCatalogPayload(balance, entries, team, message));
+        VendorCatalogPayload.Shop shop = com.cobbletowers.vendor.ShopView.build(server, player, run, content, place, balance,
+                team.stream().map(VendorCatalogPayload.Teammate::id).toList());
+        sendVendorCatalog(player, new VendorCatalogPayload(balance, entries, team, message, shop));
     }
 
     private static VendorCatalogPayload.Entry catalogEntry(VendorServiceDefinition service, PersistedRun run,

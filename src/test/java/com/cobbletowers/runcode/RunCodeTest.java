@@ -3,6 +3,7 @@ package com.cobbletowers.runcode;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import net.minecraft.resources.ResourceLocation;
@@ -74,5 +75,21 @@ class RunCodeTest {
         assertTrue(RunCode.decode("").isEmpty());
         assertTrue(RunCode.decode(null).isEmpty());
         assertTrue(RunCode.decode("XX1-test-std-0-5-0").isEmpty());
+    }
+
+    @Test
+    @DisplayName("a dot inside a namespace or path round-trips, and a code made before dots were escaped still reads")
+    void dotsRoundTrip() {
+        for (ResourceLocation tower : List.of(
+                ResourceLocation.fromNamespaceAndPath("cobbletowers", "v1.2_tower"),
+                ResourceLocation.fromNamespaceAndPath("my.pack", "a.b-c"),
+                ResourceLocation.fromNamespaceAndPath("other-mod", "plain"))) {
+            String code = RunCode.encode(tower, Optional.of(tower), 4, 77L);
+            assertEquals(new RunCode.Decoded(tower, Optional.of(tower), 4, 77L), RunCode.decode(code).orElseThrow(), code);
+        }
+        // Hand-built the old way: namespace dot, tilde for the hyphen, no other escapes.
+        String body = "CT1-other~mod.my~tower-std-0-5";
+        String old = body + "-" + RunCode.check(body);
+        assertEquals(ResourceLocation.fromNamespaceAndPath("other-mod", "my-tower"), RunCode.decode(old).orElseThrow().tower());
     }
 }

@@ -91,6 +91,38 @@ Verification state of what this release adds; the items are in `docs/releases/1.
 - [x] 2026-11-07: the floor clear no longer opens the route screen by itself; the map opens on request (`/cobbletowers play route`). Owner confirmed it works as intended.
 - [x] 2026-11-07: the bridge's Progress tab, Mastery, Trials, the rewards popup and the modifier vote look right after this week's fixes (owner screenshots; owner confirmed they work as intended).
 
+## Open for 1.0.17 (added 2026-11-30)
+
+What this release adds is in `CHANGELOG.md` (PRs #42 to #47). Each feature was checked on rig 2 in its own PR; nothing below has been seen by a real player yet.
+
+- [ ] **Snobblemon Client 2.26.0 carries the Black Market tab.** It comes from SnobblemonRegions/SnobbleGUIOverhaul#34, merged 2026-11-30. Confirm the 2.26.0 build players download includes it; without it the Gilded Merchant's Black Market tab doesn't open.
+- [ ] **Black Market purchase by hand.** Clicking in the shop was never proven live (synthetic clicks don't reach the game window), so it was driven with `cobbletowers runs market`. A real party should buy a relic: one asks, the others agree, and each pays their share. Runs already in progress when 1.0.17 deploys will see their remaining route change.
+- [ ] **Season Keep, by a real player** (`docs/design/season-keep/CRITIQUE.md`, "Not seen yet"):
+  - a right-click opens the season screen;
+  - a live haul: the rope shortens with the lid and the winch wheel turns beside the west wall;
+  - a crystal changes from dull to lit, which needs a player who hasn't yet cleared that tower's cycle.
+- [ ] **Floor 10 with two players.** The TOWER CONQUERED title waiting for the Completion screen, and the cash-out vote count on the stand ("n of m voted").
+- [ ] **Gate Altar hovers with a party.** Each player should see only their own hover.
+- [x] **The release jar is clean** (2026-11-30). `CobbleTowers-1.0.17+fabric-1.21.1.jar`, from a plain `./gradlew build` with tests green, has none of `com/cobbletowers/dev/`, `ScreenshotHarness` or `towers/test.json`, and its `fabric.mod.json` says 1.0.17.
+- [ ] **Deploy together:** CobbleTowers 1.0.17, CobbleRaids 0.8.210 (pin unchanged), AscensionLib 1.1.1, and SnobblemonServer 2.26.0. This is the set rig 2 runs.
+
+## Open for 1.0.18 (added 2026-12-02)
+
+Players last had 1.0.14, so this release also ships everything in 1.0.15 to 1.0.17 (player notes: `docs/releases/1.0.18.md`). Everything listed under "Open for 1.0.17" above is still open. New in 1.0.18 are the Gate Altar, Season Keep bay and trophy redesigns (#49 to #51) and the pre-release audit fixes (#52).
+
+- [ ] **Audit fixes that were not seen in game** (#52). Unit tests pass for all of them, but each wants a rig 2 check:
+  - the spectator teleport block (the rig automation couldn't get past the spectator menu's top level);
+  - Hub protection from outside: placing against the wall, TNT, pistons, fluids, fire, projectiles;
+  - a Tower Key or Route Map refused by a shulker box, and a key kept rather than dropped on logout or with a full inventory;
+  - the floor-5 cash-out paying its risk bonus and counting toward the daily limit;
+  - the leftover Halloween booth taken down after a restart.
+- [x] **Confirmed in game in #52:** a rental keeps its held item, and dying in a tower keeps items and XP.
+- [ ] **Stone and Ascended trophies in game.** Seen only in Blockbench; TestPilot4 holds neither.
+- [ ] **Snobblemon UI page:** the Black Market "agree" should send the offer number so stale votes are refused (until then, agree works but skips that check).
+- [ ] **Still open from #52:** a player rejoining between floors into a cell being cleared, and the prep-room key refund after a restart.
+- [ ] **The release jar is clean.** Check `CobbleTowers-1.0.18+fabric-1.21.1.jar` for `com/cobbletowers/dev/`, `ScreenshotHarness` and `towers/test.json`, and that its `fabric.mod.json` says 1.0.18.
+- [ ] **Deploy together:** CobbleTowers 1.0.18, CobbleRaids 0.8.210, AscensionLib 1.1.1, SnobblemonServer 2.26.0; players on Snobblemon Client 2.26.0.
+
 ## Already in good shape (this session)
 
 Close button on every screen, Hall banner, bundled UI font with a toggle, modifier art per effect, risk payout, draw cost (Hall draw 3.1 to 1.0 ms), and Iris + Sodium with a shader pack verified for the Hall, modifier selection and the rental pack opening.

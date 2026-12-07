@@ -64,12 +64,14 @@ public final class EchoDuels {
         TowerEchoStore echoes = TowerEchoStore.get(server);
         if (echoId != null) echoes.recordResult(echoId, !playerWon);
         if (playerWon) {
-            TowerWalletStore.get(server).credit(binding.playerId(), EchoPolicy.DUEL_REWARD);
+            TowerWalletStore wallets = TowerWalletStore.get(server);
+            wallets.credit(binding.playerId(), EchoPolicy.DUEL_REWARD);
+            wallets.checkpoint(server);
             com.cobbletowers.season.SeasonProgressService.award(server, binding.playerId(),
                     com.cobbletowers.season.SeasonPoints.Source.ECHO_DUEL, 0, false);
             if (player != null) {
                 player.sendSystemMessage(Component.literal("You won the Echo Duel: +" + EchoPolicy.DUEL_REWARD
-                        + " CobbleDollars. Your party was not touched."));
+                        + " Tower Tokens. Your party was not touched."));
             }
         } else if (player != null) {
             player.sendSystemMessage(Component.literal("The Echo won this time. Nothing was lost: your party was not touched."));
