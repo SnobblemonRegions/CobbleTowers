@@ -98,9 +98,9 @@ public record ModifierEffects(
     }
 
     /** Balance phase 2: boss health added per level the cap took away. */
-    public static final int BOSS_HEALTH_PERCENT_PER_CLAMPED_LEVEL = 3;
+    public static final int BOSS_HEALTH_PERCENT_PER_CLAMPED_LEVEL = 5;
 
-    /** These effects with {@code levels} clamped-away boss levels returned as health (+3% each). */
+    /** These effects with {@code levels} clamped-away boss levels returned as health (+5% each; 3% until 7 Dec 2026, too little to feel). */
     public ModifierEffects withClampedLevels(int levels) {
         if (levels <= 0) return this;
         int health = bossHealthPercent * (100 + BOSS_HEALTH_PERCENT_PER_CLAMPED_LEVEL * levels) / 100;

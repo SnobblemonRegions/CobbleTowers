@@ -71,17 +71,15 @@ final class FloorPayout {
             }
         }
         if (tower != null && tower.contentFloor(binding.floorIndex()) == tower.floorCount() && AscensionLibRewards.supportsCompletion()) {
-            // A cycle's champion is the hour-long completion chest, scored by the run's challenge cards, its Ascension cycle and whether no player
+            // A cycle's champion is the hour-long completion chest, scored by the share of the risk on offer its party chose, its Ascension cycle and whether no player
             // Pokemon fainted during the cycle (the mastery stats reset at the cycle's first floor).
             var stats = com.cobbletowers.persistence.TowerRunStatsStore.get(server).peek(run.runId());
             boolean flawless = stats != null && stats.faints == 0;
             int cycle = tower.ascensionOf(binding.floorIndex());
             int band = com.cobbletowers.ascension.ThreatPolicy.bandFor(run.options().entryThreat(), cycle, true);
-            // Balance phase 2: under Threat the chest is scored by risk points (minor 1, moderate 2, severe 3; relics 0),
-            // so one severe card counts for more than three minor ones. Ascension is already in the band.
-            int score = band > 0
-                    ? com.cobbletowers.modifier.RunDifficulty.of(content, run.modifiers(), 0).points()
-                    : run.modifiers().accumulated().size();
+            // Scored by the share of the risk on offer the party took, 0 to 10, with or without Threat (7 Dec 2026): card counts and raw risk
+            // points measured run length and made nearly every completion Mythic. AscensionLib adds the cycle and flawless parts.
+            int score = com.cobbletowers.modifier.RunDifficulty.completionScore(run.modifiers());
             AscensionLibRewards.settleCompletion(server, result.encounterId(), outcome, binding.floorIndex(),
                     cycle, score, flawless, run.towerId().toString(), members, now, band);
             return;

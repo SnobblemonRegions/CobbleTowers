@@ -377,6 +377,12 @@ public final class DraftService {
                 : draft.lockIn()
                         ? run.modifiers().lockingIn(won).withDraft(resolved)
                         : run.modifiers().accumulating(won, draft.floorIndex() + 1).withDraft(resolved);
+        if (!draft.relic()) {
+            // A challenge draft (or a Lock-In) is a choice of risk: keep what the party took above a minor card and the most it could have
+            // taken, for the completion chest's score. A relic draft is a boon, not a risk.
+            TowerContent content = TowerDefinitionRegistry.content();
+            next = next.withRisk(RunDifficulty.excessOf(content, won), RunDifficulty.mostOffered(content, resolved.cards()));
+        }
 
         // A draft with no lanes (a Lock-In, a relic) still has its cards in front of the doors: remember which pedestal was picked, so that door is the one
         // that opens (not the middle one by default). A route draft names its lane, which takes priority.

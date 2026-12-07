@@ -1,12 +1,25 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "type": "player_constraint",
   "display_name": "No Retreat",
   "risk": "severe",
   "weight": 45,
   "stack_limit": 1,
   "effect": {
-    "allow_switching": false
+    "allow_switching": false,
+    "battle": [
+      {
+        "op": "damage",
+        "side": "foe",
+        "percent": 130
+      },
+      {
+        "op": "boost",
+        "side": "foe",
+        "stat": "spe",
+        "stages": 1
+      }
+    ]
   }
 }
