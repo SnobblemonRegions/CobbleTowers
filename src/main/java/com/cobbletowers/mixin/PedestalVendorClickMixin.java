@@ -72,6 +72,10 @@ public abstract class PedestalVendorClickMixin {
                 long now = player.server.getTickCount();
                 Long last = cobbletowers$lastClick.put(player.getUUID(), ((long) target.getId() << 32) | (now & 0xFFFFFFFFL));
                 if (last != null && (int) (last >> 32) == target.getId() && now - (last & 0xFFFFFFFFL) < SAME_CLICK_TICKS) return;
+                // players who left are never removed otherwise: past a few entries, drop the stale ones
+                if (cobbletowers$lastClick.size() > 32) {
+                    cobbletowers$lastClick.values().removeIf(click -> now - (click & 0xFFFFFFFFL) >= SAME_CLICK_TICKS);
+                }
                 try {
                     if (pedestal) PedestalService.click(player, target);
                     else VendorNpc.use(player, target);

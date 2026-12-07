@@ -17,12 +17,16 @@ import net.minecraft.world.item.component.CustomModelData;
  */
 public final class VaultModels {
 
-    private static final Map<VaultPiece, PolymerModelData> MODELS = new EnumMap<>(VaultPiece.class);
+    private static final Map<VaultSkin, Map<VaultPiece, PolymerModelData>> MODELS = new EnumMap<>(VaultSkin.class);
 
     static {
-        for (VaultPiece piece : VaultPiece.values()) {
-            MODELS.put(piece, PolymerResourcePackUtils.requestModel(Items.PAPER,
-                    ResourceLocation.fromNamespaceAndPath("cobbletowers", VaultManifest.ID + "/" + piece.model)));
+        for (VaultSkin skin : VaultSkin.values()) {
+            Map<VaultPiece, PolymerModelData> set = new EnumMap<>(VaultPiece.class);
+            for (VaultPiece piece : VaultPiece.values()) {
+                set.put(piece, PolymerResourcePackUtils.requestModel(Items.PAPER,
+                        ResourceLocation.fromNamespaceAndPath("cobbletowers", skin.id + "/" + piece.model)));
+            }
+            MODELS.put(skin, set);
         }
     }
 
@@ -33,8 +37,13 @@ public final class VaultModels {
 
     /** The stack an item display shows for a piece: paper wearing that piece's model. */
     public static ItemStack stack(VaultPiece piece) {
+        return stack(VaultSkin.JACK_O_LANTERN, piece);
+    }
+
+    /** The stack an item display shows for a piece of a skin. */
+    public static ItemStack stack(VaultSkin skin, VaultPiece piece) {
         ItemStack stack = new ItemStack(Items.PAPER);
-        stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(MODELS.get(piece).value()));
+        stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(MODELS.get(skin).get(piece).value()));
         return stack;
     }
 }

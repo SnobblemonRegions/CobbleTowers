@@ -286,7 +286,7 @@ public final class SeasonProgressService {
      * The tokens a track grant may use: {@code {season}}, {@code {season_name}} and {@code {color}} (the spotlight
      * region's dye).
      */
-    static java.util.Map<String, String> tokensOf(int season) {
+    public static java.util.Map<String, String> tokensOf(int season) {
         SeasonDefinition definition = Seasons.definition(season);
         String color = definition.spotlight().map(region -> switch (region.getPath()) {
             case "tideforge" -> "blue";
@@ -310,7 +310,7 @@ public final class SeasonProgressService {
     // ---- words ------------------------------------------------------------------------------------
 
     public static String describe(ResourceLocation item, int amount) {
-        if (item.equals(CobbleDollars.ITEM_ID)) return amount + " CobbleDollars";
+        if (item.equals(CobbleDollars.ITEM_ID)) return amount + " Tower Tokens";
         if (item.equals(RaidPointsCurrency.ITEM_ID)) return amount + " Raid Points";
         String name = item.getPath().replace('_', ' ');
         return (amount > 1 ? amount + " " : "") + name;
@@ -319,8 +319,8 @@ public final class SeasonProgressService {
     /** What a step gives, in a phrase: its items and its cosmetics. */
     public static String describeStep(SeasonTrackDefinition.Step step, int season) {
         List<String> parts = new ArrayList<>();
+        java.util.Map<String, String> tokens = tokensOf(season);
         for (SeasonTrackDefinition.Grant grant : step.grants()) {
-            java.util.Map<String, String> tokens = tokensOf(season);
             ResourceLocation item = ResourceLocation.tryParse(Cosmetics.expand(grant.item(), tokens));
             String label = Cosmetics.expand(grant.label(), tokens);
             parts.add(!label.isEmpty() ? label : item == null ? grant.item() : describe(item, grant.amount()));

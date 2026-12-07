@@ -1,0 +1,82 @@
+{
+ "credit": "The Gilded Merchant (tools/gilded_merchant/build.py), original work for CobbleTowers",
+ "texture_size": [
+  256,
+  256
+ ],
+ "textures": {
+  "0": "cobbletowers:item/gilded_merchant/gilded_merchant",
+  "particle": "cobbletowers:item/gilded_merchant/gilded_merchant"
+ },
+ "elements": [
+  {
+   "name": "sleeve_r",
+   "from": [
+    7.375,
+    4.25,
+    7
+   ],
+   "to": [
+    8.875,
+    8.25,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      10.625,
+      4.625,
+      11.0,
+      5.625
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      8.625,
+      4.625,
+      9.125,
+      5.625
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      11.0,
+      4.625,
+      11.375,
+      5.625
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      9.125,
+      4.625,
+      9.625,
+      5.625
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      0.75,
+      8.875,
+      1.125,
+      9.375
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      1.125,
+      8.875,
+      1.5,
+      9.375
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

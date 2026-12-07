@@ -143,14 +143,15 @@ public final class TrackService {
         if (track.ranks().containsKey(level)) parts.add(track.ranks().get(level) + " rank");
         MasteryPerks.Perks now = track.perksAt(level), before = track.perksAt(level - 1);
         if (now.vendorDiscountPercent() != before.vendorDiscountPercent()) parts.add("vendor prices -" + now.vendorDiscountPercent() + "%");
-        if (now.cobbleDollarBonusPercent() != before.cobbleDollarBonusPercent()) parts.add("+" + now.cobbleDollarBonusPercent() + "% CobbleDollars");
+        if (now.cobbleDollarBonusPercent() != before.cobbleDollarBonusPercent()) parts.add("+" + now.cobbleDollarBonusPercent() + "% Tower Tokens");
         if (now.raidPointsBonusPercent() != before.raidPointsBonusPercent()) parts.add("+" + now.raidPointsBonusPercent() + "% Raid Points");
         return String.join(", ", parts);
     }
 
     // ---- season -----------------------------------------------------------------------------------
 
-    static Lane seasonLane(MinecraftServer server, ServerPlayer player) {
+    /** The season lane alone, for a screen that shows only it (the Season Chest): no tower's mastery lane is built. */
+    public static Lane seasonLane(MinecraftServer server, ServerPlayer player) {
         Optional<SeasonSchedule.Phase> phase = Seasons.phase();
         Optional<SeasonTrackDefinition> found = SeasonTrackRegistry.current();
         if (phase.isEmpty() || found.isEmpty()) return Lane.NONE;
@@ -176,7 +177,7 @@ public final class TrackService {
         TowerSeasonProgressStore store = TowerSeasonProgressStore.get(server);
         int total = store.of(player.getUUID(), number).total();
         int reached = track.stepsFor(total);
-        Map<String, String> tokens = Map.of("season", String.valueOf(number), "season_name", Seasons.definition(number).name());
+        Map<String, String> tokens = SeasonProgressService.tokensOf(number);
         List<Node> nodes = new ArrayList<>();
         for (SeasonTrackDefinition.Step step : track.steps()) {
             int state = step.number() > reached ? TrackStatePayload.LOCKED

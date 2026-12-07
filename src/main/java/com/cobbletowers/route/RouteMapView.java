@@ -39,8 +39,20 @@ public final class RouteMapView {
      * @param laneAtFloor the lane taken at the step after a run floor, or -1 when none was recorded
      */
     public static Spot at(long runSeed, int floor, int rows, boolean eventTower, IntPredicate milestone, IntUnaryOperator laneAtFloor) {
+        return at(runSeed, floor, rows, eventTower, milestone, laneAtFloor, RouteMap.PLAYABLE);
+    }
+
+    /** As above, drawing the map from {@code stops} (the Black Market only where the run's vendor is open). */
+    public static Spot at(long runSeed, int floor, int rows, boolean eventTower, IntPredicate milestone, IntUnaryOperator laneAtFloor,
+                          java.util.Set<RouteMap.Stop> stops) {
+        return at(runSeed, floor, rows, eventTower ? Stop.TRICK_OR_TREAT : null, milestone, laneAtFloor, stops);
+    }
+
+    /** As above, naming the tower's own event stop (P60), {@code null} for none. */
+    public static Spot at(long runSeed, int floor, int rows, Stop eventStop, IntPredicate milestone, IntUnaryOperator laneAtFloor,
+                          java.util.Set<RouteMap.Stop> stops) {
         int row = floor % rows, cycleStart = floor - row;
-        RouteMap.Map map = RouteMap.generate(RouteMap.cycleSeed(runSeed, floor / rows), rows, eventTower, milestone, RouteMap.PLAYABLE);
+        RouteMap.Map map = RouteMap.generate(RouteMap.cycleSeed(runSeed, floor / rows), rows, eventStop, milestone, stops);
         List<Integer> trail = new ArrayList<>(row + 1);
         trail.add(RouteMap.MIDDLE);
         for (int r = 1; r <= row; r++) {
@@ -63,6 +75,8 @@ public final class RouteMapView {
             case VAULT -> Kind.VAULT;
             case POOL -> Kind.POOL;
             case TRICK_OR_TREAT -> Kind.TRICK_OR_TREAT;
+            case PRESENT_PILE -> Kind.PRESENT_PILE;
+            case MERCHANT -> Kind.BLACK_MARKET;
             default -> Kind.BATTLE;
         };
     }

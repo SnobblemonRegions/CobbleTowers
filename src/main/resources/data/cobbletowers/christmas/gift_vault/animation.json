@@ -1,0 +1,723 @@
+{
+ "schema": 1,
+ "id": "cobbletowers:christmas/gift_vault",
+ "ticks_per_second": 20,
+ "units_per_block": 16,
+ "coordinate_contract": {
+  "space": "vault space: model units, x east, y up, z south; the model FRONT is the north face (-z); the floor is y = 0",
+  "root": "the vault block's floor centre, i.e. model point (8, 0, 8); every display entity is spawned at the root with yaw 0 and transform-only facing (see composition)",
+  "display_origin": "an item display draws its model centred on the entity, so model point (8, 8, 8) sits at root + (0, 0.5, 0) blocks: the rest translation of every persistent piece is (0, 0.5, 0); its rest rotation SENT is rotY(180) = (0, 1, 0, 0) xyzw (the client's own half turn then cancels it, so the model stands in vault space: front north)",
+  "scale": [
+   1,
+   1,
+   1
+  ],
+  "display_transform": "none (the item display default, no display override in the model JSON)",
+  "hinge": {
+   "axis": "x",
+   "point_units": [
+    8.0,
+    15.65,
+    17.8
+   ],
+   "point_root_local_blocks": [
+    0.0,
+    0.978125,
+    0.6125
+   ],
+   "positive_direction": "positive rotation about +x lifts the lid's FRONT edge (opens); angle = lid.rot_x_deg",
+   "max_open_deg": 112.0,
+   "peak_overshoot_deg": 116.0
+  },
+  "facing_yaw_deg": {
+   "north": 0.0,
+   "west": 90.0,
+   "south": 180.0,
+   "east": -90.0
+  },
+  "client_item_display_flip": "Minecraft's item display renderer turns the item MODEL a half circle about y inside its own frame, after the transformation: the client draws T + q (F v) with F = rotY(180). At identity the model's north face looks south (verified in a real 1.21.1 client). The flip acts on the model only, not on the translation.",
+  "composition": "Intended pose = Rnet (Tc + R v). For the lid Tc = H + R(c - H), R = rotX(lid.rot_x_deg), H = hinge (root-local blocks), c = (0, 0.5, 0); that is root x translate(H) x R x translate(-H) x rest, no second offset anywhere. Other pieces: Tc = c (+ (0, 0, press/16) for face_plate), R = identity. All get + (root.x_units/16, 0, 0) first. Rnet = rotY(facing_yaw_deg) (north 0, west 90, south 180, east -90). SENT to the client: translation T = Rnet Tc, left rotation q = Rnet R F with F = rotY(180) (so the client's own F cancels); entity yaw stays 0.",
+  "interpolation": "every tick the server sends the sampled transformation with interpolation_duration = 1 tick (one sample per tick, so rotation about the hinge follows the arc instead of cutting the chord)"
+ },
+ "pieces": {
+  "body": {
+   "model": "cobbletowers:christmas/gift_vault/body",
+   "rest": {
+    "translation_blocks": [
+     0,
+     0.5,
+     0
+    ],
+    "rotation_xyzw": [
+     0,
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "lid": {
+   "model": "cobbletowers:christmas/gift_vault/lid",
+   "rest": {
+    "translation_blocks": [
+     0,
+     0.5,
+     0
+    ],
+    "rotation_xyzw": [
+     0,
+     1,
+     0,
+     0
+    ]
+   },
+   "pivot": "hinge"
+  },
+  "face_plate": {
+   "model": "cobbletowers:christmas/gift_vault/face_plate",
+   "rest": {
+    "translation_blocks": [
+     0,
+     0.5,
+     0
+    ],
+    "rotation_xyzw": [
+     0,
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "candy_fill": {
+   "model": "cobbletowers:christmas/gift_vault/candy_fill",
+   "rest": {
+    "translation_blocks": [
+     0,
+     0.5,
+     0
+    ],
+    "rotation_xyzw": [
+     0,
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "reveal_a": {
+   "model": "cobbletowers:christmas/gift_vault/reveal_a",
+   "origin": "authored centred at (8, 8, 8): a display entity rotates it about its own middle"
+  },
+  "reveal_b": {
+   "model": "cobbletowers:christmas/gift_vault/reveal_b",
+   "origin": "as reveal_a"
+  },
+  "reveal_c": {
+   "model": "cobbletowers:christmas/gift_vault/reveal_c",
+   "origin": "as reveal_a"
+  },
+  "vault_full": {
+   "model": "cobbletowers:christmas/gift_vault/vault_full",
+   "note": "static assembled closed model (body + lid + face_plate + candy_fill); NOT used at runtime"
+  }
+ },
+ "channels": {
+  "lid.rot_x_deg": {
+   "unit": "degrees",
+   "rest": 0.0,
+   "drives": "lid hinge rotation"
+  },
+  "face_plate.press_units": {
+   "unit": "model units (1/16 block)",
+   "rest": 0.0,
+   "drives": "face_plate translation along +z (into the body)"
+  },
+  "face_plate.y_units": {
+   "unit": "model units (1/16 block)",
+   "rest": 0.0,
+   "drives": "face_plate translation along y (the latch drops)"
+  },
+  "root.x_units": {
+   "unit": "model units (1/16 block)",
+   "rest": 0.0,
+   "drives": "every persistent piece, x (in vault space, before facing)"
+  },
+  "root.y_units": {
+   "unit": "model units (1/16 block)",
+   "rest": 0.0,
+   "drives": "every persistent piece, y"
+  }
+ },
+ "ease": "every key is linear (the reliquary's clips are linear Blockbench keys); other eases stay valid for the reveal block",
+ "sequences": {
+  "closed_idle": {
+   "ticks": 60,
+   "seconds": 3.0,
+   "loop": true,
+   "tracks": {
+    "lid.rot_x_deg": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      30.0,
+      0.22,
+      "linear"
+     ],
+     [
+      60,
+      0.0,
+      "linear"
+     ]
+    ]
+   }
+  },
+  "anticipation": {
+   "ticks": 13,
+   "seconds": 0.65,
+   "loop": false,
+   "tracks": {
+    "lid.rot_x_deg": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      3.0,
+      1.5,
+      "linear"
+     ],
+     [
+      5.0,
+      0.0,
+      "linear"
+     ],
+     [
+      8.0,
+      2.5,
+      "linear"
+     ],
+     [
+      10.0,
+      0.0,
+      "linear"
+     ],
+     [
+      13.0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "root.x_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      2.0,
+      -0.15,
+      "linear"
+     ],
+     [
+      4.0,
+      0.18,
+      "linear"
+     ],
+     [
+      6.0,
+      -0.22,
+      "linear"
+     ],
+     [
+      8.0,
+      0.2,
+      "linear"
+     ],
+     [
+      10.0,
+      -0.1,
+      "linear"
+     ],
+     [
+      13.0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "root.y_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      2.0,
+      0.0,
+      "linear"
+     ],
+     [
+      4.0,
+      0.0,
+      "linear"
+     ],
+     [
+      6.0,
+      0.06,
+      "linear"
+     ],
+     [
+      8.0,
+      0.0,
+      "linear"
+     ],
+     [
+      10.0,
+      0.0,
+      "linear"
+     ],
+     [
+      13.0,
+      0.0,
+      "linear"
+     ]
+    ]
+   }
+  },
+  "unlock": {
+   "ticks": 8,
+   "seconds": 0.4,
+   "loop": false,
+   "tracks": {
+    "lid.rot_x_deg": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      4.4,
+      0.0,
+      "linear"
+     ],
+     [
+      8.0,
+      2.0,
+      "linear"
+     ]
+    ],
+    "face_plate.press_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      2.4,
+      0.45,
+      "linear"
+     ],
+     [
+      5.0,
+      0.0,
+      "linear"
+     ],
+     [
+      8.0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "face_plate.y_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      2.4,
+      0.0,
+      "linear"
+     ],
+     [
+      5.0,
+      -0.55,
+      "linear"
+     ],
+     [
+      8.0,
+      -0.55,
+      "linear"
+     ]
+    ]
+   }
+  },
+  "open": {
+   "ticks": 22,
+   "seconds": 1.1,
+   "loop": false,
+   "tracks": {
+    "lid.rot_x_deg": [
+     [
+      0,
+      2.0,
+      "linear"
+     ],
+     [
+      2.0,
+      3.0,
+      "linear"
+     ],
+     [
+      4.0,
+      9.0,
+      "linear"
+     ],
+     [
+      7.0,
+      32.0,
+      "linear"
+     ],
+     [
+      10.0,
+      73.0,
+      "linear"
+     ],
+     [
+      13.0,
+      106.0,
+      "linear"
+     ],
+     [
+      16.0,
+      116.0,
+      "linear"
+     ],
+     [
+      19.0,
+      111.0,
+      "linear"
+     ],
+     [
+      22.0,
+      112.0,
+      "linear"
+     ]
+    ],
+    "face_plate.press_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      22.0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "face_plate.y_units": [
+     [
+      0,
+      -0.55,
+      "linear"
+     ],
+     [
+      22.0,
+      -0.55,
+      "linear"
+     ]
+    ]
+   }
+  },
+  "open_hold": {
+   "ticks": 60,
+   "seconds": 3.0,
+   "loop": true,
+   "tracks": {
+    "lid.rot_x_deg": [
+     [
+      0,
+      112.0,
+      "linear"
+     ],
+     [
+      30.0,
+      112.45,
+      "linear"
+     ],
+     [
+      60,
+      112.0,
+      "linear"
+     ]
+    ],
+    "face_plate.press_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      60,
+      0.0,
+      "linear"
+     ]
+    ],
+    "face_plate.y_units": [
+     [
+      0,
+      -0.55,
+      "linear"
+     ],
+     [
+      60,
+      -0.55,
+      "linear"
+     ]
+    ]
+   }
+  },
+  "close": {
+   "ticks": 19,
+   "seconds": 0.95,
+   "loop": false,
+   "tracks": {
+    "lid.rot_x_deg": [
+     [
+      0,
+      112.0,
+      "linear"
+     ],
+     [
+      3.0,
+      108.0,
+      "linear"
+     ],
+     [
+      6.0,
+      90.0,
+      "linear"
+     ],
+     [
+      10.0,
+      47.0,
+      "linear"
+     ],
+     [
+      14.0,
+      0.0,
+      "linear"
+     ],
+     [
+      15.6,
+      3.0,
+      "linear"
+     ],
+     [
+      17.6,
+      0.0,
+      "linear"
+     ],
+     [
+      19.0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "face_plate.press_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ],
+     [
+      15.0,
+      0.0,
+      "linear"
+     ],
+     [
+      17.4,
+      0.2,
+      "linear"
+     ],
+     [
+      19.0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "face_plate.y_units": [
+     [
+      0,
+      -0.55,
+      "linear"
+     ],
+     [
+      15.0,
+      -0.55,
+      "linear"
+     ],
+     [
+      17.4,
+      0.0,
+      "linear"
+     ],
+     [
+      19.0,
+      0.0,
+      "linear"
+     ]
+    ]
+   }
+  },
+  "reset": {
+   "ticks": 1,
+   "seconds": 0.05,
+   "loop": false,
+   "tracks": {
+    "lid.rot_x_deg": [
+     [
+      0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "face_plate.press_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "face_plate.y_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "root.x_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ]
+    ],
+    "root.y_units": [
+     [
+      0,
+      0.0,
+      "linear"
+     ]
+    ]
+   }
+  }
+ },
+ "state_machine": {
+  "states": {
+   "CLOSED": {
+    "sequence": "closed_idle",
+    "next": null,
+    "ticks": 60
+   },
+   "ANTICIPATING": {
+    "sequence": "anticipation",
+    "next": "UNLOCKING",
+    "ticks": 13
+   },
+   "UNLOCKING": {
+    "sequence": "unlock",
+    "next": "OPENING",
+    "ticks": 8
+   },
+   "OPENING": {
+    "sequence": "open",
+    "next": "OPEN",
+    "ticks": 22
+   },
+   "OPEN": {
+    "sequence": "open_hold",
+    "next": null,
+    "ticks": 60
+   },
+   "CLOSING": {
+    "sequence": "close",
+    "next": "CLOSED",
+    "ticks": 19
+   }
+  },
+  "start": "CLOSED -> ANTICIPATING (outcome treat or trick is fixed here and does not change the pose timeline)",
+  "close": "OPEN -> CLOSING (requested by the controller: the close_request event, or an API call)",
+  "reset": "any state -> CLOSED, all channels to rest, reveal candy removed (sequence 'reset')",
+  "total_ticks_closed_to_open": 43,
+  "total_ticks_open_to_closed": 19
+ },
+ "reveal": {
+  "count": 3,
+  "models": [
+   "reveal_a",
+   "reveal_b",
+   "reveal_c"
+  ],
+  "start_units": [
+   [
+    12.0,
+    8.0,
+    8.0
+   ],
+   [
+    8.0,
+    8.0,
+    8.0
+   ],
+   [
+    4.0,
+    8.0,
+    8.0
+   ]
+  ],
+  "rise_units": [
+   13.0,
+   14.0,
+   15.0
+  ],
+  "rise_ticks": 14,
+  "hold_ticks": 40,
+  "collect_ticks": 8,
+  "scale_keys": [
+   [
+    0,
+    0.0,
+    "linear"
+   ],
+   [
+    5,
+    1.15,
+    "linear"
+   ],
+   [
+    8,
+    1.0,
+    "linear"
+   ]
+  ],
+  "spin_deg_per_tick": [
+   -6.0,
+   -6.0,
+   -6.0
+  ],
+  "stagger_ticks": [
+   0,
+   2,
+   5
+  ],
+  "bob_units": 0.4,
+  "bob_period_ticks": 60,
+  "note": "Floating reveal candy from the reliquary's reward_reveal and open_hold clips: each is its own display entity, spawned only after the lid is fully OPEN. Position = root + start + rise; rotation yaw spin; scale from scale_keys (0 to 1.15 to 1)."
+ }
+}

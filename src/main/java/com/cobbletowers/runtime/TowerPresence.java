@@ -45,9 +45,22 @@ public final class TowerPresence {
     /** When each disconnected player dropped. In memory only: a restart parks every interrupted run. */
     private static final Map<UUID, Long> DISCONNECTED_AT = new LinkedHashMap<>();
 
+    /** Players who joined this tick, handled at its end: see the JOIN listener in {@link #install}. */
+    private static final List<ServerPlayer> JOINED = new ArrayList<>();
+
     private static long lastSweep;
 
     private TowerPresence() {}
+
+    /** The joins of the last tick. A player who left again before it, or whose connection was replaced, is skipped. */
+    static void handleJoins(MinecraftServer server) {
+        List<ServerPlayer> joined = List.copyOf(JOINED);
+        JOINED.clear();
+        for (ServerPlayer player : joined) {
+            if (server.getPlayerList().getPlayer(player.getUUID()) != player || player.isRemoved()) continue;
+            guarded("handle a join", () -> onJoin(server, player));
+        }
+    }
 
     public static void install() {
         // Fabric fires this on the Netty thread that saw the socket close (several at once when a party drops
@@ -56,8 +69,15 @@ public final class TowerPresence {
             ServerPlayer player = handler.getPlayer();
             ServerThread.run(server, () -> guarded("handle a disconnect", () -> onDisconnect(server, player)));
         });
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                guarded("handle a join", () -> onJoin(server, handler.getPlayer())));
+        // Fabric fires JOIN from inside PlayerList.placeNewPlayer, before vanilla has finished placing the player in
+        // the level they logged out in. Sending them out of the tower from here (a parked run closing, or nothing to
+        // come back to) left a second copy of the player registered in the overworld: every later change of world
+        // logged a duplicate UUID, teleports into the tower silently failed, and the next prep room killed them
+        // (rig 2, 28 Nov 2026). So the join is handled on the next tick, once the login is complete.
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            ServerThread.run(server, () -> JOINED.add(player));
+        });
         // Dying in the tower leaves the run: the player respawns outside it, so a live run would keep their rental
         // team (and their own Pokemon in the boxes). Leaving lets the journal sweep put everything back.
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
@@ -75,6 +95,7 @@ public final class TowerPresence {
         // Per tick, this compares two longs and returns. The work itself happens on the interval
         // above; TDS section 11 forbids per-tick scans, not per-tick clock reads.
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!JOINED.isEmpty()) handleJoins(server);
             long now = System.currentTimeMillis();
             if (now - lastSweep < SWEEP_INTERVAL_MILLIS) return;
             lastSweep = now;
@@ -114,6 +135,7 @@ public final class TowerPresence {
         UUID playerId = player.getUUID();
         Long since = DISCONNECTED_AT.remove(playerId);
         closeParkedRuns(server, player);
+        RunExitService.onLogin(server, player);
         Optional<PersistedRun> found = ParticipantService.runOf(playerId);
         if (found.isEmpty() || !found.get().state().isLive()) return;
         PersistedRun run = found.get();
@@ -148,18 +170,44 @@ public final class TowerPresence {
                 player.getGameProfile().getName(), run.runId(), late ? " after their window closed" : "");
     }
 
-    /** A run parked by a restart cannot be resumed (its floor is gone), so it ends for whoever comes back; banked rewards stay. */
+    /** A run parked by a restart cannot be resumed (its floor is gone), so it ends for whoever comes back. */
     private static void closeParkedRuns(MinecraftServer server, ServerPlayer player) {
         long now = System.currentTimeMillis();
         for (PersistedRun run : java.util.List.copyOf(TowerRuns.all())) {
             if (run.state() != com.cobbletowers.api.tower.RunState.RECOVERY_REQUIRED) continue;
             if (run.participants().stream().noneMatch(p -> p.playerId().equals(player.getUUID()))) continue;
-            RunTransitionService.Outcome outcome =
-                    RunTransitionService.apply(server, run.runId(), com.cobbletowers.api.tower.RunEvent.RECOVERY_ABANDONED, now);
-            if (outcome instanceof RunTransitionService.Move) {
-                TowerLog.info("Ended run {} that a restart interrupted, for {}", run.runId(), player.getGameProfile().getName());
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "Your last run was interrupted by a server restart and has ended. What it had banked is kept."));
+            closeParked(server, run, now);
+        }
+    }
+
+    /**
+     * A run parked during play (a boss that could not start, a stalled floor) holds its players out of the lobby and
+     * keeps their party until it is closed, and nothing resumes it. Closed here as soon as one of them is online,
+     * rather than waiting for them to relog; the journal sweep then gives their Pokemon back.
+     */
+    private static void closeParkedRunsOfOnlinePlayers(MinecraftServer server, long now) {
+        for (PersistedRun run : java.util.List.copyOf(TowerRuns.all())) {
+            if (run.state() != com.cobbletowers.api.tower.RunState.RECOVERY_REQUIRED) continue;
+            boolean anyoneOnline = run.participants().stream()
+                    .anyMatch(p -> server.getPlayerList().getPlayer(p.playerId()) != null);
+            if (anyoneOnline) closeParked(server, run, now);
+        }
+    }
+
+    /** Ends a parked run (its cleared floors are banked by the transition) and tells whoever of its players is online. */
+    private static void closeParked(MinecraftServer server, PersistedRun run, long now) {
+        String cause = com.cobbletowers.report.TowerTelemetry.parkedCloseCause(run.runId());
+        com.cobbletowers.report.TowerTelemetry.endCause(run.runId(), cause);
+        RunTransitionService.Outcome outcome =
+                RunTransitionService.apply(server, run.runId(), com.cobbletowers.api.tower.RunEvent.RECOVERY_ABANDONED, now);
+        if (!(outcome instanceof RunTransitionService.Move)) return;
+        TowerLog.info("Ended parked run {} ({})", run.runId(), cause);
+        String why = "restart".equals(cause) ? "was interrupted by a server restart" : "broke on the server's side";
+        for (var participant : run.participants()) {
+            ServerPlayer online = server.getPlayerList().getPlayer(participant.playerId());
+            if (online != null) {
+                online.sendSystemMessage(net.minecraft.network.chat.Component.literal("Your last run " + why
+                        + " and has ended. Rewards from the floors you cleared are kept, and your party will be put back."));
             }
         }
     }
@@ -171,17 +219,22 @@ public final class TowerPresence {
         UUID runId = found.get().runId();
 
         DISCONNECTED_AT.remove(player.getUUID());
+        // The exit sweep takes them home; lift the operator exemption first so it does not skip them.
+        RunExitService.leftOwnRun(player);
         // Persist the irreversible membership change before callbacks can resolve the floor or throw.
         ParticipantService.update(server, runId, player.getUUID(), ParticipantState::left, now);
         // Settle the last membership before boss-withdrawal callbacks can report a party wipe.
         TowerRuns.get(runId).filter(run -> !anybodyCouldReturn(run, now)).ifPresent(run -> {
             TowerLog.info("Run {} has nobody left in it; ending it", runId);
+            com.cobbletowers.report.TowerTelemetry.endCause(runId, "left");
             RunTransitionService.apply(server, runId, RunEvent.ABANDON_REQUESTED, now);
         });
         guarded("drop the departing player", () ->
                 TowerEncounters.dropPlayer(server, runId, player.getUUID(), "left the run", now));
         // Boss battles belong to CobbleRaids and are not in the floor adapter's battle index.
         guarded("end the departing player's battle", () -> CobblemonBattleAdapter.endBattleOf(player));
+        // Their vote no longer counts: whoever stays may already have voted.
+        guarded("settle the draft after a departure", () -> DraftService.settleIfEverybodyVoted(server, runId, now));
         TowerLog.info("Player {} left run {}", player.getGameProfile().getName(), runId);
         return true;
     }
@@ -230,34 +283,8 @@ public final class TowerPresence {
         // Each step on its own: a fault in one must not leave the floors below unwatched.
         guarded("expire the reconnect windows", () -> expireGraceWindows(server, now));
         guarded("settle the abandoned drafts", () -> settleAbandonedDrafts(server, now));
+        guarded("close the parked runs", () -> closeParkedRunsOfOnlinePlayers(server, now));
 
-        for (TowerEncounters.Round round : TowerEncounters.activeRounds()) {
-            guarded("judge floor " + round.floorIndex() + " of run " + round.runId(),
-                    () -> judgeRound(server, round, now));
-        }
-    }
-
-    private static void judgeRound(MinecraftServer server, TowerEncounters.Round round, long now) {
-        // The boss is CobbleRaids', and it has its own lifetime cap on a boss that goes nowhere.
-        // A second timer on one fight would only give the two something to disagree about.
-        if (round.phase() != TowerEncounters.Phase.PREREQUISITE) return;
-
-        Verdict verdict = judge(CobblemonBattleAdapter.lastActivityByPlayer(round.runId()),
-                round.startedAt(), now);
-        if (verdict.isQuiet()) return;
-
-        if (verdict.park()) {
-            TowerLog.error("Floor {} of run {} has produced nothing for {} minute(s); parking the run",
-                    round.floorIndex(), round.runId(), FLOOR_STALL_MILLIS / 60_000);
-            TowerEncounters.abandon(server, round.runId());
-            RunTransitionService.apply(server, round.runId(), RunEvent.TECHNICAL_FAILURE, now);
-            return;
-        }
-        for (UUID playerId : verdict.drop()) {
-            TowerLog.warn("Player {} has not moved floor {} of run {} for {} minute(s); dropping them",
-                    playerId, round.floorIndex(), round.runId(), PLAYER_STALL_MILLIS / 60_000);
-            TowerEncounters.dropPlayer(server, round.runId(), playerId, "stopped answering", now);
-        }
     }
 
     /**
@@ -313,9 +340,12 @@ public final class TowerPresence {
             TowerLog.info("Player {} did not come back within the window; they are out of the floor of run {}",
                     playerId, runId);
 
+            guarded("settle the draft after a lapsed window",
+                    () -> DraftService.settleIfEverybodyVoted(server, runId, now));
             TowerRuns.get(runId).ifPresent(run -> {
                 if (anybodyCouldReturn(run, now)) return;
                 TowerLog.info("Run {} has nobody online and nobody expected back; ending it", runId);
+                com.cobbletowers.report.TowerTelemetry.endCause(runId, "disconnect");
                 RunTransitionService.apply(server, runId, RunEvent.ABANDON_REQUESTED, now);
             });
         }

@@ -88,6 +88,15 @@ public record ModifierEffects(
                 bannedMoves, switchingAllowed, itemsAllowed, weather, terrain, scoutingBonus);
     }
 
+    /**
+     * These effects with a floor's own weather (P60) filled in: the run's drafted weather, if any, still wins, since the party chose it.
+     */
+    public ModifierEffects withFloorWeather(Optional<String> floorWeather) {
+        if (weather.isPresent() || floorWeather.isEmpty()) return this;
+        return new ModifierEffects(bossLevelOffset, bossHealthPercent, rewardPercent, bannedMoves,
+                switchingAllowed, itemsAllowed, floorWeather, terrain, scoutingBonus);
+    }
+
     /** Balance phase 2: boss health added per level the cap took away. */
     public static final int BOSS_HEALTH_PERCENT_PER_CLAMPED_LEVEL = 3;
 

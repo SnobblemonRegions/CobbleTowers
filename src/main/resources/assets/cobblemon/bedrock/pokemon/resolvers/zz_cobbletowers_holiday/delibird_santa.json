@@ -1,0 +1,11 @@
+{
+  "species": "cobblemon:delibird",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": ["snobble_delibird_santa"],
+      "model": "cobblemon:delibird_santa.geo",
+      "texture": "cobblemon:textures/pokemon/0225_delibird/delibird_santa.png"
+    }
+  ]
+}

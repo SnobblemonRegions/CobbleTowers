@@ -79,7 +79,7 @@ class FlarePlanTest {
         }
         assertFalse(a.equals(b), "two wearers must not pulse in step");
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
-        assertEquals(FlarePlan.phaseOf(id), FlarePlan.phaseOf(id));
+        assertEquals(18, FlarePlan.phaseOf(id), "a golden value: the phase must not move between restarts");
         assertTrue(FlarePlan.phaseOf(id) >= 0 && FlarePlan.phaseOf(id) < 24);
     }
 

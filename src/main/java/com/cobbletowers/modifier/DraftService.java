@@ -174,7 +174,13 @@ public final class DraftService {
         var tower = TowerDefinitionRegistry.content().towers().get(run.towerId());
         return new com.cobbletowers.route.RouteGraph.Rules(com.cobbletowers.trial.TrialRules.hasRule(run, "no_healing_rooms"),
                 com.cobbletowers.trial.TrialRules.hasRule(run, "relics_every_second_floor"), com.cobbletowers.trial.TrialRules.roomBias(run),
-                tower != null && tower.window().isPresent());   // an event tower may have the Trick or Treat vault
+                eventRoomOf(tower).filter(e -> e == com.cobbletowers.trick.EventRoom.HOLLOWS_EVE).isPresent(),   // an event tower may have its event room
+                eventRoomOf(tower).filter(e -> e == com.cobbletowers.trick.EventRoom.TINSELPEAK).isPresent());
+    }
+
+    /** The event room a tower offers on its route (P55, P60), none for a tower that is always open. */
+    public static java.util.Optional<com.cobbletowers.trick.EventRoom> eventRoomOf(com.cobbletowers.definition.TowerDefinition tower) {
+        return tower == null ? java.util.Optional.empty() : com.cobbletowers.trick.EventRoom.of(tower.id(), tower.window().isPresent());
     }
 
     /**
@@ -215,8 +221,10 @@ public final class DraftService {
 
     /** Where the run stands on its tower's branching map (P56); only for a tower with {@code route_map}. */
     public static com.cobbletowers.route.RouteMapView.Spot mapSpot(TowerContent content, com.cobbletowers.definition.TowerDefinition tower, PersistedRun run) {
-        return com.cobbletowers.route.RouteMapView.at(run.seed(), run.floorIndex(), tower.floorCount(), tower.window().isPresent(),
-                row -> content.milestoneAt(run.towerId(), row).isPresent(), run.modifiers()::laneAt);
+        return com.cobbletowers.route.RouteMapView.at(run.seed(), run.floorIndex(), tower.floorCount(),
+                eventRoomOf(tower).map(com.cobbletowers.trick.EventRoom::stop).orElse(null),
+                row -> content.milestoneAt(run.towerId(), row).isPresent(), run.modifiers()::laneAt,
+                com.cobbletowers.blackmarket.BlackMarket.allowed(run) ? com.cobbletowers.route.RouteMap.WITH_MARKET : com.cobbletowers.route.RouteMap.PLAYABLE);
     }
 
     /**
@@ -302,6 +310,11 @@ public final class DraftService {
         return Optional.of(draft);
     }
 
+    /** The developer stats' name for a draft: {@code event}, {@code relic}, {@code route} (a route step) or {@code draft}. */
+    private static String draftKind(PersistedDraft draft) {
+        return draft.event() ? "event" : draft.relic() ? "relic" : draft.route() ? "route" : "draft";
+    }
+
     /** Records a vote and settles once everybody has voted. @return the draft, or empty when none is open */
     public static Optional<PersistedDraft> vote(MinecraftServer server, UUID runId, UUID playerId,
                                                 int cardIndex, long now) {
@@ -314,9 +327,24 @@ public final class DraftService {
 
         PersistedDraft voted = open.get().withVote(playerId, cardIndex);
         TowerRuns.save(server, run.withModifiers(run.modifiers().withDraft(voted), now), false);
+        com.cobbletowers.stats.TowerStatsLog.voted(runId, playerId, draftKind(voted), voted.floorIndex(), voted.cards().get(cardIndex));
 
         if (everybodyVoted(run, voted)) return Optional.of(settle(server, runId, now));
         return Optional.of(voted);
+    }
+
+    /**
+     * Settles the open draft if everyone still entitled to vote already has. Votes are only checked when cast, so a
+     * voter who leaves would otherwise strand the rest on a draft they have finished (found 28 Nov 2026).
+     * @return true if it settled
+     */
+    public static boolean settleIfEverybodyVoted(MinecraftServer server, UUID runId, long now) {
+        Optional<PersistedRun> found = TowerRuns.get(runId);
+        if (found.isEmpty() || found.get().isRetired()) return false;
+        Optional<PersistedDraft> open = found.get().modifiers().draft().filter(draft -> !draft.resolved());
+        if (open.isEmpty() || voters(found.get()).isEmpty() || !everybodyVoted(found.get(), open.get())) return false;
+        settle(server, runId, now);
+        return true;
     }
 
     /**
@@ -337,6 +365,8 @@ public final class DraftService {
         String kind = draft.event() ? "event" : draft.relic() ? "relic" : "draft";
         for (ResourceLocation card : resolved.cards()) com.cobbletowers.mastery.TuningCounters.bump(server, kind + "_offered." + card);
         com.cobbletowers.mastery.TuningCounters.bump(server, kind + "_taken." + won);
+        com.cobbletowers.stats.TowerStatsLog.draftSettled(run, draftKind(draft), draft.floorIndex(), resolved.cards(), result.cardIndex(),
+                draft.votes(), result.byTieBreak());
 
         if (draft.event()) {
             return settleEvent(server, run, runId, resolved, won, result.byTieBreak(), now);
@@ -400,6 +430,31 @@ public final class DraftService {
                     ? com.cobbletowers.intermission.IntermissionEvents.roomForNode(content, after, draft.floorIndex(), echo, balances(server),
                             com.cobbletowers.route.RouteGraph.Kind.parse(draft.kinds().get(result.cardIndex())).room())
                     : com.cobbletowers.intermission.IntermissionEvents.roomFor(content, after, draft.floorIndex(), echo, balances(server));
+            if (draft.route() && com.cobbletowers.route.RouteGraph.Kind.parse(draft.kinds().get(result.cardIndex()))
+                    == com.cobbletowers.route.RouteGraph.Kind.BLACK_MARKET) {
+                // the Black Market (owner, 30 Nov 2026): no cards on the pedestals; the Gilded Merchant in this hall sells relics
+                var cue = com.cobbletowers.cue.TowerCues.callout("BLACK MARKET", com.cobbletowers.cue.TowerCues.GOLD,
+                        "The Gilded Merchant is selling relics", "Visit his stall before you climb on: one relic for the party",
+                        "cobbletowers:gamblers_coin", 6);
+                for (var participant : after.participants()) {
+                    var member = server.getPlayerList().getPlayer(participant.playerId());
+                    if (member == null) continue;
+                    if (com.cobbletowers.cue.TowerCues.canCue(member)) {
+                        // tower cues (3 Dec 2026): a callout near the middle, a tracker line and an arrow to his stall, instead of chat and a title
+                        com.cobbletowers.cue.TowerCues.show(member, cue, null, true);
+                        member.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.1f);
+                        continue;
+                    }
+                    member.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "The Gilded Merchant opens his Black Market. Right-click him to see the relics for sale."));
+                    member.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(6, 50, 14));
+                    member.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(
+                            net.minecraft.network.chat.Component.literal("Relics for sale at the Gilded Merchant")));
+                    member.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(
+                            net.minecraft.network.chat.Component.literal("BLACK MARKET").withColor(0xF2C744)));
+                }
+                TowerLog.info("Run {} took the Black Market at floor {}", runId, draft.floorIndex());
+            }
             if (room.isPresent()) {
                 after = after.withModifiers(next.withDraft(PersistedDraft.openingEvent(draft.floorIndex(),
                         com.cobbletowers.intermission.IntermissionEvents.cardsOf(room.get()))), now);
@@ -434,7 +489,7 @@ public final class DraftService {
         TowerLog.info("Run {} event choice {} at floor {}{}: {}", runId, won, resolved.floorIndex(),
                 tie ? " on a seed tie-break" : "", outcome.map(com.cobbletowers.intermission.IntermissionEvents.Outcome::message).orElse("unknown option"));
         if (com.cobbletowers.intermission.IntermissionEvents.Option.fromCard(won)
-                .filter(option -> option == com.cobbletowers.intermission.IntermissionEvents.Option.TRICK_OPEN).isPresent()) {
+                .filter(com.cobbletowers.trick.EventRoom::opens).isPresent()) {
             // The vote only unlocks the vault (TODO #6): the Trick or Treat door opens and the real chest waits for a click.
             PersistedRun saved = run.withModifiers(base.withDraft(resolved), now);
             com.cobbletowers.trick.TrickOrTreatService.unlock(server, saved, resolved.floorIndex());
@@ -450,6 +505,7 @@ public final class DraftService {
         outcome.filter(o -> o.walletEach() != 0).ifPresent(o -> {
             var wallets = com.cobbletowers.persistence.TowerWalletStore.get(server);
             for (PersistedParticipant participant : run.participants()) {
+                if (!participant.state().isInRun()) continue;   // a player who left the run is neither paid nor charged by it
                 if (o.walletEach() > 0) wallets.credit(participant.playerId(), o.walletEach());
                 else wallets.debit(participant.playerId(), -o.walletEach());
             }
@@ -457,6 +513,7 @@ public final class DraftService {
         });
         outcome.ifPresent(o -> {
             for (PersistedParticipant participant : run.participants()) {
+                if (!participant.state().isInRun()) continue;
                 net.minecraft.server.level.ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
                 if (player == null) continue;
                 if (o.healParty()) com.cobbletowers.economy.VendorServices.apply(

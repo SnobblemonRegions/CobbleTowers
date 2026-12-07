@@ -68,7 +68,7 @@ public final class ClubService {
             if (goalMet) {
                 book.clubOf(player).ifPresent(club -> {
                     tell(server, club, "Your club " + club.name() + " met its weekly goal! Every member can claim "
-                            + ClubBook.WEEKLY_REWARD + " CobbleDollars on the Club page of the Hall.");
+                            + ClubBook.WEEKLY_REWARD + " Tower Tokens on the Club page of the Hall.");
                     TowerLog.info("Club {} met its weekly goal ({})", club.name(), weekKey());
                 });
             }
@@ -98,8 +98,8 @@ public final class ClubService {
                 + " regional cycle clears (" + weekKey() + "); "
                 + (book.weekClears(club, weekKey()) >= ClubBook.WEEKLY_GOAL
                         ? (club.claimed().contains(player.getUUID()) ? "you have claimed this week's reward"
-                                : "met! Claim it on the Club page: pays " + ClubBook.WEEKLY_REWARD + " CobbleDollars")
-                        : "pays " + ClubBook.WEEKLY_REWARD + " CobbleDollars to every member when met"));
+                                : "met! Claim it on the Club page: pays " + ClubBook.WEEKLY_REWARD + " Tower Tokens")
+                        : "pays " + ClubBook.WEEKLY_REWARD + " Tower Tokens to every member when met"));
         StringBuilder members = new StringBuilder("Members: ");
         for (Map.Entry<UUID, String> member : club.members().entrySet()) {
             members.append(member.getValue()).append(member.getKey().equals(club.owner()) ? " (owner)" : "")
@@ -171,7 +171,7 @@ public final class ClubService {
 
     public static String create(MinecraftServer server, ServerPlayer player, String name, String tag) {
         TowerClubStore store = TowerClubStore.get(server);
-        String useTag = tag == null || tag.isBlank() ? name.substring(0, Math.min(ClubBook.MAX_TAG, name.length())) : tag;
+        String useTag = tag == null || tag.isBlank() ? defaultTag(name) : tag;
         Result result = store.book().create(player.getUUID(), player.getGameProfile().getName(), name, useTag,
                 System.currentTimeMillis());
         if (result == Result.OK) {
@@ -183,6 +183,12 @@ public final class ClubService {
         return describe(result);
     }
 
+    /** The tag a club gets when none is given: the name's first letters and digits (tags take no underscores). */
+    static String defaultTag(String name) {
+        String letters = name == null ? "" : name.replaceAll("[^A-Za-z0-9]", "");
+        return letters.substring(0, Math.min(ClubBook.MAX_TAG, letters.length()));
+    }
+
     public static String invite(MinecraftServer server, ServerPlayer host, ServerPlayer target) {
         ClubBook book = TowerClubStore.get(server).book();
         Optional<Club> club = book.clubOf(host.getUUID());
@@ -190,7 +196,9 @@ public final class ClubService {
         if (!club.get().owner().equals(host.getUUID())) return describe(Result.NOT_OWNER);
         if (club.get().members().size() >= ClubBook.MAX_MEMBERS) return describe(Result.FULL);
         if (book.clubOf(target.getUUID()).isPresent()) return target.getGameProfile().getName() + " is already in a club.";
-        INVITES.put(target.getUUID(), new Invite(club.get().name(), System.currentTimeMillis() + INVITE_TTL_MILLIS));
+        long now = System.currentTimeMillis();
+        INVITES.values().removeIf(open -> open.expiresAt() < now);
+        INVITES.put(target.getUUID(), new Invite(club.get().name(), now + INVITE_TTL_MILLIS));
         target.sendSystemMessage(Component.literal(host.getGameProfile().getName() + " invited you to the club "
                 + club.get().name() + ". Accept on the Club page to join (open 5 minutes)."));
         return "Invited " + target.getGameProfile().getName() + " to " + club.get().name() + ".";
@@ -277,12 +285,14 @@ public final class ClubService {
         TowerClubStore store = TowerClubStore.get(server);
         Result result = store.book().claim(player.getUUID(), weekKey());
         if (result == Result.OK) {
-            TowerWalletStore.get(server).credit(player.getUUID(), ClubBook.WEEKLY_REWARD);
+            TowerWalletStore wallet = TowerWalletStore.get(server);
+            wallet.credit(player.getUUID(), ClubBook.WEEKLY_REWARD);
+            wallet.checkpoint(server);
             com.cobbletowers.season.SeasonProgressService.award(server, player.getUUID(),
                     com.cobbletowers.season.SeasonPoints.Source.CLUB_CLAIM, 0, false);
             store.changed();
             store.checkpoint(server);
-            return "Weekly club reward claimed: +" + ClubBook.WEEKLY_REWARD + " CobbleDollars.";
+            return "Weekly club reward claimed: +" + ClubBook.WEEKLY_REWARD + " Tower Tokens.";
         }
         return describe(result);
     }

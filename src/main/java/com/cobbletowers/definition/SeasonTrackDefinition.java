@@ -74,10 +74,16 @@ public record SeasonTrackDefinition(int stepCost, List<Step> steps) {
         return grants;
     }
 
+    /** The highest step an {@code add_steps} entry may name; a track is extended with empty steps up to it. */
+    public static final int MAX_ADD_STEP = 1000;
+
     /** Extra rewards for one step, from a datapack or the owner's config: they are appended to the step (P37). */
     public record AddStep(int step, List<Grant> grants, List<String> cosmetics) {
         public AddStep {
             if (step < 1) throw new IllegalArgumentException("add_steps: step must be >= 1, got " + step);
+            if (step > MAX_ADD_STEP) {
+                throw new IllegalArgumentException("add_steps: step must be <= " + MAX_ADD_STEP + ", got " + step);
+            }
             grants = List.copyOf(grants);
             cosmetics = List.copyOf(cosmetics);
         }

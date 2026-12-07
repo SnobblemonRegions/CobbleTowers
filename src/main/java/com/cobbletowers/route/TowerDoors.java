@@ -9,6 +9,7 @@ import com.cobbletowers.halloween.door.TrickDoors;
 import com.cobbletowers.instance.CellPreparer;
 import com.cobbletowers.instance.TowerDimension;
 import com.cobbletowers.persistence.PersistedRun;
+import com.cobbletowers.route.door.SealDoors;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -23,8 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /**
- * The three route doors of a walkable tower (P55): when the party's vote settles, the door of the chosen lane lights up (its lintel turns to
- * shroomlight) and opens (its bars are cleared). When a floor begins every door is shut and dark again. The state is the blocks themselves, so
+ * The three route doors of a walkable tower (P55): when the party's vote settles, the door of the chosen lane lights up (a barred doorway's lintel
+ * turns to shroomlight; a seal or trick door lights its own model) and opens (its bars are cleared). When a floor begins every door is shut and dark again. The state is the blocks themselves, so
  * a restart cannot disagree with it. Server thread only.
  */
 public final class TowerDoors {
@@ -76,10 +77,15 @@ public final class TowerDoors {
         if (at == null) return 0;
         Optional<FloorDoor> door = doorOf(at.layout, lane);
         if (door.isEmpty()) return 0;
-        int changed = paint(at.level, door.get().frame(), at.origin, LIT, null);
+        int changed = paintsFrame(door.get()) ? paint(at.level, door.get().frame(), at.origin, LIT, null) : 0;
         if (TrickDoors.isTrick(door.get(), at.origin)) {   // a Trick or Treat doorway: the wall stays and the door swings (P57)
             if (!TrickDoors.isOpen(door.get(), at.origin) && TrickDoors.open(at.level, door.get(), at.origin)) changed++;
             TowerLog.info("Run {}: trick-or-treat door {} of floor {} lit and opened", run.runId(), lane, run.floorIndex());
+            return changed;
+        }
+        if (SealDoors.isSeal(door.get(), at.origin)) {   // the Split Seal door: its seam and seal light and its leaves swing in (P59)
+            if (!SealDoors.isOpen(door.get(), at.origin) && SealDoors.choose(at.level, door.get(), at.origin)) changed++;
+            TowerLog.info("Run {}: seal door {} of floor {} lit and opened", run.runId(), lane, run.floorIndex());
             return changed;
         }
         changed += paint(at.level, door.get().open(), at.origin, Blocks.AIR.defaultBlockState(), null);
@@ -104,6 +110,10 @@ public final class TowerDoors {
             for (FloorDoor door : at.layout.doors()) {
                 if (TrickDoors.isTrick(door, at.origin)) {
                     if (TrickDoors.isOpen(door, at.origin)) return 0;
+                    continue;
+                }
+                if (SealDoors.isSeal(door, at.origin)) {
+                    if (SealDoors.isOpen(door, at.origin)) return 0;
                     continue;
                 }
                 FloorBox box = door.open();
@@ -131,6 +141,10 @@ public final class TowerDoors {
                 if (TrickDoors.isOpen(door, at.origin)) return lane;
                 continue;
             }
+            if (SealDoors.isSeal(door, at.origin)) {
+                if (SealDoors.isOpen(door, at.origin)) return lane;
+                continue;
+            }
             FloorBox box = door.open();
             BlockPos centre = box.minIn(at.origin).offset((box.maxX() - box.minX()) / 2, (box.maxY() - box.minY()) / 2, 0);
             if (at.level.isLoaded(centre) && at.level.getBlockState(centre).isAir()) return lane;
@@ -148,10 +162,15 @@ public final class TowerDoors {
         if (at == null) return 0;
         int changed = 0;
         for (FloorDoor door : at.layout.doors()) {
-            changed += paint(at.level, door.frame(), at.origin, DARK, null);
+            if (paintsFrame(door)) changed += paint(at.level, door.frame(), at.origin, DARK, null);
             if (TrickDoors.isTrick(door, at.origin)) {
                 if (TrickDoors.close(at.level, door, at.origin)) changed++;
                 else TowerLog.warn("Run {}: a trick-or-treat door of floor {} was left open because a player stands in it", run.runId(), run.floorIndex());
+                continue;
+            }
+            if (SealDoors.isSeal(door, at.origin)) {
+                if (SealDoors.reset(at.level, door, at.origin)) changed++;
+                else TowerLog.warn("Run {}: a seal door of floor {} was left open because a player stands in it", run.runId(), run.floorIndex());
                 continue;
             }
             BlockPos min = door.open().minIn(at.origin);
@@ -175,7 +194,9 @@ public final class TowerDoors {
         if (at == null) return false;
         List<FloorDoor> doors = at.layout.doors();
         FloorDoor door = doors.get(lane >= 0 && lane < doors.size() ? lane : doors.size() / 2);
-        return TrickDoors.isTrick(door, at.origin) || TrickDoors.install(at.level, run.runId(), door, at.origin, true);
+        if (TrickDoors.isTrick(door, at.origin)) return true;
+        SealDoors.remove(door, at.origin);
+        return TrickDoors.install(at.level, run.runId(), door, at.origin, true);
     }
 
     /** Where the chamber behind a door keeps its vault: on the dais by the east wall, the mimic fighting in the aisle in front of it. */
@@ -193,6 +214,16 @@ public final class TowerDoors {
         // the dais is against the east wall, off the aisle the party walks to the corridor; the mimic fights in the aisle in front of it
         BlockPos vault = at.origin.offset(centre + RoomDresser.VAULT_EAST, feet + RoomDresser.DAIS_HEIGHT, back + RoomDresser.VAULT_BACK);
         return Optional.of(new RoomSpot(at.level, vault, at.origin.offset(centre, feet, back + RoomDresser.VAULT_BACK)));
+    }
+
+    /**
+     * Whether the frame over a door shows the door's state in blocks (shroomlight lit, crying obsidian dark). Only a doorway that keeps its bars does: one
+     * wide enough for the Split Seal or Hallowbound door lights the slit in its own model, and its frame row stays the tower's trim, which painting turned
+     * into a glowing shroomlight lintel over every chosen Rootvale door. Decided by size, not by the door registry, because a floor's doors are reset
+     * before its rooms are dressed.
+     */
+    static boolean paintsFrame(FloorDoor door) {
+        return !SealDoors.fits(door.open());
     }
 
     private record Located(ServerLevel level, FloorLayout layout, BlockPos origin) {}
@@ -216,6 +247,7 @@ public final class TowerDoors {
             level.setBlock(pos, state, Block.UPDATE_ALL);
             changed++;
         }
+        if (changed > 0) Joins.settle(level, box.minIn(origin), box.maxIn(origin));
         return changed;
     }
 }

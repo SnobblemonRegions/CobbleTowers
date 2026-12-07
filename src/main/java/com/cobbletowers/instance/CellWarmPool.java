@@ -14,8 +14,7 @@ import net.minecraft.server.MinecraftServer;
 
 /**
  * Cells already built and waiting so a party does not wait for a paste (#26). Kept per structure, since the paste is
- * the cost. Topped up on allocation and release, at most once per {@link #COOLDOWN_MILLIS}; no per-tick sweep (TDS
- * section 11).
+ * the cost. One build starts at most once per {@link #COOLDOWN_MILLIS} ({@link #tick}) and runs a slice per tick.
  */
 public final class CellWarmPool {
 
@@ -46,42 +45,6 @@ public final class CellWarmPool {
     }
 
     /**
-     * Builds cells for this layout up to the target if the cooldown has passed; returns how many. A failure stops the
-     * round.
-     */
-    public static int topUp(MinecraftServer server, FloorLayout layout, long now) {
-        return topUp(server, layout, now, Integer.MAX_VALUE);
-    }
-
-    /** As above, building at most {@code maxBuilds} cells in this call (the tick builds one at a time). */
-    public static int topUp(MinecraftServer server, FloorLayout layout, long now, int maxBuilds) {
-        if (now - lastTopUp < COOLDOWN_MILLIS) return 0;
-        lastTopUp = now;
-
-        Deque<Integer> ready = READY.computeIfAbsent(layout.structure(), key -> new ArrayDeque<>());
-        int built = 0;
-        while (ready.size() < TARGET_PER_STRUCTURE && built < maxBuilds) {
-            InstanceAllocator.Allocation allocation = InstanceAllocator.allocate(server, poolTenant(ready.size()));
-            if (!(allocation instanceof InstanceAllocator.Leased leased)) break;
-
-            int cell = leased.cell();
-            var prepared = CellPreparer.prepare(server, cell, layout);
-            if (prepared.isEmpty() || !prepared.get().isPlayable()) {
-                // Give it straight back; release decides whether it is merely empty or actually bad.
-                InstanceAllocator.release(server, poolTenant(ready.size()), cell);
-                break;
-            }
-            InstanceAllocator.transferLease(cell, poolTenant(ready.size()), POOL);
-            ready.addLast(cell);
-            built++;
-        }
-        if (built > 0) {
-            TowerLog.info("Warm pool built {} cell(s) for {}; {} ready", built, layout.structure(), ready.size());
-        }
-        return built;
-    }
-
-    /**
      * Layouts a run has used, so the pool knows what to keep ready. Building happens in {@link #tick}, not on the
      * tick that started a run.
      */
@@ -93,6 +56,50 @@ public final class CellWarmPool {
 
     public static void want(FloorLayout layout) {
         WANTED.put(layout.structure(), layout);
+    }
+
+    /**
+     * The first-floor layouts of every tower a run can start in now, one per building. Pure. The pool learned what to keep ready only from a run
+     * that had already started, so after every restart the first run of each tower built its floor on the server thread, holding the tick for the
+     * whole paste (0.3 to 1 s, docs/design/cell-allocation-async.md). Wanting these at start lets the sliced build have them ready first.
+     */
+    static java.util.List<FloorLayout> startLayouts(com.cobbletowers.definition.TowerContent content, long nowMillis) {
+        Map<ResourceLocation, FloorLayout> byStructure = new LinkedHashMap<>();
+        for (var tower : content.openCatalogTowers(nowMillis)) {
+            content.floorAt(tower.id(), 1).flatMap(com.cobbletowers.definition.FloorDefinition::layout)
+                    .ifPresent(layout -> byStructure.putIfAbsent(layout.structure(), layout));
+        }
+        return java.util.List.copyOf(byStructure.values());
+    }
+
+    /** Asks the pool to keep every open tower's first floor ready; the once-a-second tick builds them, a slice at a time. */
+    public static int prewarm(com.cobbletowers.definition.TowerContent content, long nowMillis) {
+        // A live test that needs a run start with no ready cell turns this off; the pool still learns from runs, as before.
+        if ("off".equals(System.getProperty("cobbletowers.prewarm"))) return 0;
+        var layouts = startLayouts(content, nowMillis);
+        layouts.forEach(CellWarmPool::want);
+        if (!layouts.isEmpty()) TowerLog.info("Warm pool will keep {} building(s) ready for run starts", layouts.size());
+        return layouts.size();
+    }
+
+    /** Queues every floor building of every tower to be cut into column pieces off the server thread (StructurePieces). */
+    static int cutEveryFloor(MinecraftServer server, com.cobbletowers.definition.TowerContent content) {
+        java.util.Set<ResourceLocation> seen = new java.util.LinkedHashSet<>();
+        // Every loaded floor definition, read once: never walked by index, because floorAt past the last floor of an ascending tower is the
+        // next cycle's floor, so a walk "until there is none" never ends (it hung the rig at start-up, 14 Nov).
+        for (var floor : content.floors().values()) {
+            floor.layout().ifPresent(layout -> seen.add(layout.structure()));
+        }
+        int queued = 0;
+        for (ResourceLocation id : seen) {
+            var template = server.getStructureManager().get(id);
+            if (template.isPresent()) {
+                StructurePieces.prepare(id, template.get());
+                queued++;
+            }
+        }
+        if (queued > 0) TowerLog.info("Queued {} floor building(s) to be cut into column pieces", queued);
+        return queued;
     }
 
     /** The build in progress (one at a time) and who holds its lease. */
@@ -108,7 +115,7 @@ public final class CellWarmPool {
      * were started.
      */
     public static int tick(MinecraftServer server, long now) {
-        if (BUILD != null) return 0;
+        if (BUILD != null || RunBuildJobs.busy()) return 0;
         for (FloorLayout layout : WANTED.values()) {
             Deque<Integer> ready = READY.get(layout.structure());
             if (ready != null && ready.size() >= TARGET_PER_STRUCTURE) continue;
@@ -150,7 +157,9 @@ public final class CellWarmPool {
         UUID tenant = BUILD_TENANT;
         BUILD = null;
         BUILD_TENANT = null;
-        com.cobbletowers.diagnostics.TowerMetrics.recordAllocation(server, build.workMillis());
+        // The longest step, not the total: the allocation budget is about how long the server was held, and a sliced build's total
+        // (spread over many ticks) read as a one-second stall in the diagnostics when no tick was held that long.
+        com.cobbletowers.diagnostics.TowerMetrics.recordAllocation(server, build.longestStepMillis());
         if (status == SlicedBuild.Status.DONE && build.problems().isEmpty()) {
             InstanceAllocator.transferLease(build.cell, tenant, POOL);
             Deque<Integer> ready = READY.computeIfAbsent(build.layout.structure(), key -> new ArrayDeque<>());
@@ -168,10 +177,24 @@ public final class CellWarmPool {
     private static int ticks;
 
     public static void install() {
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            try {
+                prewarm(com.cobbletowers.definition.TowerDefinitionRegistry.content(), System.currentTimeMillis());
+            } catch (RuntimeException ex) {
+                TowerLog.error("The warm pool could not plan its start-up builds", ex);
+            }
+            try {
+                cutEveryFloor(server, com.cobbletowers.definition.TowerDefinitionRegistry.content());
+            } catch (RuntimeException ex) {
+                TowerLog.error("Floor structures could not be queued for cutting", ex);
+            }
+        });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             try {
                 CellClearJobs.advance(server);
-                advance(server);
+                RunBuildJobs.advance(server);
+                // A party waiting on its arena comes first: the warm pool's slice would only lengthen that tick.
+                if (!RunBuildJobs.busy()) advance(server);
                 if (++ticks % 20 == 0) tick(server, System.currentTimeMillis());
             } catch (RuntimeException ex) {
                 TowerLog.error("The warm pool tick failed", ex);

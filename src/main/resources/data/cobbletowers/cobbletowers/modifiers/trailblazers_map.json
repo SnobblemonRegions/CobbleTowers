@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Trailblazer's Map",
+  "risk": "minor",
+  "weight": 45,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "scouting",
+    "tempo"
+  ],
+  "effect": {
+    "scouting_bonus": 2,
+    "battle": [
+      {
+        "op": "boost",
+        "side": "self",
+        "stat": "spe",
+        "stages": 1
+      }
+    ]
+  }
+}

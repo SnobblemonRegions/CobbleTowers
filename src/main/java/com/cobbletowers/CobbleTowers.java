@@ -60,6 +60,7 @@ public final class CobbleTowers implements ModInitializer {
                 com.cobbletowers.command.TrickDoorCommand.register(dispatcher);
                 com.cobbletowers.command.RareCommand.register(dispatcher);
                 com.cobbletowers.command.RouteCommand.register(dispatcher);
+                com.cobbletowers.command.HubCommand.register(dispatcher);
                 PlayCommand.register(dispatcher);
                 com.cobbletowers.command.MasteryCommand.registerAdmin(dispatcher);
                 com.cobbletowers.command.TrialCommand.registerAdmin(dispatcher);
@@ -131,6 +132,8 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.armor.worn.WornModelService.install();
         com.cobbletowers.halloween.vault.VaultService.install();
         com.cobbletowers.halloween.door.TrickDoors.bootstrap();
+        com.cobbletowers.route.door.SealDoors.bootstrap();
+        com.cobbletowers.route.wall.RouteWalls.bootstrap();          // the route map on the prep panel and over the hall doors (29 Nov 2026)
         com.cobbletowers.trick.TrickOrTreatService.install();
         com.cobbletowers.season.SeasonTrimItems.register();
         com.cobbletowers.economy.TowerKeys.install();
@@ -142,6 +145,7 @@ public final class CobbleTowers implements ModInitializer {
         // Subscribed once, for the life of the JVM: Cobblemon's battle events are global, and the
         // adapter filters them by battle id rather than re-subscribing per floor.
         TowerEncounters.install();
+        com.cobbletowers.battle.cobblemon.TowerBattleNotes.install();   // tower-fx.js notes read as text, not "|message|..." (29 Nov 2026)
         // Retries AscensionLib payouts the wallet has not confirmed (at server start, then every 30 seconds).
         com.cobbletowers.economy.AscensionLibRewards.install();
         // Disconnects, rejoining, and the watchdog that ends a floor nobody is playing any more.
@@ -152,11 +156,18 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.storage.PartyJournalService.install();
         com.cobbletowers.storage.RentalPartyService.install();
         com.cobbletowers.runtime.RunExitService.install();
+        com.cobbletowers.runtime.TowerDeaths.install();             // a death in the tower keeps its inventory through the respawn
+        com.cobbletowers.battle.cobblemon.RentalHeldItemGuard.install(); // a rental's held item can be neither taken nor replaced
         com.cobbletowers.instance.CellWarmPool.install();
         com.cobbletowers.instance.QuarantineRecovery.install();
         com.cobbletowers.instance.TowerDropGuard.install();
         com.cobbletowers.instance.FaintDropGuard.install();
         com.cobbletowers.vendor.VendorNpc.install();
+        com.cobbletowers.prep.PrepRoomService.install();
+        com.cobbletowers.hub.HubPortals.install();                  // the Tower Hub's portals and their veils (19 Nov 2026)
+        com.cobbletowers.hub.PartyService.install();                // the hub's parties: gestures, warp-pad ring, gates, HUD (20 Nov 2026)
+        com.cobbletowers.modifier.RelicReveal.install();
+        com.cobbletowers.cue.TowerCues.install();                   // tower cues: callouts, the tracker and the edge arrow (3 Dec 2026)   // P59: the relic strip comes back for a player joining mid-run
         com.cobbletowers.economy.MysteryBagService.install();
         com.cobbletowers.route.RouteIcons.bootstrap();
         com.cobbletowers.route.RouteMapItemService.install();
@@ -168,6 +179,7 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.season.SeasonService.install();
         com.cobbletowers.season.ChatIntegration.install();
         com.cobbletowers.contract.ContractService.install();
+        com.cobbletowers.stats.TowerStatsHooks.install();   // developer stats (Snobble Stats); players never see them
         com.cobbletowers.trial.LoginSummary.install();
         com.cobbletowers.runtime.TowerCommandGuard.install();
         RecoverySweep.install();

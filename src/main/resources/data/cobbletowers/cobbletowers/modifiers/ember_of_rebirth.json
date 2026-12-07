@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Ember of Rebirth",
+  "risk": "moderate",
+  "weight": 30,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "sustain"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "phase",
+        "side": "self",
+        "id": "ember_of_rebirth",
+        "when": {
+          "hp_below": 25
+        },
+        "announce": "The Ember of Rebirth flares!",
+        "text": "Once a battle, when your lead drops below 25% HP, it recovers to 60%",
+        "tone": "good",
+        "do": [
+          {
+            "op": "heal",
+            "side": "self",
+            "to_percent": 60
+          }
+        ]
+      }
+    ]
+  }
+}

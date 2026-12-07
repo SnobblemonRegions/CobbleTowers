@@ -95,6 +95,16 @@ class PedestalRulesTest {
     }
 
     @Test
+    void theBeamLeavesTheTextClear() {
+        PedestalRules.Stack stack = PedestalRules.stack(PedestalRules.BODY_LINES);
+        double[] below = PedestalRules.beamBelowText(), above = PedestalRules.beamAboveText();
+        assertTrue(below[1] < stack.bodyY(), "the lower piece stops under the text: " + below[1]);
+        assertTrue(above[0] > stack.top(), "the upper piece starts over the name: " + above[0]);
+        assertTrue(below[0] < PedestalRules.GEM_HEIGHT && below[1] > PedestalRules.GEM_HEIGHT, "the gem still sits in the beam");
+        assertTrue(above[1] > above[0], "the upper piece has height");
+    }
+
+    @Test
     void theGemRotationIsAUnitQuaternionAndTurnsAboutItsCentre() {
         for (double spin : new double[] {0, Math.PI / 2, Math.PI, 2.3}) {
             double[] q = PedestalRules.gemRotation(spin);

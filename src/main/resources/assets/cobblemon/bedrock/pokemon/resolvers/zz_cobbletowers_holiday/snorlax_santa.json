@@ -1,0 +1,13 @@
+{
+  "species": "cobblemon:snorlax",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_snorlax_santa"
+      ],
+      "model": "cobblemon:snorlax_santa.geo",
+      "texture": "cobblemon:textures/pokemon/0143_snorlax/snorlax_santa.png"
+    }
+  ]
+}

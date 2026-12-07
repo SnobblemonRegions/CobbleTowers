@@ -50,17 +50,25 @@ public final class RunCode {
     }
 
     private static String part(ResourceLocation id) {
-        // A hyphen is legal in an id but is this code's separator, so it is written as a tilde (which no id may
-        // contain).
-        String text = id.getNamespace().equals(DEFAULT_NAMESPACE) ? id.getPath() : id.getNamespace() + "." + id.getPath();
-        return text.replace('-', '~');
+        // A hyphen is legal in an id but is this code's separator, so it is written as a tilde; a dot separates the
+        // namespace, so one inside the namespace or path is written as a plus. No id may contain either.
+        String path = escape(id.getPath());
+        return id.getNamespace().equals(DEFAULT_NAMESPACE) ? path : escape(id.getNamespace()) + "." + path;
+    }
+
+    private static String escape(String text) {
+        return text.replace('-', '~').replace('.', '+');
+    }
+
+    private static String unescape(String text) {
+        return text.replace('~', '-').replace('+', '.');
     }
 
     private static ResourceLocation id(String raw) {
-        String part = raw.replace('~', '-');
-        int dot = part.indexOf('.');
-        return dot < 0 ? ResourceLocation.tryParse(DEFAULT_NAMESPACE + ":" + part)
-                : ResourceLocation.tryParse(part.substring(0, dot) + ":" + part.substring(dot + 1));
+        // Codes made before dots were escaped have only the namespace dot, so they read the same.
+        int dot = raw.indexOf('.');
+        return dot < 0 ? ResourceLocation.tryParse(DEFAULT_NAMESPACE + ":" + unescape(raw))
+                : ResourceLocation.tryParse(unescape(raw.substring(0, dot)) + ":" + unescape(raw.substring(dot + 1)));
     }
 
     /** One base-36 character: a position-weighted sum (case-blind), so a swapped or mistyped character is caught. */

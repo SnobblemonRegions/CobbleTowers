@@ -9,6 +9,8 @@ import com.cobbletowers.halloween.door.TrickDoors;
 import com.cobbletowers.instance.TowerDimension;
 import com.cobbletowers.persistence.PersistedDraft;
 import com.cobbletowers.persistence.PersistedRun;
+import com.cobbletowers.route.door.SealDoorModels;
+import com.cobbletowers.route.door.SealDoors;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -54,6 +56,11 @@ public final class RoomDresser {
         return CobbleTowers.id("room_" + RouteGraph.Kind.parse(kind).name().toLowerCase(Locale.ROOT));
     }
 
+    /** A tower's own room for a stop (P59): {@code room_<tower path>_<kind>}, built in its palette by tools/tower_gen/rooms.py. */
+    public static ResourceLocation towerTemplateOf(ResourceLocation tower, String kind) {
+        return CobbleTowers.id("room_" + tower.getPath() + "_" + RouteGraph.Kind.parse(kind).name().toLowerCase(Locale.ROOT));
+    }
+
     /**
      * The kind of stop behind each door, left to right: the card whose lane is that door's, and a plain battle for a door no card rides on.
      * @param lanes the lane each card rides on; empty for a draft with no lanes, which dresses every door as a battle
@@ -78,6 +85,12 @@ public final class RoomDresser {
      * @param chosenKind its recorded stop kind, or blank
      */
     public static List<String> kindsWithoutRoute(List<String> have, int doors, int chosenDoor, String chosenKind, boolean holdsTrickRoom, int trickDoor) {
+        return kindsWithoutRoute(have, doors, chosenDoor, chosenKind, holdsTrickRoom, trickDoor, RouteGraph.Kind.TRICK_OR_TREAT);
+    }
+
+    /** As above, the held event room being {@code eventKind} (Tinselpeak's Present Pile, Hollow's Eve's Trick or Treat). Pure. */
+    public static List<String> kindsWithoutRoute(List<String> have, int doors, int chosenDoor, String chosenKind, boolean holdsTrickRoom, int trickDoor,
+                                                 RouteGraph.Kind eventKind) {
         List<String> out = new ArrayList<>(doors);
         for (int door = 0; door < doors; door++) {
             out.add(door < have.size() && !have.get(door).isEmpty() ? have.get(door) : RouteGraph.Kind.BATTLE.name());
@@ -85,7 +98,7 @@ public final class RoomDresser {
         if (chosenKind != null && !chosenKind.isEmpty() && chosenDoor >= 0 && chosenDoor < doors) {
             out.set(chosenDoor, chosenKind);
         } else if (holdsTrickRoom && trickDoor >= 0 && trickDoor < doors) {
-            out.set(trickDoor, RouteGraph.Kind.TRICK_OR_TREAT.name());
+            out.set(trickDoor, eventKind.name());
         }
         return out;
     }
@@ -127,28 +140,37 @@ public final class RoomDresser {
         if (draft.isEmpty()) {
             int floor = run.floorIndex();
             wanted = kindsWithoutRoute(have, layout.doors().size(), run.modifiers().laneAt(floor), run.modifiers().routeKindAtFloor(floor),
-                    com.cobbletowers.trick.TrickOrTreatService.holdsRoom(run), doorOfLane(run.modifiers().lastLane(), layout.doors().size()));
+                    com.cobbletowers.trick.TrickOrTreatService.holdsRoom(run), doorOfLane(run.modifiers().lastLane(), layout.doors().size()),
+                    com.cobbletowers.trick.TrickOrTreatService.roomOf(run).kind());
         }
         List<String> now = new ArrayList<>(wanted);
         for (int door = 0; door < wanted.size(); door++) {
             if (door < have.size() && have.get(door).equals(wanted.get(door))) continue;
             FloorDoor doorway = layout.doors().get(door);
-            if (!place(server, level, doorway, origin, wanted.get(door))) {
+            if (!place(server, level, doorway, origin, run.towerId(), wanted.get(door))) {
                 now.set(door, "");   // not dressed: try again next time
                 continue;
             }
-            // A Trick or Treat lane gets the Hallowbound door in a wall; any other lane has plain bars (P57).
-            if (RouteGraph.Kind.parse(wanted.get(door)) == RouteGraph.Kind.TRICK_OR_TREAT) {
+            // A Trick or Treat lane gets the Hallowbound door in a wall (P57); any other lane gets the Split Seal door in the tower's trim, showing
+            // the lane's icon (P59). A doorway too small for it keeps its bars.
+            RouteGraph.Kind kind = RouteGraph.Kind.parse(wanted.get(door));
+            if (kind == RouteGraph.Kind.TRICK_OR_TREAT) {
+                SealDoors.remove(doorway, origin);
                 if (!TrickDoors.install(level, run.runId(), doorway, origin, false)) now.set(door, "");
             } else {
                 TrickDoors.uninstall(level, doorway, origin);
+                if (!SealDoors.install(level, run.runId(), doorway, origin, SealDoorModels.trimOf(run.towerId(), kind), SealDoorModels.stopOf(kind))) {
+                    now.set(door, "");
+                }
             }
         }
         DRESSED.put(run.runId(), now);
     }
 
-    private static boolean place(MinecraftServer server, ServerLevel level, FloorDoor door, BlockPos origin, String kind) {
-        Optional<StructureTemplate> template = server.getStructureManager().get(templateOf(kind));
+    private static boolean place(MinecraftServer server, ServerLevel level, FloorDoor door, BlockPos origin, ResourceLocation tower, String kind) {
+        // the tower's own room when it has one (the Neutral set, P59), else the shared room (the Halloween set)
+        Optional<StructureTemplate> template = server.getStructureManager().get(towerTemplateOf(tower, kind))
+                .or(() -> server.getStructureManager().get(templateOf(kind)));
         if (template.isEmpty()) {
             TowerLog.warn("No room structure {} for a {} stop", templateOf(kind), kind);
             return false;

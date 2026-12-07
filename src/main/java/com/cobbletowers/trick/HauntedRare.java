@@ -27,7 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The Haunted rare (P58): a treat that holds a rare Pokemon lets every player throw at it, {@value CatchRules#THROWS} throws each, by clicking the
- * vault, the chat line or running {@code /cobbletowers rare}. The web page shows a click-through tray with the chance and the throws. A catch goes
+ * vault, the chat line or running {@code /tower rare}. The web page shows a click-through tray with the chance and the throws. A catch goes
  * straight to the player's PC (the run party is never touched). The state is in memory only and is forgotten with the intermission; a restart costs
  * the rare, never anything the party owned.
  */
@@ -94,7 +94,7 @@ public final class HauntedRare {
 
     private static Component throwButton() {
         return Component.literal("[Throw]").withStyle(style -> style.withColor(ChatFormatting.LIGHT_PURPLE).withBold(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/cobbletowers rare")));
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tower rare")));
     }
 
     /** The marks letters for a player, padded to the throw count: {@code h} landed, {@code m} missed, {@code -} to come. */

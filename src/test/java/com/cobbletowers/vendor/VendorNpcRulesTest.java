@@ -56,6 +56,15 @@ class VendorNpcRulesTest {
     }
 
     @Test
+    void aVendorInAStallLessHallRaisesItsOwnStall() {
+        var id = (java.util.function.Function<String, net.minecraft.resources.ResourceLocation>) com.cobbletowers.CobbleTowers::id;
+        assertTrue(VendorNpcRules.raisesBooth(id.apply("christmas"), true), "Tinselpeak's halls have no stall");
+        assertTrue(!VendorNpcRules.raisesBooth(id.apply("christmas"), false), "its preparation room has one built");
+        assertTrue(VendorNpcRules.raisesBooth(id.apply("halloween"), false), "the goblin's stall is her look, anywhere");
+        assertTrue(!VendorNpcRules.raisesBooth(id.apply("neutral"), true), "the four towers' atriums have a built stand");
+    }
+
+    @Test
     void theWitchSpeaksOnEveryFloorAndNeverRepeatsOnTheNext() {
         for (int floor = 1; floor <= 12; floor++) {
             assertTrue(!VendorNpcRules.witchGreeting(floor).isBlank(), "floor " + floor + " is silent");

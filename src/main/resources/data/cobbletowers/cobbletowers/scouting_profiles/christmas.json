@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "categories": [
+    {
+      "name": "typing",
+      "concealed_from_floor": 8
+    },
+    {
+      "name": "threat_level",
+      "concealed_from_floor": 9
+    },
+    {
+      "name": "field_conditions",
+      "concealed_from_floor": 7
+    }
+  ],
+  "disguise": {
+    "from_floor": 2,
+    "decoys": [
+      "cobblemon:delibird",
+      "cobblemon:snorunt",
+      "cobblemon:snom",
+      "cobblemon:cubchoo",
+      "cobblemon:vanillite",
+      "cobblemon:spheal",
+      "cobblemon:swinub",
+      "cobblemon:snover",
+      "cobblemon:bergmite",
+      "cobblemon:stantler"
+    ]
+  }
+}

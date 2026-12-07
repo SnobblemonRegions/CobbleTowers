@@ -1,0 +1,7 @@
+{
+  "name": "CobbleTowers",
+  "modid": "cobbletowers",
+  "accent": "#D9A441",
+  "assets": "src/main/resources/assets/cobbletowers",
+  "tone": "friendly"
+}

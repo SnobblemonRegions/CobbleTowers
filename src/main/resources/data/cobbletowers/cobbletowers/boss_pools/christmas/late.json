@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "entries": [
+    {
+      "definition": "cobbleraids:baxcalibur",
+      "weight": 100
+    },
+    {
+      "definition": "cobbleraids:chienpao",
+      "weight": 90
+    },
+    {
+      "definition": "cobbleraids:articuno",
+      "weight": 90
+    },
+    {
+      "definition": "cobbleraids:regice",
+      "weight": 80
+    },
+    {
+      "definition": "cobbleraids:christmas_froslass",
+      "weight": 80
+    },
+    {
+      "definition": "cobbleraids:kyurem",
+      "weight": 70,
+      "level_offset": 1
+    }
+  ]
+}

@@ -151,6 +151,10 @@ class RentalDraftTest {
     void deterministic() throws IOException {
         List<RentalSetDefinition> pool = pool();
         assertEquals(RentalDraw.draw(pool, 42, true), RentalDraw.draw(pool, 42, true));
+        // A golden value over the shipped rental sets: adding or renaming a set reshuffles every seed, so update it with the pool.
+        Pack first = RentalDraw.draw(pool, 42, true).packs().get(0);
+        assertEquals(List.of("blissey", "clefable", "vaporeon", "volcarona", "hariyama"), first.cards().stream().map(c -> c.id().getPath()).toList());
+        assertEquals(List.of(Rarity.COMMON, Rarity.COMMON, Rarity.EPIC, Rarity.COMMON, Rarity.UNCOMMON), first.tiers());
         assertNotEquals(RentalDraw.draw(pool, 42, true), RentalDraw.draw(pool, 43, true));
     }
 

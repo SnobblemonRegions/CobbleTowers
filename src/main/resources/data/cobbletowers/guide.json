@@ -45,7 +45,8 @@
     {
       "heading": "Useful commands",
       "lines": [
-        "Talk to the Tower Keeper to open the Hall. /tower help shows this guide in chat. /tower report <text> tells us about a problem or an idea."
+        "Talk to the Tower Keeper to open the Hall. /tower help shows this guide in chat. /tower report <text> tells us about a problem or an idea.",
+        "Know the tower well? /tower cues essentials keeps only the time-critical hints on screen, and /tower cues off hides them all. /tower cues full brings them back."
       ]
     }
   ]
