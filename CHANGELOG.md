@@ -2,6 +2,12 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.27 (2026-12-07)
+
+### Fixed
+- Tower rewards held because your inventory was full are handed over on their own the next time you join or leave a tower with room for them. `/tower claim` still works any time.
+- A tower cell set aside after a fault returns to service on its own after 5 minutes when no player is inside and no run holds it, so towers no longer run short of cells. Cells an admin set aside stay out until released.
+
 ## 1.0.26 (2026-12-06)
 
 ### Changed
