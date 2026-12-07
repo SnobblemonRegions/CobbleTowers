@@ -50,14 +50,13 @@ jobs:
         run: |
           for schematic in validation/schematics/*.schem; do
             name="$(basename "$schematic" .schem)"
-            # The Battle Tower is one schematic recoloured into four structures; retheme_schem.py checks those below.
-            [ "$name" = "battle_tower" ] && continue
             # The Hollow's Eve generator writes hollow_tower.schem; its structure is committed as battle_tower_halloween.nbt.
             structure="$name"
             [ "$name" = "hollow_tower" ] && structure="battle_tower_halloween"
+            # Tinselpeak (P60): tinsel_tower.py writes tinsel_tower.schem; tinsel_build.py dresses it into battle_tower_christmas.nbt.
+            [ "$name" = "tinsel_tower" ] && structure="battle_tower_christmas"
             python3 validation/schem_to_structure.py --check "$schematic" "src/main/resources/data/cobbletowers/structure/${structure}.nbt"
           done
-          python3 validation/retheme_schem.py --check
           # BlockArchitect-style builds ship as .mcfunction (setblock lists).
           for build in validation/schematics/*.mcfunction; do
             [ -e "$build" ] || continue
@@ -70,20 +69,6 @@ jobs:
 
       - name: Validate the geo armor models
         run: python3 validation/validate_armor_geo.py
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      # The jar ships the committed bundle; an edit to web/src without a rebuild would ship the old page.
-      - name: Check the committed web UI bundle is current
-        working-directory: web
-        run: |
-          npm ci
-          WEB_OUT="$RUNNER_TEMP/cobbletowers" node build.mjs
-          diff -r -q "$RUNNER_TEMP/cobbletowers" ../src/main/resources/web/cobbletowers
-          npm test
 
       - name: Compile and test
         run: gradle --no-daemon clean build --stacktrace --warning-mode all

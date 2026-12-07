@@ -31,12 +31,24 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Trials in chat (P32): {@code /tower trial} shows today's trials and your standing, {@code /tower trial play
- * daily|weekly} takes one into your lobby, {@code /tower trial board daily|weekly [date]} shows results. Operator
+ * daily|weekly} takes one into your lobby, {@code /tower trial board daily|weekly [date]} shows results,
+ * {@code /tower lastrun [share]} shows (or posts) your last run's report. Operator
  * tools: {@code /cobbletowers trialadmin}.
  */
 public final class TrialCommand {
 
     private TrialCommand() {}
+
+    /** One {@code /tower lastrun share} per player per minute: it posts to every player on the server. */
+    static final long SHARE_COOLDOWN_MS = 60_000L;
+    private static final java.util.Map<java.util.UUID, Long> LAST_SHARE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whole seconds until a player may share again, 0 when they may now. */
+    static long shareWaitSeconds(Long lastShare, long now) {
+        if (lastShare == null) return 0;
+        long left = SHARE_COOLDOWN_MS - (now - lastShare);
+        return left <= 0 ? 0 : (left + 999) / 1000;
+    }
 
     public static List<LiteralArgumentBuilder<CommandSourceStack>> playerCommands() {
         LiteralArgumentBuilder<CommandSourceStack> trial = Commands.literal("trial")
@@ -56,7 +68,8 @@ public final class TrialCommand {
                                 .executes(context -> reroll(context, com.cobbletowers.definition.ContractTemplateDefinition.Period.DAILY))))
                         .then(Commands.literal("weekly").then(Commands.argument("slot", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 2))
                                 .executes(context -> reroll(context, com.cobbletowers.definition.ContractTemplateDefinition.Period.WEEKLY)))));
-        LiteralArgumentBuilder<CommandSourceStack> report = Commands.literal("report")
+        // "lastrun", not "report": /tower report is the bug report (ReportCommand), and two literals of one name merge.
+        LiteralArgumentBuilder<CommandSourceStack> report = Commands.literal("lastrun")
                 .executes(context -> report(context, false))
                 .then(Commands.literal("share").executes(context -> report(context, true)));
         LiteralArgumentBuilder<CommandSourceStack> summary = Commands.literal("summary")
@@ -74,6 +87,14 @@ public final class TrialCommand {
             return 0;
         }
         if (share) {
+            long now = System.currentTimeMillis();
+            long left = shareWaitSeconds(LAST_SHARE.get(player.getUUID()), now);
+            if (left > 0) {
+                source.sendFailure(Component.literal("You can share your run again in " + left + "s."));
+                return 0;
+            }
+            LAST_SHARE.values().removeIf(at -> now - at >= SHARE_COOLDOWN_MS);
+            LAST_SHARE.put(player.getUUID(), now);
             String line = last.get().shareLine(com.cobbletowers.mastery.RunSummaries.lastPlayersOf(player.getUUID()));
             source.getServer().getPlayerList().broadcastSystemMessage(Component.literal(line).withStyle(ChatFormatting.GOLD), false);
             return 1;

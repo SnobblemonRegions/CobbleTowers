@@ -27,11 +27,32 @@ class PedestalHoloTest {
     }
 
     @Test
-    void theDetailIsTheDownsideClippedToOneRow() {
-        String detail = PedestalHolo.detailOf(card(2, "[+] +15%", "[-] No switching: your lead stands or falls until the end"));
-        assertTrue(detail.length() <= PedestalHolo.MAX_DETAIL_CHARS, detail);
-        assertTrue(detail.startsWith("No switching"), detail);
-        assertTrue(detail.endsWith("…"), detail);
+    void theDetailIsTheWholeDownside() {
+        assertEquals("No switching: your lead stands or falls until the end",
+                PedestalHolo.detailOf(card(2, "[+] +15%", "[-] No switching: your lead stands or falls until the end")));
+    }
+
+    @Test
+    void aLongDownsideWrapsAtSpacesOntoTheSecondRow() {
+        // the 28 Nov screenshot: one 30-character row cut this to "...enrages eve…"
+        List<String> rows = PedestalHolo.wrap("Both sides enrage every 3 turns (+1 Attack and Sp. Atk)", 30, 2);
+        assertEquals(List.of("Both sides enrage every 3", "turns (+1 Attack and Sp. Atk)"), rows);
+    }
+
+    @Test
+    void aDownsideLongerThanTwoRowsEndsInAnEllipsisAtAWordBreak() {
+        List<String> rows = PedestalHolo.wrap("No switching: your lead stands or falls until the very end of the whole floor", 30, 2);
+        assertEquals(2, rows.size());
+        for (String row : rows) assertTrue(row.length() <= 30, row);
+        assertEquals("No switching: your lead stands", rows.get(0));
+        assertTrue(rows.get(1).endsWith("…") && !rows.get(1).endsWith(" …"), rows.get(1));
+    }
+
+    @Test
+    void aShortDetailKeepsBothRows() {
+        assertEquals(List.of("No switching", " "), PedestalHolo.wrap("No switching", 30, 2));
+        assertEquals(List.of(" ", " "), PedestalHolo.wrap("", 30, 2));
+        assertEquals(List.of("abcdefghij", "klmnopqrs…"), PedestalHolo.wrap("abcdefghijklmnopqrstuvwxyz", 10, 2));
     }
 
     @Test
@@ -50,11 +71,9 @@ class PedestalHoloTest {
     @Test
     void aRoomNameIsSplitAtTheColonIntoATitleAndADetail() {
         IntermissionStatePayload.Card room = new IntermissionStatePayload.Card(ResourceLocation.fromNamespaceAndPath("cobbletowers", "x"),
-                "Forge: every player pays 125 CobbleDollars for a battle", 0, -1, "theme", List.of("Forge: every player pays 125 CobbleDollars for a battle"));
+                "Forge: every player pays 125 Tower Tokens for a battle", 0, -1, "theme", List.of("Forge: every player pays 125 Tower Tokens for a battle"));
         assertEquals("Forge", PedestalHolo.titleOf(room));
-        String detail = PedestalHolo.detailOf(room);
-        assertTrue(detail.startsWith("every player pays"), detail);
-        assertTrue(detail.length() <= PedestalHolo.MAX_DETAIL_CHARS, detail);
+        assertEquals("every player pays 125 Tower Tokens for a battle", PedestalHolo.detailOf(room));
         String name = PedestalHolo.build(room, 0, 1, false, false).name().getString();
         assertTrue(name.length() <= PedestalHolo.MAX_NAME_CHARS + 2, name);
     }

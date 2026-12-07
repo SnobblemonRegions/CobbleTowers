@@ -25,7 +25,7 @@ import java.util.UUID;
  * is sent, moving to a nearby standing place when the exact one is not solid, and for a few seconds after arriving a player who has dropped well below the
  * arrival point is put back on it. Ids and positions only, server thread only.
  */
-final class ArrivalGuard {
+public final class ArrivalGuard {
 
     /** How long after arriving a player is watched, in ticks (15 seconds; catch-up bursts are run inside this). */
     private static final int WATCH_TICKS = 300;
@@ -50,7 +50,7 @@ final class ArrivalGuard {
      * The place to send a party to: {@code wanted} when a player can stand there (solid below, two free blocks above), else the nearest place that way within a
      * few blocks, else {@code wanted} again with a warning. Loads the chunk, so a floor that is still being placed is complete before anyone arrives.
      */
-    static BlockPos standingSpot(ServerLevel level, BlockPos wanted) {
+    public static BlockPos standingSpot(ServerLevel level, BlockPos wanted) {
         if (level.dimension().equals(com.cobbletowers.instance.TowerDimension.LEVEL)) keepBorderOpen(level);
         level.getChunk(wanted.getX() >> 4, wanted.getZ() >> 4);
         if (canStand(level, wanted)) return wanted;
@@ -72,8 +72,17 @@ final class ArrivalGuard {
                 && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
     }
 
+    /**
+     * Stops watching a player who is being moved on purpose (the lane stair up to the next floor). Without this a party that climbed within the
+     * watch window was "put back" on the floor it had just left: the next building's floor stands lower than the last floor of the one before,
+     * which read as a fall, and the old building was being cleared under them (rig 2, 15 Nov: a floor won in seconds, the stair taken at once).
+     */
+    public static void release(UUID playerId) {
+        WATCHED.remove(playerId);
+    }
+
     /** Starts watching a player who has just been placed at {@code spot}. */
-    static void watch(MinecraftServer server, ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw) {
+    public static void watch(MinecraftServer server, ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw) {
         WATCHED.put(player.getUUID(), new Watch(level.dimension(), x, y, z, yaw, server.getTickCount() + WATCH_TICKS));
     }
 

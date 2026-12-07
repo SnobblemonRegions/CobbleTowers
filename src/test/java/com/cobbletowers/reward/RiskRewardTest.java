@@ -34,4 +34,14 @@ class RiskRewardTest {
         var same = List.of(rolled);
         assertSame(same, RiskReward.apply(same, 0));
     }
+
+    @Test
+    void bonusOnlyIsWhatTheBonusAdds() {
+        ResourceLocation gem = ResourceLocation.fromNamespaceAndPath("minecraft", "emerald");
+        List<RewardValuation.Grant> base = List.of(new RewardValuation.Grant(gem, 20), new RewardValuation.Grant(gem, 1),
+                new RewardValuation.Grant(gem, 5, true));
+        // 20 at +15% adds 3; 1 at +15% adds nothing (rounded down); a guaranteed per-player grant is never scaled
+        assertEquals(List.of(new RewardValuation.Grant(gem, 3)), RiskReward.bonusOnly(base, 15));
+        assertEquals(List.of(), RiskReward.bonusOnly(base, 0));
+    }
 }

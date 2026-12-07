@@ -94,9 +94,20 @@ public final class SetBonusDescriber {
     // ---------------------------------------------------------------------------------------------
 
     public static String effectLine(JsonObject op) {
+        // An op may carry its own wording (relics, 3 Dec 2026), for what the generic sentence cannot say well: a phase, or an effect a
+        // later phase takes back. It is menu text only; the validator never sends it to Showdown. An empty text means "say nothing".
+        if (op.has("text") && op.get("text").isJsonPrimitive()) return op.get("text").getAsString();
         String name = string(op, "op");
         String side = sideOf(op);
         return switch (name) {
+            case "drain" -> subject(side) + " moves heal " + (side.equals("foe") ? "it" : "you") + " for " + integer(op, "percent") + "% of the damage they deal";
+            case "evs" -> (side.equals("foe") ? "The opposing team gains +" : "Your team gains +") + integer(op, "amount") + " EVs in "
+                    + (string(op, "stat").isEmpty() || string(op, "stat").equals("all") ? "every stat" : STATS.getOrDefault(string(op, "stat"), string(op, "stat")));
+            case "suppress_items" -> sides(side) + "'s held items do nothing";
+            case "heal" -> leads(side, "recover") + " to " + integer(op, "to_percent") + "% HP";
+            case "cure" -> leads(side, "shake") + " off " + (side.equals("both") ? "their" : "its") + " stat drops";
+            case "clear" -> "An earlier effect ends";
+            case "phase" -> phaseLine(op);
             case "weather" -> "Starts the battle in " + WEATHERS.getOrDefault(string(op, "id"), titleCase(string(op, "id")))
                     + duration(op, "for ");
             case "terrain" -> TERRAINS.getOrDefault(string(op, "id"), titleCase(string(op, "id"))) + " at the start of the battle"
@@ -112,6 +123,25 @@ public final class SetBonusDescriber {
             case "cap" -> "Relic damage bonuses are capped";
             default -> titleCase(name);
         };
+    }
+
+    /** "When your lead drops below 40% HP: ..." or "On turn 4: ...", then each effect it applies, joined. */
+    private static String phaseLine(JsonObject op) {
+        JsonObject when = op.has("when") && op.get("when").isJsonObject() ? op.getAsJsonObject("when") : new JsonObject();
+        String side = sideOf(op);
+        String trigger = when.has("hp_below")
+                ? "When " + (side.equals("foe") ? "the opposing lead" : side.equals("self") ? "your lead" : "a lead") + " drops below "
+                        + integer(when, "hp_below") + "% HP"
+                : "On turn " + integer(when, "turn");
+        List<String> parts = new ArrayList<>();
+        if (op.has("do") && op.get("do").isJsonArray()) {
+            for (JsonElement inner : op.getAsJsonArray("do")) {
+                if (!inner.isJsonObject()) continue;
+                String line = effectLine(inner.getAsJsonObject());
+                if (!line.isEmpty()) parts.add(Character.toLowerCase(line.charAt(0)) + line.substring(1));
+            }
+        }
+        return parts.isEmpty() ? trigger : trigger + ": " + String.join("; ", parts);
     }
 
     private static String sideOf(JsonObject op) {

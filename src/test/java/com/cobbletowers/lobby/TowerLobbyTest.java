@@ -129,11 +129,25 @@ class TowerLobbyTest {
         TowerLobby lobby = new TowerLobby(HOST, NEUTRAL);
         lobby.invite(A, 0);
         lobby.accept(A, 1);
-        lobby.selectTower(OTHER);
+        lobby.selectTower(OTHER, 2);
 
         assertEquals(OTHER, lobby.tower());
         assertEquals(List.of(HOST), lobby.team());
         assertEquals(List.of(A), lobby.pending());
+    }
+
+    @Test
+    @DisplayName("a member re-asked after a tower change gets a fresh invite, not one that lapses at once")
+    void newTowerRestartsTheInvite() {
+        TowerLobby lobby = new TowerLobby(HOST, NEUTRAL);
+        lobby.invite(A, 0);
+        lobby.accept(A, 1);
+        long later = TowerLobby.INVITE_TTL_MILLIS * 2;
+        lobby.selectTower(OTHER, later);
+
+        assertEquals(List.of(), lobby.expire(later + 1));
+        assertEquals(List.of(A), lobby.pending());
+        assertEquals(List.of(A), lobby.expire(later + TowerLobby.INVITE_TTL_MILLIS));
     }
 
     @Test

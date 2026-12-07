@@ -24,14 +24,14 @@ public final class PedestalRules {
 
     /** The click and gaze box: wide enough to catch the hologram, short of the next pedestal. */
     public static final double HITBOX_WIDTH = 2.4;
-    public static final double HITBOX_HEIGHT = 3.8;
+    public static final double HITBOX_HEIGHT = 4.0;
     public static final double GAZE_RANGE = 6.0;
 
     /** The three stacked text pieces of one card, top to bottom: the name, the big payout, the detail block. */
     public static final int LINE_NAME = 0;
     public static final int LINE_BIG = 1;
     public static final int LINE_BODY = 2;
-    public static final int BODY_LINES = 5;
+    public static final int BODY_LINES = 6;
 
     /** Text scales and metrics, in blocks. A text row is 10 px at scale 1 and a block is 40 px; calibrated live. */
     public static final double NAME_SCALE = 0.8;
@@ -124,6 +124,21 @@ public final class PedestalRules {
 
     /** Heights above the floor at which the bottom of each text piece sits (text grows upward from its anchor). */
     public record Stack(double bodyY, double bigY, double nameY, double top) {}
+
+    /** The beam runs from the stand's cap to this height above the floor, the top of the old single column. */
+    static final double BEAM_BOTTOM = 1.05, BEAM_TOP = 6.65;
+    /** The beam stops this far short of the card's text, below and above it. */
+    static final double BEAM_CLEARANCE = 0.12;
+
+    /** The lower piece of the beam, {bottom, top} above the floor: from the cap to just under the text. */
+    public static double[] beamBelowText() {
+        return new double[] {BEAM_BOTTOM, TEXT_BASE - BEAM_CLEARANCE};
+    }
+
+    /** The upper piece of the beam, {bottom, top} above the floor: from just over the card's name to the top of the column. */
+    public static double[] beamAboveText() {
+        return new double[] {stack(BODY_LINES).top() + BEAM_CLEARANCE, BEAM_TOP};
+    }
 
     public static Stack stack(int bodyLines) {
         double body = TEXT_BASE;

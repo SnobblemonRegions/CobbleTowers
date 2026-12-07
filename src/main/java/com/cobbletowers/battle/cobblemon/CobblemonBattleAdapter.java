@@ -36,30 +36,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The only place that names a Cobblemon battle: one battle per player. Parties are fought as-is (no clone, no heal;
- * TDS #16) and opponents are uncatchable (TDS #78).
+ * The only place that names a Cobblemon battle: one exhibition per player (an Echo Duel or a vault mimic), fought with a
+ * cloned, healed party against an uncatchable opponent (TDS #78). Floors are bosses and go through CobbleRaids instead.
  */
 public final class CobblemonBattleAdapter {
 
     /** What a running battle belongs to. Ids only -- an entity reference here would pin its level. */
     public record Binding(UUID runId, UUID playerId, int floorIndex, ResourceLocation species, UUID opponentEntity,
-                          long startedAt, boolean exhibition) {
-        /** A floor's battle: the usual case. */
-        public Binding(UUID runId, UUID playerId, int floorIndex, ResourceLocation species, UUID opponentEntity,
-                       long startedAt) {
-            this(runId, playerId, floorIndex, species, opponentEntity, startedAt, false);
-        }
-    }
+                          long startedAt, boolean exhibition) {}
 
+    /** Every open battle, its run, its last activity, its turn counter and its stall watch. */
     private static final BattleIndex INDEX = new BattleIndex();
-    private static final Map<UUID, Binding> BY_BATTLE = INDEX.byBattle;
-    private static final Map<UUID, List<UUID>> BATTLES_BY_RUN = INDEX.byRun;
-    private static final Map<UUID, Long> LAST_ACTIVITY = INDEX.lastActivity;
-    private static final Map<UUID, Long> PROBE_AT = INDEX.probeAt;
-    private static final long PROBE_DELAY_MILLIS = 20_000;
-    /** Turn counters of open battles: a turn that moves counts as activity, not only a faint. */
-    private static final TurnTracker TURNS = INDEX.turns;
-    private static final StallWatch STALLS = INDEX.stalls;
     private static final int TURN_POLL_TICKS = 20;
     /** A stall is looked for twice a second: a player should not sit in a frozen battle for long. */
     private static final int STALL_POLL_TICKS = 10;
@@ -78,9 +65,6 @@ public final class CobblemonBattleAdapter {
     /** Opponents to discard once they can be found, with the ticks left to try. Server thread only. */
     private static final Map<UUID, Integer> PENDING_DISCARDS = new HashMap<>();
     private static final int PENDING_DISCARD_TICKS = 100;
-    /** IDs only: wait until native battle cleanup releases the exact deployed party entity. */
-    private record PendingRecall(UUID player, UUID pokemon, UUID entity, UUID battle, long expiresAt) {}
-    private static final Map<UUID, PendingRecall> PENDING_RECALLS = new HashMap<>();
 
     private CobblemonBattleAdapter() {}
 
@@ -113,8 +97,6 @@ public final class CobblemonBattleAdapter {
             // An exception out of a tick callback ends the server: every step is contained.
             try {
                 retryPendingDiscards(server);
-                retryCompletedPartyRecalls(server);
-                probeQuietBattles(System.currentTimeMillis());
                 pollTicks++;
                 if (pollTicks % TURN_POLL_TICKS == 0) pollTurns(System.currentTimeMillis());
                 if (pollTicks % STALL_POLL_TICKS == 0) watchStalls(System.currentTimeMillis());
@@ -131,40 +113,20 @@ public final class CobblemonBattleAdapter {
         TowerLog.info("Cobblemon battle adapter installed");
     }
 
-    /** Spawns an opponent and starts one player's battle. @return the battle id, empty if it could not start */
-    public static Optional<UUID> start(ServerLevel level, ServerPlayer player, EncounterSnapshot snapshot,
-                                       BlockPos where, UUID runId, int floorIndex) {
-        return start(level, player, snapshot, where, runId, floorIndex, false);
-    }
-
-    /** An exhibition (Echo Duel): a cloned, healed party, no floor effects, marked so the encounter ignores it. */
+    /**
+     * Spawns an opponent and starts an exhibition (an Echo Duel or a vault mimic): a cloned, healed party, no floor
+     * effects. @return the battle id, empty if it could not start
+     */
     public static Optional<UUID> startExhibition(ServerLevel level, ServerPlayer player, EncounterSnapshot snapshot,
                                                  BlockPos where, UUID runId, int floorIndex) {
-        return start(level, player, snapshot, where, runId, floorIndex, true);
-    }
-
-    private static Optional<UUID> start(ServerLevel level, ServerPlayer player, EncounterSnapshot snapshot,
-                                        BlockPos where, UUID runId, int floorIndex, boolean exhibition) {
-        // Victory closes the battle before the party's recall animation releases its busy locks.
-        // Spawning first and then getting BusyError can leave a client-only send-out ghost.
-        // The existing next-opponent retry waits without creating that throwaway entity.
-        if (!exhibition && !partyReady(player)) return Optional.empty();
         PokemonEntity opponent = spawn(level, snapshot, where);
         if (opponent == null) return Optional.empty();
-
-        // Armed only around the start itself: the effects ride this battle's >start and no other's.
-        if (!exhibition) {
-            com.cobbletowers.showdown.TowerBattleFx.armFloorBattle(player.getUUID(),
-                    com.cobbletowers.armor.ArmorBonusEffects.battleEffects(player, runId));
-        }
-        BattleStartResult result;
-        try {
-            result = startPve(player, opponent, exhibition);
-        } finally {
-            if (!exhibition) com.cobbletowers.showdown.TowerBattleFx.disarm(player.getUUID());
-        }
-
-
+        // sent out with no turn, it faced south whatever way the floor runs (owner's walk, 6 Dec 2026): it faces its challenger
+        float yaw = (float) Math.toDegrees(Math.atan2(-(player.getX() - opponent.getX()), player.getZ() - opponent.getZ()));
+        opponent.setYRot(yaw);
+        opponent.setYHeadRot(yaw);
+        opponent.setYBodyRot(yaw);
+        BattleStartResult result = startPve(player, opponent);
         if (!(result instanceof SuccessfulBattleStart success)) {
             TowerLog.error("Cobblemon refused a tower battle for {} on floor {}: {}",
                     player.getGameProfile().getName(), floorIndex, describe(result, player));
@@ -174,27 +136,18 @@ public final class CobblemonBattleAdapter {
 
         UUID battleId = success.getBattle().getBattleId();
         Binding binding = new Binding(runId, player.getUUID(), floorIndex, snapshot.species(), opponent.getUUID(),
-                System.currentTimeMillis(), exhibition);
+                System.currentTimeMillis(), true);
         register(battleId, binding);
         // An Echo's Pokemon is named by what is actually built, not by the pool species the slot was drawn from.
         String opponentName = snapshot.echoProperties().map(com.cobbletowers.echo.EchoPolicy::speciesOf)
                 .orElse(snapshot.species().toString());
-        TowerLog.info("Floor {} battle {} started{}: {} vs {} at level {}", floorIndex, battleId,
-                exhibition ? " (Echo duel)" : "", player.getGameProfile().getName(), opponentName, snapshot.level());
+        TowerLog.info("Floor {} exhibition battle {} started: {} vs {} at level {}", floorIndex, battleId,
+                player.getGameProfile().getName(), opponentName, snapshot.level());
         return Optional.of(battleId);
     }
 
-    private static boolean partyReady(ServerPlayer player) {
-        if (BattleRegistry.getBattleByParticipatingPlayer(player) != null) return false;
-        for (var pokemon : com.cobblemon.mod.common.Cobblemon.INSTANCE.getStorage().getParty(player)) {
-            PokemonEntity entity = pokemon.getEntity();
-            if (entity != null && entity.isBusy()) return false;
-        }
-        return true;
-    }
-
     private static void register(UUID battleId, Binding binding) {
-        INDEX.register(battleId, binding, PROBE_DELAY_MILLIS);
+        INDEX.register(battleId, binding);
     }
 
     /** Drops a battle from every index. @return its binding, null if it was not (or no longer) ours */
@@ -204,12 +157,12 @@ public final class CobblemonBattleAdapter {
 
     /** A turn that moved is the player acting; the watchdog reads it as life. Once a second is plenty. */
     private static void pollTurns(long now) {
-        if (BY_BATTLE.isEmpty()) return;
+        if (INDEX.byBattle.isEmpty()) return;
         try {
-            for (UUID battleId : BY_BATTLE.keySet()) {
+            for (UUID battleId : INDEX.byBattle.keySet()) {
                 PokemonBattle battle = BattleRegistry.getBattle(battleId);
                 if (battle == null || battle.getEnded()) continue;
-                if (TURNS.advanced(battleId, battle.getTurn())) LAST_ACTIVITY.put(battleId, now);
+                if (INDEX.turns.advanced(battleId, battle.getTurn())) INDEX.lastActivity.put(battleId, now);
             }
         } catch (RuntimeException ex) {
             TowerLog.errorOnce("battle-turns", "Could not poll battle turns", ex);
@@ -217,50 +170,26 @@ public final class CobblemonBattleAdapter {
     }
 
     /**
-     * Says once, 20 s after a floor battle started, where it stands if it is still on its first turn: a battle nobody
-     * can move in (a stall) otherwise leaves no trace, and the floor watchdog only acts after minutes.
-     */
-    private static void probeQuietBattles(long now) {
-        if (PROBE_AT.isEmpty()) return;
-        var due = PROBE_AT.entrySet().iterator();
-        while (due.hasNext()) {
-            var entry = due.next();
-            if (now < entry.getValue()) continue;
-            due.remove();
-            try {
-                PokemonBattle battle = BattleRegistry.getBattle(entry.getKey());
-                Binding binding = BY_BATTLE.get(entry.getKey());
-                if (battle == null || binding == null || battle.getEnded() || battle.getTurn() > 1) continue;
-                TowerLog.warn("Floor {} battle {} of run {} is still on turn {} {} s after it started (started={}):{}",
-                        binding.floorIndex(), entry.getKey(), binding.runId(), battle.getTurn(), PROBE_DELAY_MILLIS / 1000,
-                        battle.getStarted(), describeActors(battle));
-            } catch (RuntimeException ex) {
-                TowerLog.errorOnce("battle-probe", "The quiet battle probe failed", ex);
-            }
-        }
-    }
-
-    /**
      * Twice a second: a battle whose every actor has been idle on one turn for a couple of seconds is stalled, so its AI side is told
      * to choose. Cobblemon can drop the opponent's request when the player answers first, so the AI's choice never reaches
      * Showdown and the turn waits forever (seen live: only {@code >p1} written). Showdown picks a legal move for an AI side
-     * told {@code default}. Any turn: a player should never sit in a frozen battle for the 20 s the probe above waits.
+     * told {@code default}. Any turn: a player should never sit in a frozen battle.
      */
     private static void watchStalls(long now) {
-        if (BY_BATTLE.isEmpty()) return;
-        for (UUID battleId : new ArrayList<>(BY_BATTLE.keySet())) {
+        if (INDEX.byBattle.isEmpty()) return;
+        for (UUID battleId : new ArrayList<>(INDEX.byBattle.keySet())) {
             try {
                 PokemonBattle battle = BattleRegistry.getBattle(battleId);
-                Binding binding = BY_BATTLE.get(battleId);
+                Binding binding = INDEX.byBattle.get(battleId);
                 if (battle == null || binding == null || battle.getEnded() || !battle.getStarted()) {
-                    STALLS.forget(battleId);
+                    INDEX.stalls.forget(battleId);
                     continue;
                 }
                 boolean allIdle = true;
                 for (var actor : battle.getActors()) {
                     if (actor.getMustChoose() || actor.getRequest() != null || !actor.getResponses().isEmpty()) allIdle = false;
                 }
-                if (STALLS.observe(battleId, battle.getTurn(), allIdle, now)) nudgeIdleOpponents(battle, binding);
+                if (INDEX.stalls.observe(battleId, battle.getTurn(), allIdle, now)) nudgeIdleOpponents(battle, binding);
             } catch (RuntimeException ex) {
                 TowerLog.errorOnce("battle-stall-watch", "The stalled-battle check failed", ex);
             }
@@ -288,7 +217,7 @@ public final class CobblemonBattleAdapter {
         }
     }
 
-    private static BattleStartResult startPve(ServerPlayer player, PokemonEntity opponent, boolean exhibition) {
+    private static BattleStartResult startPve(ServerPlayer player, PokemonEntity opponent) {
         return BattleBuilder.INSTANCE.pve(
                 player,
                 opponent,
@@ -296,17 +225,16 @@ public final class CobblemonBattleAdapter {
                 // same choice a wild encounter makes.
                 null,
                 BattleFormat.Companion.getGEN_9_SINGLES(),
-                // Real party, not healed: a floor is fought with what is left (TDS #16). An exhibition uses a healed
-                // clone.
-                exhibition,
-                exhibition,
+                // A healed clone: an exhibition costs the real party nothing.
+                true,
+                true,
                 Float.MAX_VALUE,
                 // The real party, not null: the Kotlin method rejects null.
                 Cobblemon.INSTANCE.getStorage().getParty(player));
     }
 
     /** Whether {@code entity} is a Pokemon in a live battle; the post-crash sweep must not remove those. */
-    public static boolean inLiveBattle(net.minecraft.world.entity.Entity entity) {
+    public static boolean isBattlingPokemon(net.minecraft.world.entity.Entity entity) {
         return entity instanceof PokemonEntity pokemon && pokemon.isBattling();
     }
 
@@ -391,7 +319,7 @@ public final class CobblemonBattleAdapter {
     private static void onFaintedSafely(BattleFaintedEvent event) {
         try {
             UUID battleId = event.getBattle().getBattleId();
-            if (BY_BATTLE.containsKey(battleId)) LAST_ACTIVITY.put(battleId, System.currentTimeMillis());
+            if (INDEX.byBattle.containsKey(battleId)) INDEX.lastActivity.put(battleId, System.currentTimeMillis());
         } catch (RuntimeException ex) {
             TowerLog.error("A tower floor failed to note a faint", ex);
         }
@@ -402,6 +330,7 @@ public final class CobblemonBattleAdapter {
         if (binding == null) return;  // somebody else's battle; the reason this index exists
 
         List<UUID> winnerIds = event.getWinners().stream().map(actor -> actor.getUuid()).toList();
+        // An exhibition fights a clone: a tie (both sides fainted together) is not a win and heals nothing.
         boolean playerWon = BattleOutcome.playerWon(winnerIds, binding.playerId());
         MinecraftServer server = serverFor(event.getBattle());
         if (server == null) {
@@ -409,63 +338,8 @@ public final class CobblemonBattleAdapter {
                     binding.floorIndex());
             return;
         }
-        if (BattleOutcome.isTie(winnerIds)) healAfterTie(server, binding);
         discardOpponent(server, binding);
-        if (!binding.exhibition()) queueCompletedPartyRecalls(event.getBattle(), binding.playerId());
         listener.onResolved(server, binding, playerWon);
-    }
-
-    private static void queueCompletedPartyRecalls(PokemonBattle battle, UUID playerId) {
-        var actor = battle.getActor(playerId);
-        if (actor == null) return;
-        for (var fought : actor.getPokemonList()) {
-            Pokemon pokemon = fought.getOriginalPokemon();
-            PokemonEntity entity = pokemon.getEntity();
-            if (entity == null) continue;
-            PENDING_RECALLS.put(entity.getUUID(), new PendingRecall(playerId, pokemon.getUuid(),
-                    entity.getUUID(), battle.getBattleId(), System.currentTimeMillis() + 10_000));
-        }
-    }
-
-    /** End-of-tick work: recalling in BATTLE_VICTORY would run inside native battle/entity iteration. */
-    private static void retryCompletedPartyRecalls(MinecraftServer server) {
-        for (PendingRecall pending : List.copyOf(PENDING_RECALLS.values())) {
-            try {
-                ServerPlayer player = server.getPlayerList().getPlayer(pending.player());
-                if (player == null || !player.level().dimension().equals(com.cobbletowers.instance.TowerDimension.LEVEL)
-                        || System.currentTimeMillis() >= pending.expiresAt()) {
-                    PENDING_RECALLS.remove(pending.entity(), pending);
-                    continue;
-                }
-                Pokemon pokemon = null;
-                for (Pokemon held : Cobblemon.INSTANCE.getStorage().getParty(player)) {
-                    if (held.getUuid().equals(pending.pokemon())) { pokemon = held; break; }
-                }
-                PokemonEntity entity = pokemon == null ? null : pokemon.getEntity();
-                PokemonBattle current = BattleRegistry.getBattleByParticipatingPlayer(player);
-                var action = CompletedPartyRecall.action(pending.battle(), current == null ? null : current.getBattleId(),
-                        pending.entity(), entity == null ? null : entity.getUUID(),
-                        entity == null ? null : entity.getBattleId(), entity != null && entity.isBusy());
-                if (action == CompletedPartyRecall.Action.WAIT) continue;
-                if (action == CompletedPartyRecall.Action.RECALL) pokemon.recall();
-                PENDING_RECALLS.remove(pending.entity(), pending);
-            } catch (RuntimeException ex) {
-                TowerLog.errorOnce("completed-party-recall-" + pending.entity(), "Could not recall a completed tower battle's Pokemon", ex);
-            }
-        }
-    }
-
-    /** A tie leaves the whole party fainted; the player gets it back whole for what comes next. */
-    private static void healAfterTie(MinecraftServer server, Binding binding) {
-        try {
-            ServerPlayer player = server.getPlayerList().getPlayer(binding.playerId());
-            if (player == null) return;
-            Cobblemon.INSTANCE.getStorage().getParty(player).heal();
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "Both sides fell together. It counts as your win, and your team is fully healed."));
-        } catch (RuntimeException ex) {
-            TowerLog.error("Could not heal the party after a tied floor battle", ex);
-        }
     }
 
     /** The running server; a participant may already be gone by the time a result arrives. */
@@ -512,7 +386,7 @@ public final class CobblemonBattleAdapter {
         ServerLevel level = com.cobbletowers.instance.TowerDimension.level(server);
         if (level == null) return 0;
         java.util.Set<UUID> bound = new java.util.HashSet<>();
-        for (Binding binding : BY_BATTLE.values()) bound.add(binding.opponentEntity());
+        for (Binding binding : INDEX.byBattle.values()) bound.add(binding.opponentEntity());
         List<? extends PokemonEntity> strays = level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(PokemonEntity.class),
                 entity -> entity.getTags().contains(OPPONENT_TAG) && entity.tickCount > ORPHAN_GRACE_TICKS
                         && !entity.isBattling() && !bound.contains(entity.getUUID()));
@@ -525,7 +399,7 @@ public final class CobblemonBattleAdapter {
 
     /** Removes a run's opponents and forgets its battles, on every way out that is not a won battle. */
     public static int endRun(MinecraftServer server, UUID runId) {
-        List<UUID> battles = BATTLES_BY_RUN.remove(runId);
+        List<UUID> battles = INDEX.byRun.remove(runId);
         if (battles == null) return 0;
         int ended = 0;
         for (UUID battleId : List.copyOf(battles)) {
@@ -555,6 +429,7 @@ public final class CobblemonBattleAdapter {
                 } catch (RuntimeException ex) {
                     TowerLog.error("Could not end the battle of " + player.getUUID(), ex);
                 } finally {
+                    forgetPlayer(player.server, player.getUUID());
                     if (BattleRegistry.getBattleByParticipatingPlayer(player) == null) {
                         new com.cobblemon.mod.common.net.messages.client.battle.BattleEndPacket().sendToPlayer(player);
                     }
@@ -564,6 +439,19 @@ public final class CobblemonBattleAdapter {
         } catch (RuntimeException ex) {
             TowerLog.error("Could not end the battle of " + player.getUUID(), ex);
             return false;
+        }
+    }
+
+    /**
+     * Drops the player's bindings and removes their opponents: a battle ended from outside sends no result, so its
+     * invulnerable opponent would otherwise stand until the run ends. Nothing is resolved; the caller decides that.
+     */
+    private static void forgetPlayer(MinecraftServer server, UUID playerId) {
+        for (UUID battleId : List.copyOf(INDEX.byBattle.keySet())) {
+            Binding binding = INDEX.byBattle.get(battleId);
+            if (binding == null || !binding.playerId().equals(playerId)) continue;
+            forget(battleId);
+            if (server != null) discardOpponentNow(server, binding);
         }
     }
 
@@ -612,8 +500,8 @@ public final class CobblemonBattleAdapter {
 
     /** Ends one player's battle and removes their opponent, leaving the floor alone. */
     public static boolean endPlayer(MinecraftServer server, UUID runId, UUID playerId) {
-        for (UUID battleId : List.copyOf(BATTLES_BY_RUN.getOrDefault(runId, List.of()))) {
-            Binding binding = BY_BATTLE.get(battleId);
+        for (UUID battleId : List.copyOf(INDEX.byRun.getOrDefault(runId, List.of()))) {
+            Binding binding = INDEX.byBattle.get(battleId);
             if (binding == null || !binding.playerId().equals(playerId)) continue;
             forget(battleId);
             closeBattle(server, battleId);
@@ -649,37 +537,36 @@ public final class CobblemonBattleAdapter {
     /** When each of a run's players last saw their battle do something. */
     public static Map<UUID, Long> lastActivityByPlayer(UUID runId) {
         Map<UUID, Long> activity = new LinkedHashMap<>();
-        for (UUID battleId : BATTLES_BY_RUN.getOrDefault(runId, List.of())) {
-            Binding binding = BY_BATTLE.get(battleId);
+        for (UUID battleId : INDEX.byRun.getOrDefault(runId, List.of())) {
+            Binding binding = INDEX.byBattle.get(battleId);
             if (binding == null) continue;
-            activity.put(binding.playerId(), LAST_ACTIVITY.getOrDefault(battleId, binding.startedAt()));
+            activity.put(binding.playerId(), INDEX.lastActivity.getOrDefault(battleId, binding.startedAt()));
         }
         return activity;
     }
 
     /** Every battle a run has open, for the watchdog to judge. */
     public static List<Binding> battlesOf(UUID runId) {
-        List<UUID> battles = BATTLES_BY_RUN.get(runId);
+        List<UUID> battles = INDEX.byRun.get(runId);
         if (battles == null) return List.of();
         List<Binding> open = new ArrayList<>(battles.size());
         for (UUID battleId : battles) {
-            Binding binding = BY_BATTLE.get(battleId);
+            Binding binding = INDEX.byBattle.get(battleId);
             if (binding != null) open.add(binding);
         }
         return open;
     }
 
     public static int activeBattles() {
-        return BY_BATTLE.size();
+        return INDEX.byBattle.size();
     }
 
     /** Memory hygiene at shutdown. The subscription itself lives as long as the JVM, by design. */
     public static int onServerStopped(MinecraftServer server) {
-        int held = BY_BATTLE.size();
-        for (Binding binding : List.copyOf(BY_BATTLE.values())) discardOpponent(server, binding);
+        int held = INDEX.byBattle.size();
+        for (Binding binding : List.copyOf(INDEX.byBattle.values())) discardOpponent(server, binding);
         INDEX.clear();
         PENDING_DISCARDS.clear();
-        PENDING_RECALLS.clear();
         sweepTicks = 0;
         pollTicks = 0;
         runningServer = null;

@@ -32,6 +32,22 @@ public final class RewardDelivery {
 
     private RewardDelivery() {}
 
+    /** While above zero, deliveries list what was given in chat but send no reveal screen. Server thread only. */
+    private static int quiet;
+
+    /**
+     * Runs {@code action} with no reveal screen for what it delivers: a claim made from a screen of its own (the Records Hall's Season
+     * Chest) keeps that screen open instead of having the reveal replace it.
+     */
+    public static void withoutReveal(Runnable action) {
+        quiet++;
+        try {
+            action.run();
+        } finally {
+            quiet--;
+        }
+    }
+
     /** Subscribed once, for the life of the JVM, the way every other event install here is. */
     public static void install() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> guarded(() -> {
@@ -50,7 +66,7 @@ public final class RewardDelivery {
     /**
      * Drains {@code player}'s queue into their inventory. What does not fit is held for {@code /tower claim}; a reward
      * whose item no longer exists is discarded with an error; one that throws is held too, so it is never retried on
-     * its own.
+     * its own ({@link #claim} sends a held currency back through here).
      */
     public static int deliver(MinecraftServer server, ServerPlayer player) {
         TowerPendingRewardStore store = TowerPendingRewardStore.get(server);
@@ -81,7 +97,7 @@ public final class RewardDelivery {
                     int credited = (int) Math.min(Integer.MAX_VALUE, reward.amount() + (long) reward.amount() * bonus / 100);
                     TowerWalletStore.get(server).credit(player.getUUID(), credited);
                     // Listed as what was paid (bonus included) and named: a currency is not an item, so the id alone reads as air.
-                    delivered.add(shown(reward, credited, "CobbleDollars"));
+                    delivered.add(shown(reward, credited, "Tower Tokens"));
                     creditedWallet = true;
                 } else if (reward.item().equals(RaidPointsCurrency.ITEM_ID)) {
                     // CobbleRaids' own currency, credited through its public API (P21).
@@ -124,7 +140,7 @@ public final class RewardDelivery {
         if (creditedWallet) TowerWalletStore.get(server).checkpoint(server);
         if (!delivered.isEmpty()) {
             player.sendSystemMessage(Component.literal("Tower rewards delivered: " + summarize(delivered)));
-            TowerNetworking.sendRewardReveal(player, revealOf(delivered));
+            if (quiet == 0) TowerNetworking.sendRewardReveal(player, revealOf(delivered));
         }
         if (store.heldFor(player.getUUID()).size() > heldBefore) {
             player.sendSystemMessage(Component.literal(
@@ -173,7 +189,15 @@ public final class RewardDelivery {
         TowerPendingRewardStore store = TowerPendingRewardStore.get(server);
         List<PendingTowerReward> held = store.takeHeld(player.getUUID());
         List<PendingTowerReward> placed = new ArrayList<>();
+        boolean requeued = false;
         for (PendingTowerReward reward : held) {
+            // A currency is not an item: a held one (its credit failed once) goes back through delivery's currency branch,
+            // or it would sit here for ever, reminded of at every login (audit 1 Dec 2026).
+            if (reward.item().equals(CobbleDollars.ITEM_ID) || reward.item().equals(RaidPointsCurrency.ITEM_ID)) {
+                store.add(player.getUUID(), reward);
+                requeued = true;
+                continue;
+            }
             int left;
             try {
                 // Already final stacks (any bonus was applied when they were first rolled): never scaled again.
@@ -189,7 +213,7 @@ public final class RewardDelivery {
         }
         store.checkpoint(server);
         if (!placed.isEmpty()) player.sendSystemMessage(Component.literal("Claimed: " + summarize(placed)));
-        return placed.size();
+        return placed.size() + (requeued ? deliver(server, player) : 0);
     }
 
     /**
@@ -230,7 +254,36 @@ public final class RewardDelivery {
 
     /** Into the inventory. @return how many of the stack did not fit */
     private static int hand(ServerPlayer player, ItemStack stack) {
+        if (player.hasInfiniteMaterials()) return handCreative(player, stack);
         player.getInventory().add(stack);
+        return stack.isEmpty() ? 0 : stack.getCount();
+    }
+
+    /**
+     * For a player with infinite materials (creative), vanilla's {@code Inventory.add} deletes whatever does not fit
+     * instead of leaving it on the stack; so only what fits is handed over, piece by piece, and the rest is held.
+     */
+    private static int handCreative(ServerPlayer player, ItemStack stack) {
+        var inventory = player.getInventory();
+        while (!stack.isEmpty()) {
+            int partial = inventory.getSlotWithRemainingSpace(stack);
+            int room;
+            if (partial >= 0) {
+                ItemStack there = inventory.getItem(partial);
+                room = Math.min(there.getMaxStackSize(), inventory.getMaxStackSize(there)) - there.getCount();
+            } else if (inventory.getFreeSlot() >= 0) {
+                room = Math.min(stack.getMaxStackSize(), inventory.getMaxStackSize(stack));
+            } else {
+                break;
+            }
+            if (room <= 0) break;
+            ItemStack piece = stack.split(Math.min(room, stack.getCount()));
+            inventory.add(piece);
+            if (!piece.isEmpty()) {          // did not fit after all: put it back and stop
+                stack.grow(piece.getCount());
+                break;
+            }
+        }
         return stack.isEmpty() ? 0 : stack.getCount();
     }
 
@@ -250,7 +303,13 @@ public final class RewardDelivery {
             ItemStack stack = new ItemStack(item);
             int chunk = Math.min(remaining, stack.getMaxStackSize());
             stack.setCount(chunk);
-            left += hand(player, stack);
+            try {
+                left += hand(player, stack);
+            } catch (RuntimeException ex) {
+                // Only what was not placed is held: holding the whole reward would give the placed part twice.
+                TowerLog.error("Placing tower reward {} failed part way; holding the {} not placed", itemId, remaining, ex);
+                return left + remaining;
+            }
             remaining -= chunk;
         }
         return left;
@@ -269,24 +328,56 @@ public final class RewardDelivery {
         while (remaining > 0) {
             ItemStack stack = built.get().copy();
             stack.setCount(Math.min(remaining, stack.getMaxStackSize()));
-            remaining -= stack.getCount();
-            left += hand(player, stack);
+            int chunk = stack.getCount();
+            try {
+                left += hand(player, stack);
+            } catch (RuntimeException ex) {
+                TowerLog.error("Placing tower reward {} failed part way; holding the {} not placed", reward.item(), remaining, ex);
+                return left + remaining;
+            }
+            remaining -= chunk;
         }
         return left;
     }
 
-    private static String summarize(List<PendingTowerReward> rewards) {
-        StringBuilder builder = new StringBuilder();
+    /**
+     * "Tower Tokens x135, Exp. Candy M x2": one entry per reward, in the order first given, with repeats added up. A
+     * reward with no label of its own reads as its item's name, never its registry id (players saw
+     * "cobblemon:exp_candy_l" and "Tower Tokens" listed four times, 29 Nov 2026).
+     */
+    static String summarize(List<PendingTowerReward> rewards) {
+        java.util.Map<String, Long> totals = new java.util.LinkedHashMap<>();
         for (PendingTowerReward reward : rewards) {
-            if (builder.length() > 0) builder.append(", ");
-            if (!reward.label().isEmpty()) {
-                builder.append(reward.label());
-                if (reward.amount() > 1) builder.append(" x").append(reward.amount());
-            } else {
-                builder.append(reward.item()).append(" x").append(reward.amount());
-            }
+            totals.merge(nameOf(reward), (long) reward.amount(), Long::sum);
         }
+        StringBuilder builder = new StringBuilder();
+        totals.forEach((name, amount) -> {
+            if (builder.length() > 0) builder.append(", ");
+            builder.append(name);
+            if (amount > 1) builder.append(" x").append(amount);
+        });
         return builder.toString();
+    }
+
+    /** The reward's own label, else its item's display name, else a readable form of its id. */
+    static String nameOf(PendingTowerReward reward) {
+        if (!reward.label().isEmpty()) return reward.label();
+        ResourceLocation id = reward.item();
+        if (BuiltInRegistries.ITEM.containsKey(id)) {
+            return new ItemStack(BuiltInRegistries.ITEM.get(id)).getHoverName().getString();
+        }
+        return readable(id.getPath());
+    }
+
+    /** "exp_candy_l" -> "Exp Candy L": the last resort for an id no loaded item has. */
+    static String readable(String path) {
+        StringBuilder out = new StringBuilder();
+        for (String word : path.split("[_/]+")) {
+            if (word.isEmpty()) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return out.length() == 0 ? path : out.toString();
     }
 
     private static void guarded(Runnable work) {

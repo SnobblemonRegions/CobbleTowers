@@ -22,6 +22,21 @@ public final class TowerCandyCornStore extends TowerStore {
         return open(server, TowerCandyCornStore::new, TowerCandyCornStore::load, FILE_ID);
     }
 
+    /** The same daily ledger for Tinselpeak's Tinsel (P60), in a file of its own so the two caps never share a count. */
+    public static TowerCandyCornStore tinsel(MinecraftServer server) {
+        return open(server, TowerCandyCornStore::new, TowerCandyCornStore::load, "cobbletowers_tinsel");
+    }
+
+    /** Which players opened today's Tinselpeak Gift Box (1 when they have); the same ledger, its own file. */
+    public static TowerCandyCornStore tinselGifts(MinecraftServer server) {
+        return open(server, TowerCandyCornStore::new, TowerCandyCornStore::load, "cobbletowers_tinsel_gift");
+    }
+
+    /** Which players climbed Tinselpeak to a champion in which event year (key "2026", 1 when they have); the Records Hall reads it. */
+    public static TowerCandyCornStore tinselClimbs(MinecraftServer server) {
+        return open(server, TowerCandyCornStore::new, TowerCandyCornStore::load, "cobbletowers_tinsel_climb");
+    }
+
     /** How much this player was paid on the day with this key. */
     public int paidOn(UUID player, String dayKey) {
         Day day = players.get(player);

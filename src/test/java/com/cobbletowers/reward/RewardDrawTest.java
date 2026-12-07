@@ -28,6 +28,10 @@ class RewardDrawTest {
     void deterministic() {
         List<RewardTableDefinition.Entry> pool = List.of(entry("stone", 1, 5, 100), entry("diamond", 1, 3, 50));
 
+        // Golden values: a change here rerolls grants already priced in live runs.
+        assertEquals("minecraft:stone", RewardDraw.pickItem(12345L, 3, 0, pool).item().toString());
+        assertEquals("minecraft:diamond", RewardDraw.pickItem(12345L, 3, 1, pool).item().toString());
+        assertEquals(3, RewardDraw.rollAmount(12345L, 3, 0, 1, 5));
         assertEquals(RewardDraw.pickItem(12345L, 3, 0, pool), RewardDraw.pickItem(12345L, 3, 0, pool));
         assertEquals(RewardDraw.rollAmount(12345L, 3, 0, 1, 5), RewardDraw.rollAmount(12345L, 3, 0, 1, 5),
                 "a crash cannot reroll a grant already priced (TDS #29)");

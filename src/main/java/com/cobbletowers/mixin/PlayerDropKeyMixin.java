@@ -12,8 +12,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * A tower key cannot be tossed to another player: a deliberate drop goes back into the inventory. A death drop is
- * cancelled and the key returned on respawn, so a key is neither lost nor left for someone else.
+ * A tower key never reaches the world: any drop goes back into the inventory, or is held and returned at the next
+ * respawn or login when it cannot (a death, a full inventory, a disconnect). So a key is neither lost nor left for
+ * someone else.
  */
 @Mixin(Player.class)
 public abstract class PlayerDropKeyMixin {
@@ -29,16 +30,18 @@ public abstract class PlayerDropKeyMixin {
             return;
         }
         if (!((Object) this instanceof ServerPlayer player) || !TowerKeys.isTradeLocked(stack)) return;
-        if (!byPlayer) {
-            // Death drop: the key is kept for the respawn instead of lying in the world.
-            if (player.isDeadOrDying()) {
-                TowerKeys.setAside(player.server, player.getUUID(), stack.getCount());
-                cir.setReturnValue(null);
-            }
+        cir.setReturnValue(null);
+        // Death drop: the key is kept for the respawn instead of lying in the world.
+        if (!byPlayer && player.isDeadOrDying()) {
+            TowerKeys.setAside(player.server, player.getUUID(), stack.getCount());
             return;
         }
-        player.getInventory().add(stack);
-        // Anything that did not fit falls through to the normal drop rather than vanishing.
-        if (stack.isEmpty()) cir.setReturnValue(null);
+        // Anything else (a toss, a cursor stack on logout, a menu closed with a full inventory): back into the inventory,
+        // and what does not fit, or a player already disconnecting, is held for their next respawn or login. Never the world.
+        if (!player.hasDisconnected()) player.getInventory().add(stack);
+        if (!stack.isEmpty()) {
+            TowerKeys.setAside(player.server, player.getUUID(), stack.getCount());
+            stack.setCount(0);
+        }
     }
 }

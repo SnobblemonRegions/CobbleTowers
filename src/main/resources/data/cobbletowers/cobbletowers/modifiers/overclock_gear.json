@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Overclock Gear",
+  "risk": "moderate",
+  "weight": 30,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "tempo",
+    "risk"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "boost",
+        "side": "self",
+        "stat": "spe",
+        "stages": 2
+      },
+      {
+        "op": "boost",
+        "side": "self",
+        "stat": "atk",
+        "stages": 1
+      },
+      {
+        "op": "boost",
+        "side": "self",
+        "stat": "spa",
+        "stages": 1
+      },
+      {
+        "op": "phase",
+        "side": "self",
+        "id": "overclock_gear",
+        "when": {
+          "turn": 4
+        },
+        "announce": "The Overclock Gear overheats!",
+        "text": "From turn 4, your moves deal 20% less damage",
+        "tone": "bad",
+        "do": [
+          {
+            "op": "damage",
+            "side": "self",
+            "percent": 80,
+            "type": "any"
+          }
+        ]
+      }
+    ]
+  }
+}

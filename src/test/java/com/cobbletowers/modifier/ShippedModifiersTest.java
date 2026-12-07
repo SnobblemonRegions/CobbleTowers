@@ -38,10 +38,10 @@ class ShippedModifiersTest {
     }
 
     @Test
-    @DisplayName("eighty-one modifiers ship (29 ordinary, 40 relics, 14 tag bonuses), and every one parses and does something its type applies")
+    @DisplayName("eighty-eight modifiers ship (27 ordinary, 47 relics, 14 tag bonuses), and every one parses and does something its type applies")
     void allShip() throws IOException {
-        assertEquals(81, load().size());
-        assertEquals(40, load().values().stream().filter(ModifierDefinition::relic).count());
+        assertEquals(88, load().size());
+        assertEquals(47, load().values().stream().filter(ModifierDefinition::relic).count());
         assertEquals(14, load().values().stream().filter(m -> m.tagBonus().isPresent()).count());
     }
 

@@ -4,7 +4,7 @@
 
 A written book can only show text, but its text can use a font from the resource pack whose characters are pictures. This makes that font:
 
-  textures/font/route_icons.png   the 12 stop icons, 18 x 18 each, drawn from the same textured box models as the in-world icons (a flat isometric
+  textures/font/route_icons.png   the 13 stop icons, 18 x 18 each, drawn from the same textured box models as the in-world icons (a flat isometric
                                   picture of each, with a dark outline so it reads on a parchment page)
   textures/font/route_mini.png    the same at 9 x 9, for a line of text
   textures/font/route_rings.png   one 22 x 22 ring, tinted by the text colour for a stop's state (white in the picture, so the colour is the tint)
@@ -29,7 +29,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "cobbletowers")
 
-STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "shop", "treat", "boss"]   # RouteMap.Stop order
+STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "shop", "treat", "boss", "present"]   # RouteMap.Stop order
 ICON_BASE, MINI_BASE, FOG, RING, LINES = 0xE000, 0xE040, 0xE020, 0xE060, 0xE080
 SPACE_POS, SPACE_NEG = 0xE100, 0xE110
 ICON, MINI, RING_SIZE = 18, 9, 22

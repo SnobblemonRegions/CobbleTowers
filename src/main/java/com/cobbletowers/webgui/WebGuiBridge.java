@@ -34,12 +34,11 @@ import net.minecraft.server.level.ServerPlayer;
  * to a native screen, and the page's reply is decoded back into the same action payload and given to the same handler.
  * A player with neither client gets what they always got: chat.
  *
- * <p>Everything here runs on the server thread. Without WebGUI installed, or with the config off, {@link #takesOver} is
+ * <p>Everything here runs on the server thread (page messages are moved onto it in {@link #received}). Without WebGUI installed, or with the config off, {@link #takesOver} is
  * always false and no WebGUI class is ever loaded.
  */
 public final class WebGuiBridge {
 
-    /** The handshake channel WebGUI's client registers; its presence is how we know a player can see a page. */
     /** WebGUI refuses an emitted payload longer than this, so a longer one is dropped here with a warning. */
     private static final int MAX_EMIT = 32_000;
     /** How long a page just opened is given to load and say hello before it is considered lost. */
@@ -53,7 +52,9 @@ public final class WebGuiBridge {
             IntermissionStatePayload.TYPE, RentalDraftPayload.TYPE, RewardRevealPayload.TYPE, VendorCatalogPayload.TYPE,
             TowerHallStatePayload.TYPE, PlayStatePayload.TYPE, TowerFeatureState.TYPE, TrackStatePayload.TYPE,
             RegistrationStatePayload.TYPE, MasteryScreenPayload.TYPE, RanksStatePayload.TYPE,
-            ScoutingRevealPayload.TYPE, SpectatorPanelPayload.TYPE, com.cobbletowers.network.HauntedRareTrayPayload.TYPE);
+            ScoutingRevealPayload.TYPE, SpectatorPanelPayload.TYPE, com.cobbletowers.network.HauntedRareTrayPayload.TYPE,
+            com.cobbletowers.network.RelicRevealPayload.TYPE, com.cobbletowers.network.RelicShelfPayload.TYPE,
+            com.cobbletowers.network.PartyHudPayload.TYPE, com.cobbletowers.network.TowerCuePayload.TYPE);
 
     private static volatile WebGuiConfig config = WebGuiConfig.OFF;
     private static volatile boolean linked;
@@ -67,27 +68,26 @@ public final class WebGuiBridge {
     public static void install() {
         WebGuiConfig loaded = WebGuiConfig.load();
         if (!loaded.enabled()) return;
-        if (!WebGuiLink.installed()) {
-            TowerLog.warn("cobbletowers-webgui.json is enabled but neither the Snobblemon bridge nor the WebGUI mod is installed; tower screens stay native");
+        if (!WebGuiLink.bridgeInstalled()) {
+            TowerLog.warn("cobbletowers-webgui.json is enabled but Snobblemon GUI is not installed; tower screens stay native");
             return;
         }
         try {
             WebGuiLink.install();
         } catch (LinkageError | RuntimeException ex) {
-            // A bridge or WebGUI too old (or too new) to have the API we use: say so once and stay native, never break startup.
-            TowerLog.error("The Snobblemon bridge or WebGUI is installed but its API did not match ({}); tower screens stay native", ex.toString());
+            // A bridge too old (or too new) to have the API we use: say so once and stay native, never break startup.
+            TowerLog.error("Snobblemon GUI is installed but its API did not match ({}); tower screens stay native", ex.toString());
             return;
         }
-        // the bridge draws the screens itself from its own layouts, so there is no web bundle to put on disk
-        if (!WebGuiLink.direct()) WebUiFiles.install();
         config = loaded;
         linked = true;
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             SESSIONS.remove(handler.getPlayer().getUUID());
             LAST_TOO_LARGE.remove(handler.getPlayer().getUUID());
             LAST_PONG.remove(handler.getPlayer().getUUID());
+            LAST_HELLO.remove(handler.getPlayer().getUUID());
         });
-        TowerLog.info("Tower screens can be shown through {} at {} ({} mode)", WebGuiLink.direct() ? "the Snobblemon bridge" : "WebGUI", loaded.url(), loaded.mode());
+        TowerLog.info("Tower screens are shown by Snobblemon GUI at {} ({} mode)", loaded.url(), loaded.mode());
     }
 
     // ---- the decision
@@ -111,6 +111,10 @@ public final class WebGuiBridge {
         if (payload instanceof TrackStatePayload || payload instanceof RanksStatePayload) return PageSession.Policy.UPDATE_ONLY;
         // taking the tray down must never open a page just to close it
         if (payload instanceof com.cobbletowers.network.HauntedRareTrayPayload tray && !tray.open()) return PageSession.Policy.UPDATE_ONLY;
+        // an empty relic strip only takes it down: it never opens the overlay
+        if (payload instanceof com.cobbletowers.network.RelicShelfPayload shelf && shelf.relics().isEmpty()) return PageSession.Policy.UPDATE_ONLY;
+        // nor does an empty party card (owner, 20 Nov 2026)
+        if (payload instanceof com.cobbletowers.network.PartyHudPayload party && party.members().isEmpty()) return PageSession.Policy.UPDATE_ONLY;
         return PageSession.Policy.UPDATE_OR_OPEN;
     }
 
@@ -124,6 +128,11 @@ public final class WebGuiBridge {
 
     // ---- server to page
     // ----------------------------------------------------------------------------------------------
+
+    /** The Snobblemon page {@code player} has open, or null. */
+    public static String openPage(net.minecraft.server.level.ServerPlayer player) {
+        return WebGuiLink.openPageOf(player);
+    }
 
     /** The player asked for a screen by command: the next screen payload opens their page even if it looks open. */
     public static void userAsked(ServerPlayer player) {
@@ -159,7 +168,10 @@ public final class WebGuiBridge {
         }
         long now = System.currentTimeMillis();
         PageSession session = SESSIONS.computeIfAbsent(player.getUUID(), id -> new PageSession());
-        boolean hud = payload instanceof SpectatorPanelPayload || payload instanceof com.cobbletowers.network.HauntedRareTrayPayload;
+        boolean hud = payload instanceof SpectatorPanelPayload || payload instanceof com.cobbletowers.network.HauntedRareTrayPayload
+                || payload instanceof com.cobbletowers.network.RelicRevealPayload || payload instanceof com.cobbletowers.network.RelicShelfPayload
+                || payload instanceof com.cobbletowers.network.PartyHudPayload      // the relic card slides in over the world (P59)
+                || payload instanceof com.cobbletowers.network.TowerCuePayload;     // tower cues (3 Dec 2026), drawn by the HUD's cue layer
         // The completion reveal of AscensionLib is on screen (it opens in the same tick a cycle's champion falls): do not cover it. Our page is not showing,
         // so this only holds back an open, and the state is kept for the next payload or the player's own request.
         if (!hud && !session.alive(false, now, config.heartbeatSeconds()) && WebGuiLink.otherModScreenShowing(player)) {
@@ -208,6 +220,40 @@ public final class WebGuiBridge {
         WebGuiLink.emit(player, "{\"kind\":\"Pong\",\"data\":{}}");
     }
 
+    /**
+     * What the bridge calls for every message a page posts, on whatever thread it was received: purchases and lobby actions touch the
+     * world, so the message is handled on the server thread.
+     */
+    static void received(ServerPlayer player, String raw) {
+        var server = player.getServer();
+        if (server == null) return;
+        if (server.isSameThread()) {
+            onPage(player, raw);
+            return;
+        }
+        server.execute(() -> {
+            if (player.hasDisconnected()) return;
+            try {
+                onPage(player, raw);
+            } catch (RuntimeException ex) {
+                TowerLog.error("A page message from " + player.getGameProfile().getName() + " failed", ex);
+            }
+        });
+    }
+
+    /** Per player, when each of its pages (full, overlay) last said hello: a hello replays up to ~32 KB, so at most one a second each. */
+    private static final Map<UUID, long[]> LAST_HELLO = new ConcurrentHashMap<>();
+    private static final long HELLO_MILLIS = 1_000;
+
+    /** Whether this hello is too soon after the last one of the same page. */
+    private static boolean helloTooSoon(UUID player, boolean overlay, long now) {
+        long[] last = LAST_HELLO.computeIfAbsent(player, id -> new long[] {Long.MIN_VALUE / 2, Long.MIN_VALUE / 2});
+        int i = overlay ? 1 : 0;
+        if (now - last[i] < HELLO_MILLIS) return true;
+        last[i] = now;
+        return false;
+    }
+
     /** Every message a page posts on the {@code cobbletowers} channel. Runs on the server thread. */
     static void onPage(ServerPlayer player, String raw) {
         JsonObject message;
@@ -223,6 +269,7 @@ public final class WebGuiBridge {
             // the bridge's overlay page says hello with its own kind, since its layout cannot add the page's {"hud": true}
             case "hello", "hud_hello" -> {
                 boolean overlay = hud || "hud_hello".equals(kind);
+                if (helloTooSoon(player.getUUID(), overlay, now)) return;
                 for (String missed : SESSIONS.computeIfAbsent(player.getUUID(), id -> new PageSession()).hello(overlay, now)) {
                     WebGuiLink.emit(player, missed, overlay);
                 }
@@ -234,6 +281,9 @@ public final class WebGuiBridge {
             case "bye" -> {
                 PageSession session = SESSIONS.get(player.getUUID());
                 if (session != null) session.bye(hud);
+            }
+            case "cue_hello" -> {
+                // the HUD's cue layer (tower cues, 3 Dec 2026) is opened and fed by the Snobblemon GUI's own view: nothing to replay
             }
             default -> {
                 actingPlayer = player.getUUID();

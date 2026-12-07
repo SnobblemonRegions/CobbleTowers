@@ -28,6 +28,7 @@ public final class CellClearJobs {
         final List<ChunkPos> chunks = new ArrayList<>();
         final long createdAt = System.currentTimeMillis();
         int next;
+        int section;                      // the next 16-high section of chunks[next] to clear
         int cleared;
         long workNanos;
 
@@ -37,9 +38,15 @@ public final class CellClearJobs {
     }
 
     private static final Map<Integer, Job> JOBS = new LinkedHashMap<>();
+    /**
+     * Cells whose sliced clear gave up, by the owner it gave up for. The cell stays dirty, so the release clears it in
+     * full (and the exit sweep still waits its HeavyWork turn); this only stops a new job from starting over.
+     */
+    private static final Map<Integer, UUID> GAVE_UP = new LinkedHashMap<>();
 
     static {
         ServerState.onStop(JOBS::clear);
+        ServerState.onStop(GAVE_UP::clear);
     }
 
     private CellClearJobs() {}
@@ -52,6 +59,8 @@ public final class CellClearJobs {
     public static boolean ensureClear(MinecraftServer server, int cell, UUID owner) {
         if (!ownedBy(cell, owner)) return false;
         if (CellCleanliness.isClean(cell)) return true;
+        if (GAVE_UP.remove(cell, owner)) return true;
+        GAVE_UP.remove(cell);
         Job job = JOBS.get(cell);
         if (job != null && job.owner.equals(owner)) return false;
         JOBS.remove(cell);
@@ -105,14 +114,18 @@ public final class CellClearJobs {
                     waiting = true;
                     break;
                 }
-                job.cleared += CellPreparer.resetChunk(level, chunk);
-                job.next++;
+                job.cleared += CellPreparer.resetSection(level, chunk, job.section);   // a section a step, as in SlicedBuild
+                if (++job.section >= chunk.getSections().length) {
+                    job.section = 0;
+                    job.next++;
+                }
             } while (System.nanoTime() < deadline);
         } catch (RuntimeException ex) {
             // Always the first job that runs: one that throws would repeat every tick and hold up every other job and
             // the warm pool. The cell stays dirty, so the release clears it in full.
             TowerLog.error("Clearing cell " + cell + " in slices failed; the release will clear it", ex);
             JOBS.remove(cell);
+            GAVE_UP.put(cell, job.owner);
             return;
         }
         job.workNanos += System.nanoTime() - started;
@@ -120,13 +133,14 @@ public final class CellClearJobs {
         if (job.next >= job.chunks.size()) {
             JOBS.remove(cell);
             CellCleanliness.markClean(cell);
+            CellEvents.wiped(cell);
             TowerMetrics.recordCleanup(server, job.workNanos / 1_000_000);
             if (job.cleared > 0) TowerLog.info("Cell {} cleared in slices, {} block(s)", cell, job.cleared);
         } else if (waiting && System.currentTimeMillis() - job.createdAt > LOAD_TIMEOUT_MILLIS) {
             // Give up on the slow way; the release will clear it and wait for the chunks.
             TowerLog.warn("Cell {} chunks did not load for a sliced clear; the release will clear it", cell);
             JOBS.remove(cell);
-            CellCleanliness.markClean(cell);
+            GAVE_UP.put(cell, job.owner);
         }
     }
 
@@ -143,5 +157,6 @@ public final class CellClearJobs {
     /** Test seam. */
     static void resetForTests() {
         JOBS.clear();
+        GAVE_UP.clear();
     }
 }

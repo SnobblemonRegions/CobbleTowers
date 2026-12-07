@@ -21,13 +21,10 @@ import com.cobbletowers.instance.TowerDimension;
 import com.cobbletowers.persistence.LedgerEntry;
 import com.cobbletowers.persistence.PersistedParticipant;
 import com.cobbletowers.persistence.PersistedRun;
-import com.cobbletowers.api.tower.participant.ParticipantState;
-import com.cobbletowers.runtime.ParticipantService;
 import com.cobbletowers.runtime.RunExitService;
 import com.cobbletowers.runtime.PartyValidation;
 import com.cobbletowers.runtime.RunTransitionService;
 import com.cobbletowers.runtime.TowerRuns;
-import com.cobbletowers.spectator.SpectatorPresentation;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,15 +40,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * A floor's prerequisite round: one opponent per player, all at once. The last player to clear resolves the floor;
- * everyone out loses the run.
+ * A floor's round: every fighter goes to the floor's boss (FloorBoss), and the exhibitions fought at an intermission
+ * (Echo Duels and vault mimics) report back through here.
  */
 public final class TowerEncounters {
 
     public enum Status { FIGHTING, CLEARED, OUT }
 
-    /** Which half of the floor is being fought. Kept here, not in the run transition table. */
-    public enum Phase { PREREQUISITE, BOSS }
+    /**
+     * Which half of the floor is being fought. Kept here, not in the run transition table. Every floor is its boss now.
+     */
+    public enum Phase { BOSS }
 
     /** One floor's round for one run. */
     public record Round(UUID runId, int floorIndex, Phase phase, Map<UUID, Status> byPlayer,
@@ -59,18 +58,6 @@ public final class TowerEncounters {
 
         public Round {
             byPlayer = Map.copyOf(byPlayer);
-        }
-
-        public boolean everyoneCleared() {
-            return byPlayer.values().stream().allMatch(status -> status == Status.CLEARED);
-        }
-
-        public boolean everyoneOut() {
-            return byPlayer.values().stream().allMatch(status -> status == Status.OUT);
-        }
-
-        public boolean settled() {
-            return byPlayer.values().stream().noneMatch(status -> status == Status.FIGHTING);
         }
     }
 
@@ -145,7 +132,7 @@ public final class TowerEncounters {
         PersistedRun run = setup.run();
         Map<UUID, Status> byPlayer = new LinkedHashMap<>();
         for (ServerPlayer player : fighters) byPlayer.put(player.getUUID(), Status.CLEARED);
-        Round round = new Round(run.runId(), run.floorIndex(), Phase.PREREQUISITE, byPlayer, System.currentTimeMillis());
+        Round round = new Round(run.runId(), run.floorIndex(), Phase.BOSS, byPlayer, System.currentTimeMillis());
         faceTheBoss(setup, fighters);
         if (!FloorBoss.start(server, round, System.currentTimeMillis())) {
             TowerLog.error("Floor {} of run {}: the boss could not be started", run.floorIndex(), run.runId());
@@ -153,7 +140,29 @@ public final class TowerEncounters {
         }
         Round started = ROUNDS.get(run.runId());
         TowerLog.info("Floor {} of run {} begun against its boss with {} fighter(s)", run.floorIndex(), run.runId(), fighters.size());
+        // tower cues (3 Dec 2026): which floor this is, in the battle's top slot
+        var tower = com.cobbletowers.definition.TowerDefinitionRegistry.content().towers().get(run.towerId());
+        if (tower != null) {
+            var cue = com.cobbletowers.cue.TowerCues.callout("FLOOR " + tower.contentFloor(run.floorIndex()), com.cobbletowers.cue.TowerCues.RED,
+                    tower.displayName() + "  ·  Floor " + tower.contentFloor(run.floorIndex()) + " of " + tower.floorCount(),
+                    floorWeatherLine(setup, run).orElse("Win the battle, then choose your route"), "", 5);
+            for (ServerPlayer fighter : fighters) {
+                if (com.cobbletowers.cue.TowerCues.canCue(fighter)) com.cobbletowers.cue.TowerCues.show(fighter, cue, true, false);   // guiding
+            }
+        }
         return Optional.ofNullable(started);
+    }
+
+    /** The floor callout's line when the floor opens in its own weather (P60 Snowfall) and the run drafted none to replace it. */
+    static Optional<String> floorWeatherLine(FloorSetup setup, PersistedRun run) {
+        if (setup.floor().weather().isEmpty() || DraftService.effects(run).weather().isPresent()) return Optional.empty();
+        return Optional.of(switch (setup.floor().weather().get()) {
+            case "snow" -> "Snow is falling: Ice types are tougher, Blizzard never misses";
+            case "raindance" -> "Rain is falling for the whole fight";
+            case "sunnyday" -> "Harsh sun for the whole fight";
+            case "sandstorm" -> "A sandstorm blows for the whole fight";
+            default -> "The weather has turned";
+        });
     }
 
     /** The run's participants who can fight and are online. */
@@ -212,27 +221,6 @@ public final class TowerEncounters {
         // Floors are bosses, which end through FloorBoss; nothing else is fought outside an exhibition.
     }
 
-    /** Runs once nobody is still fighting, whether the last one lost, won or was dropped. */
-    private static void settle(MinecraftServer server, Round round, long now) {
-        if (!round.settled()) return;
-
-        if (round.everyoneOut()) {
-            ROUNDS.remove(round.runId());
-            TowerLog.info("Floor {} of run {} wiped the party", round.floorIndex(), round.runId());
-            lose(server, round.runId(), round.floorIndex(), now);
-            return;
-        }
-
-        // Anyone still standing has earned the right to the boss. The floor is not finished until
-        // that is fought: the prerequisite is a prerequisite, not the floor.
-        if (!FloorBoss.start(server, round, now)) {
-            ROUNDS.remove(round.runId());
-            TowerLog.error("Floor {} of run {} cleared its opponents but the boss could not be started",
-                    round.floorIndex(), round.runId());
-            RunTransitionService.apply(server, round.runId(), RunEvent.TECHNICAL_FAILURE, now);
-        }
-    }
-
     /**
      * Starts an Echo Duel: one Pokemon of an Echo against a cloned, healed party.
      * @return whether the battle started
@@ -281,46 +269,22 @@ public final class TowerEncounters {
         Optional<EncounterSnapshot> drawn = exhibitionOpponent(server, setup, run, player, 40 + ordinal);
         if (drawn.isEmpty()) return false;
         // the vault's mimic wears its costume: Mimikyu at the level the floor drew
-        EncounterSnapshot mimic = com.cobbletowers.trick.TrickRules.mimicOf(drawn.get());
+        EncounterSnapshot mimic = com.cobbletowers.trick.TrickRules.mimicOf(drawn.get(), com.cobbletowers.trick.TrickOrTreatService.roomOf(run));
         return AscensionLibScouting.armed(List.of(player.getUUID()), null,
                 () -> CobblemonBattleAdapter.startExhibition(setup.level(), player, mimic, where, run.runId(), run.floorIndex())).isPresent();
     }
 
     /**
-     * Takes one player out of the floor and lets it carry on; settles the floor if they were the last fighter.
-     * @return true when a floor had them
+     * Ends one player's exhibition battle (an Echo Duel or a mimic) as they leave. The boss fight is CobbleRaids' and
+     * carries on without them.
+     * @return true when they had an exhibition battle open
      */
     public static boolean dropPlayer(MinecraftServer server, UUID runId, UUID playerId, String why, long now) {
-        CobblemonBattleAdapter.endPlayer(server, runId, playerId);
-        Round round = ROUNDS.get(runId);
-        if (round == null || !round.byPlayer().containsKey(playerId)) return false;
-        if (round.byPlayer().get(playerId) != Status.FIGHTING) return false;
-
-        Map<UUID, Status> byPlayer = new LinkedHashMap<>(round.byPlayer());
-        byPlayer.put(playerId, Status.OUT);
-        Round updated = new Round(round.runId(), round.floorIndex(), round.phase(), byPlayer,
-                round.startedAt());
-        ROUNDS.put(runId, updated);
-        TowerLog.info("Player {} dropped from floor {} of run {}: {}", playerId, round.floorIndex(), runId, why);
-
-        settle(server, updated, now);
-        return true;
-    }
-
-    /**
-     * Marks a player knocked out. KNOCKED_OUT is true at once; SPECTATING_TEAM only once they stand somewhere
-     * watching.
-     */
-    private static void knockOut(MinecraftServer server, UUID runId, UUID playerId, long now) {
-        ParticipantService.update(server, runId, playerId, ParticipantState::knockedOut, now);
-        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-        if (player == null) return;
-        TowerRuns.get(runId).ifPresent(run -> {
-            if (sendToSpectatorAnchor(server, run, player)) {
-                ParticipantService.update(server, runId, playerId, ParticipantState::spectating, now)
-                        .ifPresent(updated -> SpectatorPresentation.startSpectating(server, updated, player));
-            }
-        });
+        boolean ended = CobblemonBattleAdapter.endPlayer(server, runId, playerId);
+        if (ended) TowerLog.info("Player {} of run {} left their exhibition battle: {}", playerId, runId, why);
+        // An ended battle sends no result: a mimic fighter who left counts as lost, so the vault's fight still settles.
+        com.cobbletowers.trick.TrickOrTreatService.fighterLeft(server, runId, playerId);
+        return ended;
     }
 
     /** Every floor being fought right now, for the watchdog to judge. */
@@ -346,31 +310,17 @@ public final class TowerEncounters {
     }
 
     /**
-     * Operator tool: wins the run's current floor. Each open opponent battle ends as a player win through the normal
-     * result path, then the boss is ended as a victory, so rewards, banking and the intermission follow as usual.
+     * Operator tool: wins the run's current floor. The boss is ended as a victory, so rewards, banking and the
+     * intermission follow as usual.
      * @return what was done, or empty when the run has no floor under way
      */
     public static Optional<String> winFloor(MinecraftServer server, UUID runId) {
-        if (!ROUNDS.containsKey(runId)) return Optional.empty();
-        int opponents = 0;
-        // Bounded: a multi-opponent floor sends the next one from inside onResolved.
-        for (int pass = 0; pass < 64; pass++) {
-            Round round = ROUNDS.get(runId);
-            if (round == null || round.phase() != Phase.PREREQUISITE) break;
-            List<CobblemonBattleAdapter.Binding> open = CobblemonBattleAdapter.battlesOf(runId).stream()
-                    .filter(b -> !b.exhibition()).toList();
-            if (open.isEmpty()) break;
-            for (CobblemonBattleAdapter.Binding binding : open) {
-                if (!CobblemonBattleAdapter.endPlayer(server, runId, binding.playerId())) continue;
-                opponents++;
-                onResolved(server, binding, true);
-            }
-        }
         Round round = ROUNDS.get(runId);
-        boolean boss = round != null && round.phase() == Phase.BOSS && TowerBossAdapter.forceVictory(server, runId);
+        if (round == null) return Optional.empty();
+        boolean boss = round.phase() == Phase.BOSS && TowerBossAdapter.forceVictory(server, runId);
         if (boss) endParticipantBattles(server, runId);
-        if (!boss && ROUNDS.containsKey(runId)) return Optional.of("Could not finish the floor (" + opponents + " opponent(s) won)");
-        return Optional.of("Floor won: " + opponents + " opponent battle(s)" + (boss ? " and the boss" : ""));
+        if (!boss && ROUNDS.containsKey(runId)) return Optional.of("Could not finish the floor");
+        return Optional.of(boss ? "Floor won: the boss" : "Floor won");
     }
 
     /** The run is lost. The unclaimed pool is marked, not deleted, so it can still be read. */
@@ -379,6 +329,11 @@ public final class TowerEncounters {
                 floorIndex, runId);
         TowerRuns.get(runId).ifPresent(run -> earn(server, runId,
                 LedgerEntry.forfeited(floorIndex, run.towerId(), now)));
+        // Seen on the rig: a party that all disconnected mid-floor is dropped from the boss fight by its reconnect grace and lands here as a
+        // wipe, before the tower's own window would have said "disconnect". Nobody online means nobody lost the fight.
+        TowerRuns.get(runId).filter(run -> run.participants().stream()
+                        .noneMatch(p -> server.getPlayerList().getPlayer(p.playerId()) != null))
+                .ifPresent(run -> com.cobbletowers.report.TowerTelemetry.endCause(runId, "disconnect"));
         RunTransitionService.apply(server, runId, RunEvent.ENCOUNTER_RESOLVED_WIPED, now);
     }
 

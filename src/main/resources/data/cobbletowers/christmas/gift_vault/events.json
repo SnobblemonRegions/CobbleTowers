@@ -1,0 +1,304 @@
+{
+ "schema": 1,
+ "id": "cobbletowers:christmas/gift_vault",
+ "ticks_per_second": 20,
+ "anchors": {
+  "plate": [
+   8.0,
+   12.7,
+   -5.2
+  ],
+  "pile": [
+   8.0,
+   15.0,
+   8.0
+  ],
+  "seam": [
+   8.0,
+   15.6,
+   -3.1
+  ],
+  "above": [
+   8.0,
+   30.0,
+   8.0
+  ],
+  "floor": [
+   8.0,
+   0.2,
+   8.0
+  ]
+ },
+ "events": [
+  {
+   "state": "ANTICIPATING",
+   "tick": 0,
+   "outcome": "any",
+   "type": "sound",
+   "id": "minecraft:block.chest.locked",
+   "volume": 0.9,
+   "pitch": 0.6,
+   "at": "plate"
+  },
+  {
+   "state": "ANTICIPATING",
+   "tick": 0,
+   "outcome": "any",
+   "type": "particle",
+   "id": "minecraft:snowflake",
+   "count": 8,
+   "spread": [
+    0.25,
+    0.3,
+    0.25
+   ],
+   "speed": 0.01,
+   "at": "plate"
+  },
+  {
+   "state": "ANTICIPATING",
+   "tick": 4,
+   "outcome": "any",
+   "type": "sound",
+   "id": "minecraft:block.note_block.chime",
+   "volume": 0.5,
+   "pitch": 1.4,
+   "at": "above"
+  },
+  {
+   "state": "ANTICIPATING",
+   "tick": 6,
+   "outcome": "any",
+   "type": "particle",
+   "id": "minecraft:end_rod",
+   "count": 6,
+   "spread": [
+    0.3,
+    0.05,
+    0.3
+   ],
+   "speed": 0.01,
+   "at": "seam"
+  },
+  {
+   "state": "UNLOCKING",
+   "tick": 2,
+   "outcome": "any",
+   "type": "sound",
+   "id": "minecraft:block.stone_button.click_on",
+   "volume": 1.0,
+   "pitch": 0.7,
+   "at": "plate"
+  },
+  {
+   "state": "UNLOCKING",
+   "tick": 2,
+   "outcome": "any",
+   "type": "particle",
+   "id": "minecraft:snowflake",
+   "count": 4,
+   "spread": [
+    0.15,
+    0.15,
+    0.05
+   ],
+   "speed": 0.01,
+   "at": "plate"
+  },
+  {
+   "state": "OPENING",
+   "tick": 0,
+   "outcome": "any",
+   "type": "sound",
+   "id": "minecraft:item.book.page_turn",
+   "volume": 1.0,
+   "pitch": 0.7,
+   "at": "seam"
+  },
+  {
+   "state": "OPENING",
+   "tick": 1,
+   "outcome": "any",
+   "type": "sound",
+   "id": "minecraft:block.wooden_trapdoor.open",
+   "volume": 0.8,
+   "pitch": 0.6,
+   "at": "seam"
+  },
+  {
+   "state": "OPENING",
+   "tick": 4,
+   "outcome": "any",
+   "type": "particle",
+   "id": "minecraft:end_rod",
+   "count": 14,
+   "spread": [
+    0.5,
+    0.15,
+    0.5
+   ],
+   "speed": 0.04,
+   "at": "pile"
+  },
+  {
+   "state": "OPENING",
+   "tick": 10,
+   "outcome": "any",
+   "type": "particle",
+   "id": "minecraft:end_rod",
+   "count": 10,
+   "spread": [
+    0.4,
+    0.3,
+    0.4
+   ],
+   "speed": 0.06,
+   "at": "pile"
+  },
+  {
+   "state": "OPEN",
+   "tick": 0,
+   "outcome": "treat",
+   "type": "reward_trigger",
+   "kind": "treat"
+  },
+  {
+   "state": "OPEN",
+   "tick": 0,
+   "outcome": "treat",
+   "type": "reveal_spawn",
+   "count": 3
+  },
+  {
+   "state": "OPEN",
+   "tick": 0,
+   "outcome": "treat",
+   "type": "sound",
+   "id": "minecraft:entity.player.levelup",
+   "volume": 0.7,
+   "pitch": 1.5,
+   "at": "pile"
+  },
+  {
+   "state": "OPEN",
+   "tick": 0,
+   "outcome": "treat",
+   "type": "particle",
+   "id": "minecraft:happy_villager",
+   "count": 12,
+   "spread": [
+    0.5,
+    0.3,
+    0.5
+   ],
+   "speed": 0.0,
+   "at": "pile"
+  },
+  {
+   "state": "OPEN",
+   "tick": 2,
+   "outcome": "treat",
+   "type": "sound",
+   "id": "minecraft:block.note_block.bell",
+   "volume": 0.8,
+   "pitch": 1.2,
+   "at": "pile"
+  },
+  {
+   "state": "OPEN",
+   "tick": 72,
+   "outcome": "treat",
+   "type": "reveal_collect"
+  },
+  {
+   "state": "OPEN",
+   "tick": 80,
+   "outcome": "treat",
+   "type": "close_request"
+  },
+  {
+   "state": "OPEN",
+   "tick": 0,
+   "outcome": "trick",
+   "type": "encounter_trigger",
+   "kind": "trick"
+  },
+  {
+   "state": "OPEN",
+   "tick": 0,
+   "outcome": "trick",
+   "type": "sound",
+   "id": "minecraft:entity.snow_golem.shoot",
+   "volume": 0.9,
+   "pitch": 0.6,
+   "at": "pile"
+  },
+  {
+   "state": "OPEN",
+   "tick": 2,
+   "outcome": "trick",
+   "type": "sound",
+   "id": "minecraft:entity.player.hurt_freeze",
+   "volume": 0.5,
+   "pitch": 1.1,
+   "at": "above"
+  },
+  {
+   "state": "OPEN",
+   "tick": 0,
+   "outcome": "trick",
+   "type": "particle",
+   "id": "minecraft:snowflake",
+   "count": 16,
+   "spread": [
+    0.5,
+    0.4,
+    0.5
+   ],
+   "speed": 0.05,
+   "at": "pile"
+  },
+  {
+   "state": "OPEN",
+   "tick": 20,
+   "outcome": "trick",
+   "type": "close_request"
+  },
+  {
+   "state": "CLOSING",
+   "tick": 0,
+   "outcome": "any",
+   "type": "sound",
+   "id": "minecraft:block.wooden_trapdoor.close",
+   "volume": 0.9,
+   "pitch": 0.8,
+   "at": "seam"
+  },
+  {
+   "state": "CLOSING",
+   "tick": 11,
+   "outcome": "any",
+   "type": "sound",
+   "id": "minecraft:item.book.put",
+   "volume": 1.0,
+   "pitch": 0.7,
+   "at": "seam"
+  },
+  {
+   "state": "CLOSING",
+   "tick": 11,
+   "outcome": "any",
+   "type": "particle",
+   "id": "minecraft:poof",
+   "count": 4,
+   "spread": [
+    0.4,
+    0.05,
+    0.4
+   ],
+   "speed": 0.02,
+   "at": "seam"
+  }
+ ],
+ "note": "Not animation data. state/tick = the state's own tick counter; see vault_events.py for the contract."
+}

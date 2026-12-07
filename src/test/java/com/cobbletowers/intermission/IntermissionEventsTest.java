@@ -167,7 +167,7 @@ class IntermissionEventsTest {
         PersistedRun run = run(1, 1, RunModifierState.EMPTY);
         var pressed = IntermissionEvents.resolve(content(), run, 1, Option.REST_PRESS_ON);
         assertEquals(IntermissionEvents.restPurse(1), pressed.walletEach());
-        assertTrue(pressed.walletEach() >= 50, "at least twice the vendor's 25 CobbleDollar heal");
+        assertTrue(pressed.walletEach() >= 50, "at least twice the vendor's 25 Tower Token heal");
         assertTrue(IntermissionEvents.resolve(content(), run, 6, Option.REST_PRESS_ON).walletEach() > pressed.walletEach());
         assertEquals(0, IntermissionEvents.resolve(content(), run, 1, Option.REST_HEAL).walletEach());
         assertTrue(pressed.message().contains(String.valueOf(pressed.walletEach())), pressed.message());
@@ -185,7 +185,7 @@ class IntermissionEventsTest {
             assertTrue(message.toLowerCase(java.util.Locale.ROOT).contains("refuse"), option + ": " + message);
             assertTrue(seen.add(message), option + " repeats another refusal's line: " + message);
         }
-        assertEquals(9, seen.size(), "one refusal per room");
+        assertEquals(10, seen.size(), "one refusal per room");
     }
 
     // ---- P45 rooms ---------------------------------------------------------------------------------
@@ -218,6 +218,44 @@ class IntermissionEventsTest {
         var left = IntermissionEvents.resolve(content, run, 3, Option.FORGE_LEAVE, id -> cost);
         assertEquals(run.modifiers(), left.state());
         assertEquals(0, left.walletEach());
+    }
+
+    @Test
+    @DisplayName("a player who left the run neither blocks the Forge nor counts toward who must pay")
+    void forgeIgnoresLeavers() {
+        ModifierDefinition blade = tagged("blade", "offense");
+        TowerContent content = content(blade);
+        PersistedRun base = run(7, 3, RunModifierState.EMPTY);
+        UUID leaver = UUID.fromString("77777777-7777-7777-7777-777777777777");
+        var participants = new java.util.ArrayList<>(base.participants());
+        participants.add(new com.cobbletowers.persistence.PersistedParticipant(leaver,
+                com.cobbletowers.api.tower.participant.ParticipantState.joined().left(), java.util.List.of()));
+        PersistedRun run = new PersistedRun(base.runId(), base.schemaVersion(), base.towerId(), base.towerRevision(),
+                base.towerDigest(), base.rulesetRevision(), base.structureRevision(), base.seed(), base.floorIndex(), base.state(),
+                participants, base.lastCheckpoint(), base.committedTransactions(), base.updatedAt(),
+                base.cell(), base.ledger(), base.modifiers(), base.lastBankedFloor(), base.vendorPurchases());
+        int cost = IntermissionEvents.forgeCost(3);
+        // the leaver is broke; only the member's balance matters
+        assertTrue(IntermissionEvents.eligible(content, run, 3, Room.FORGE, id -> id.equals(leaver) ? 0 : cost));
+        assertEquals(-cost, IntermissionEvents.resolve(content, run, 3, Option.FORGE_PAY, id -> id.equals(leaver) ? 0 : cost).walletEach());
+    }
+
+    @Test
+    @DisplayName("what a room pays is hidden behind the run id: the same run code in another run can differ")
+    void outcomesAreHiddenFromTheRunCode() {
+        ModifierDefinition harder = curse("harder");
+        TowerContent content = content(harder);
+        boolean differs = false;
+        for (long seed = 0; seed < 40 && !differs; seed++) {
+            PersistedRun run = run(seed, 2, RunModifierState.EMPTY);
+            PersistedRun replay = new PersistedRun(UUID.fromString("12345678-9abc-4def-8123-456789abcdef"), run.schemaVersion(), run.towerId(), run.towerRevision(),
+                    run.towerDigest(), run.rulesetRevision(), run.structureRevision(), run.seed(), run.floorIndex(), run.state(),
+                    run.participants(), run.lastCheckpoint(), run.committedTransactions(), run.updatedAt(),
+                    run.cell(), run.ledger(), run.modifiers(), run.lastBankedFloor(), run.vendorPurchases());
+            differs = IntermissionEvents.resolve(content, run, 2, Option.VAULT_CRACK).walletEach()
+                    != IntermissionEvents.resolve(content, replay, 2, Option.VAULT_CRACK).walletEach();
+        }
+        assertTrue(differs, "a replayed run code does not fix which vaults pay");
     }
 
     @Test
@@ -284,7 +322,7 @@ class IntermissionEventsTest {
             IntermissionEvents.roomFor(content, run, 1, false, id -> 10_000).ifPresent(room -> seen.merge(room, 1, Integer::sum));
         }
         for (Room room : Room.values()) {
-            if (room == Room.ECHO_DUEL || room == Room.SHRINE || room == Room.TRICK_OR_TREAT) continue;   // the shrine needs relic room and a relic to give: covered above; the vault is only ever a route stop of an event tower
+            if (room == Room.ECHO_DUEL || room == Room.SHRINE || room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE) continue;   // the shrine needs relic room and a relic to give: covered above; the vault is only ever a route stop of an event tower
             assertTrue(seen.getOrDefault(room, 0) > 0, room + " never came up: " + seen);
         }
         assertTrue(seen.getOrDefault(Room.REST, 0) > seen.getOrDefault(Room.LIBRARY, 0), "Rest is the most common room: " + seen);
@@ -296,7 +334,7 @@ class IntermissionEventsTest {
         TowerContent content = content(tagged("blade", "offense"));
         for (long seed = 0; seed < 2000; seed++) {
             assertTrue(IntermissionEvents.roomFor(content, run(seed, 1, RunModifierState.EMPTY), 1, false, id -> 10_000)
-                    .filter(room -> room == Room.TRICK_OR_TREAT).isEmpty());
+                    .filter(room -> room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE).isEmpty());
         }
         String label = IntermissionEvents.labelAt(IntermissionEvents.Option.TRICK_OPEN, 3);
         assertTrue(label.contains("mimic") && label.contains("relic") && label.contains("5%"), label);

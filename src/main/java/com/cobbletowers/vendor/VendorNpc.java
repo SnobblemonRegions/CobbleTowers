@@ -7,7 +7,6 @@ import com.cobbletowers.instance.CellGrid;
 import com.cobbletowers.instance.TowerDimension;
 import com.cobbletowers.intermission.IntermissionService;
 import com.cobbletowers.persistence.PersistedRun;
-import com.cobbletowers.api.tower.RunState;
 import com.cobbletowers.runtime.TowerRuns;
 import java.util.List;
 import java.util.Optional;
@@ -32,8 +31,9 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 
 /**
- * The vendor as a mob (P28): a cleric villager at the floor's exit anchor during an intermission that opens the
- * vendor screen on right-click. Vanilla, no AI, invulnerable and silent. Spawned on arrival, discarded when the run
+ * The vendor as a mob (P28): a click box at the floor's exit anchor during an intermission (and, P59, at the preparation room's stand)
+ * that opens the vendor screen on right-click, drawn as Grizelda on the Halloween tower and as the Gilded Merchant
+ * ({@link MerchantDisplay}) everywhere else. Vanilla, no AI, invulnerable and silent. Spawned on arrival, discarded when the run
  * leaves that state or the cell is released.
  */
 public final class VendorNpc {
@@ -52,31 +52,47 @@ public final class VendorNpc {
             if (!level.dimension().equals(TowerDimension.LEVEL)) return;
             if (!entity.getTags().contains(VendorNpcRules.VENDOR_TAG)) return;
             if (!isLive(entity)) {
+                // a vendor of a run that ended over a restart: its stall goes with it (its record was memory only)
+                MerchantBooth.Style booth = boothOf(entity);
+                if (booth != null) {
+                    runOf(entity).ifPresent(runId -> MerchantBooth.takeDown(level, runId, entity.blockPosition(),
+                            net.minecraft.core.Direction.fromYRot(entity.getYRot()), booth));
+                }
                 entity.discard();
                 return;
             }
             // the goblin's model rides the witch, on a fresh spawn and after a restart alike
             if (entity instanceof Witch witch) GoblinDisplay.attach(witch);
+            else if (entity instanceof Villager merchant) MerchantDisplay.attach(merchant);
         });
         GoblinDisplay.bootstrap();
+        MerchantDisplay.bootstrap();
     }
 
     private static Optional<UUID> runOf(Entity entity) {
         return entity.getTags().stream().map(VendorNpcRules::runOf).flatMap(Optional::stream).findFirst();
     }
 
-    /** Whether the vendor's run still exists and is at an intermission. */
+    /** Whether the vendor's run still exists and its vendor is open (an intermission, or the preparation room). */
     private static boolean isLive(Entity entity) {
-        return runOf(entity).flatMap(TowerRuns::get).filter(run -> run.state() == RunState.INTERMISSION).isPresent();
+        return runOf(entity).flatMap(TowerRuns::get).flatMap(VendorNpc::openPlace).isPresent();
     }
+
+    /** Where a run's vendor is open now, if anywhere. */
+    public static Optional<com.cobbletowers.definition.VendorPlace> openPlace(PersistedRun run) {
+        return VendorNpcRules.openPlace(run.state(), com.cobbletowers.prep.PrepRoomService.isInPrep(run.runId()));
+    }
+
+    /** Each click, at debug (TowerLog has no debug level), under TowerLog's logger name. */
+    private static final org.slf4j.Logger CLICKS = org.slf4j.LoggerFactory.getLogger("CobbleTowers");
 
     public static void use(ServerPlayer player, Entity vendor) {
         Optional<UUID> vendorRun = runOf(vendor);
         if (vendorRun.isEmpty()) return;
         Optional<PersistedRun> playerRun = TowerRuns.forPlayer(player.getUUID());
         VendorNpcRules.Access access = VendorNpcRules.access(vendorRun.get(), playerRun.map(PersistedRun::runId),
-                playerRun.map(run -> run.state() == RunState.INTERMISSION).orElse(false));
-        TowerLog.info("Vendor of run {}: {} used it ({})", vendorRun.get(), player.getGameProfile().getName(), access);
+                playerRun.flatMap(VendorNpc::openPlace).isPresent());
+        CLICKS.debug("Vendor of run {}: {} used it ({})", vendorRun.get(), player.getGameProfile().getName(), access);
         if (access != VendorNpcRules.Access.ALLOWED) {
             player.displayClientMessage(Component.literal(VendorNpcRules.describe(access)), true);
             return;
@@ -84,6 +100,15 @@ public final class VendorNpc {
         if (vendor instanceof Witch) {
             player.serverLevel().playSound(null, vendor.blockPosition(), SoundEvents.WITCH_CELEBRATE, SoundSource.NEUTRAL, 1f, 1f);
             player.sendSystemMessage(Component.literal(VendorNpcRules.WITCH_NAME + ": " + VendorNpcRules.witchGreeting(playerRun.map(PersistedRun::floorIndex).orElse(0) + 1)));
+        }
+        if (vendor instanceof Villager) {
+            MerchantDisplay.greet(vendor);   // the bow
+            player.serverLevel().playSound(null, vendor.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1f, 1.2f);
+        }
+        if (playerRun.flatMap(VendorNpc::openPlace).filter(place -> place == com.cobbletowers.definition.VendorPlace.PREP).isPresent()) {
+            // The preparation room's stand: no intermission screen behind it, only the catalog (run supplies).
+            com.cobbletowers.network.TowerNetworking.sendVendorCatalog(player.server, player, playerRun.get());
+            return;
         }
         String message = IntermissionService.vendor(player.server, player);
         if (!message.isEmpty()) player.displayClientMessage(Component.literal(message), true);
@@ -125,8 +150,22 @@ public final class VendorNpc {
         BlockPos origin = pasted.get();
         BlockPos spot = layout.get().exit().in(origin);
         BlockPos entry = layout.get().entry().in(origin);
+        return place(level, run, spot, VendorNpcRules.yawToward(spot.getX(), spot.getZ(), entry.getX(), entry.getZ()), true);
+    }
 
-        // The Halloween tower's vendor is a goblin witch (vanilla Witch: green skin, hooked nose); every other tower keeps the cleric.
+    /** Puts the preparation room's vendor (P59) at {@code spot}, facing {@code yaw}. Idempotent like {@link #spawn}. */
+    public static boolean spawnAt(MinecraftServer server, PersistedRun run, BlockPos spot, float yaw) {
+        if (run.cell().isEmpty() || com.cobbletowers.definition.PlaylistRegistry.vendorClosed(run)) return false;
+        ServerLevel level = TowerDimension.level(server);
+        if (level == null) return false;
+        if (!vendorsOf(server, run).isEmpty()) return true;
+        return place(level, run, spot, yaw, false);
+    }
+
+    /** {@code hall}: at a floor's exit anchor (a hall), not at the preparation room's built stand. */
+    private static boolean place(ServerLevel level, PersistedRun run, BlockPos spot, float facing, boolean hall) {
+        // The Halloween tower's vendor is a goblin witch (vanilla Witch: green skin, hooked nose); every other tower has the Gilded Merchant,
+        // whose click box is an invisible cleric (MerchantDisplay draws him, at the atrium and at the preparation room's stand alike).
         boolean witch = VendorNpcRules.isGoblinWitch(run.towerId());
         Mob vendor;
         if (witch) {
@@ -143,32 +182,67 @@ public final class VendorNpc {
             vendor = cleric;
         }
         // a LivingEntity recomputes its invisibility from its effects every tick, so setInvisible alone is undone at once
-        if (witch) vendor.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
+        vendor.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
         vendor.setNoAi(true);
         vendor.setInvulnerable(true);
         vendor.setSilent(true);
         vendor.setPersistenceRequired();
-        vendor.setCustomName(Component.literal(witch ? VendorNpcRules.WITCH_NAME : "Tower Vendor"));
-        vendor.setCustomNameVisible(true);
+        vendor.setCustomName(Component.literal(witch ? VendorNpcRules.WITCH_NAME : VendorNpcRules.MERCHANT_NAME));
+        // the merchant's name is a text display above his hood (his mob is invisible); Grizelda keeps the mob's own tag
+        vendor.setCustomNameVisible(witch);
         vendor.addTag(VendorNpcRules.VENDOR_TAG);
         vendor.addTag(VendorNpcRules.runTag(run.runId()));
-        float yaw = VendorNpcRules.yawToward(spot.getX(), spot.getZ(), entry.getX(), entry.getZ());
-        if (witch) yaw = openYaw(level, spot, yaw);
+        // a vendor with no built stall raises its own and faces the longest open line: the way the party walks up to it
+        MerchantBooth.Style booth = VendorNpcRules.raisesBooth(run.towerId(), hall)
+                ? (witch ? MerchantBooth.Style.GOBLIN : MerchantBooth.Style.TINSEL) : null;
+        float yaw = facing;
+        if (booth != null) {
+            yaw = openYaw(level, spot, yaw);
+            vendor.addTag(VendorNpcRules.BOOTH_TAG + booth.name());
+        }
         vendor.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, yaw, 0f);
+        vendor.setYHeadRot(yaw);        // a player-shaped NPC shows its head and body turn: both face the customers
+        vendor.setYBodyRot(yaw);
         if (!level.addFreshEntity(vendor)) {
             TowerLog.warn("Run {}: the vendor could not be spawned at {}", run.runId(), spot);
             return false;
         }
-        // the goblin merchant stands behind her stall, facing the way she does
-        if (witch) MerchantBooth.raise(level, run.runId(), spot, net.minecraft.core.Direction.fromYRot(yaw));
+        if (booth != null) MerchantBooth.raise(level, run.runId(), spot, net.minecraft.core.Direction.fromYRot(yaw), booth);
         return true;
+    }
+
+    /** The style of the stall a vendor raised, from its tag; a goblin from before the tag (6 Dec 2026) raised hers. Null: none. */
+    private static MerchantBooth.Style boothOf(Entity vendor) {
+        for (String tag : vendor.getTags()) {
+            if (!tag.startsWith(VendorNpcRules.BOOTH_TAG)) continue;
+            try {
+                return MerchantBooth.Style.valueOf(tag.substring(VendorNpcRules.BOOTH_TAG.length()));
+            } catch (IllegalArgumentException ex) {
+                return null;
+            }
+        }
+        return vendor instanceof Witch ? MerchantBooth.Style.GOBLIN : null;
     }
 
     /** Removes the run's vendor, if it has one. Safe to call at any time and more than once. */
     public static void despawn(MinecraftServer server, PersistedRun run) {
-        for (Entity vendor : vendorsOf(server, run)) vendor.discard();
         ServerLevel level = TowerDimension.level(server);
+        for (Entity vendor : vendorsOf(server, run)) {
+            // found from the vendor itself, so a stall raised before a restart comes down too
+            MerchantBooth.Style booth = boothOf(vendor);
+            if (booth != null && level != null) {
+                MerchantBooth.takeDown(level, run.runId(), vendor.blockPosition(), net.minecraft.core.Direction.fromYRot(vendor.getYRot()), booth);
+            }
+            vendor.discard();
+        }
         if (level != null) MerchantBooth.takeDown(level, run.runId());
+    }
+
+    /** The Gilded Merchant bows after a sale (P59); Grizelda and a run with no merchant standing are left alone. */
+    public static void bowFor(MinecraftServer server, PersistedRun run) {
+        for (Entity vendor : vendorsOf(server, run)) {
+            if (vendor instanceof Villager) MerchantDisplay.greet(vendor);
+        }
     }
 
     /** How many vendors the run has standing; a test seam, and the reason {@link #spawn} is idempotent. */
@@ -177,6 +251,16 @@ public final class VendorNpc {
     }
 
     /** Searched inside the run's own cell, so a lookup never walks the whole dimension. */
+    /** Where the run's vendor stands, if one is out (tower cues: the arrow toward the Gilded Merchant). */
+    public static Optional<net.minecraft.world.phys.Vec3> standOf(MinecraftServer server, PersistedRun run) {
+        return vendorOf(server, run).map(Entity::position);
+    }
+
+    /** The run's vendor mob, if one stands (the tower cues hang the Black Market's "!" on him). */
+    public static Optional<Entity> vendorOf(MinecraftServer server, PersistedRun run) {
+        return vendorsOf(server, run).stream().findFirst();
+    }
+
     private static List<Entity> vendorsOf(MinecraftServer server, PersistedRun run) {
         ServerLevel level = TowerDimension.level(server);
         if (level == null || run.cell().isEmpty()) return List.of();

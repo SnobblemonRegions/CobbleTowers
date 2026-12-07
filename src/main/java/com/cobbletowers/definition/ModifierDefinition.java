@@ -261,7 +261,7 @@ public record ModifierDefinition(
 
     private static Optional<TagBonus> tagBonusOf(JsonObject root) {
         JsonObject bonus = TowerJson.object(root, "tag_bonus");
-        if (bonus == null || !root.has("tag_bonus")) return Optional.empty();
+        if (!root.has("tag_bonus")) return Optional.empty();
         return Optional.of(new TagBonus(TowerJson.requireString(bonus, "tag"), TowerJson.requireInt(bonus, "count")));
     }
 
