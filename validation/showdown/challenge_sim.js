@@ -2,7 +2,7 @@
 // Tuning aid for the challenge cards (7 Dec 2026): does a drafted card make the boss fight harder, and by how much? Run
 // `node validation/showdown/challenge_sim.js --showdown-dir <rig>/showdown [--raids-dir <SnobblemonRaids>]`.
 // Plays real Showdown battles with the real tower-fx.js: a strong level-100 rental team against a level-100 tower boss
-// whose shared pool is one big HP bar, once with no card and once with each card. A relative yardstick, not a
+// whose shared pool is mirrored as CobbleRaids does it, once with no card and once with each card. A relative yardstick, not a
 // prediction: one player, one boss action a turn, a greedy player who never sets up or switches by choice (so
 // No Retreat and No Setup cost it nothing here), no relics, items left on.
 //
@@ -22,7 +22,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const SHOWDOWN = path.resolve(opt('showdown-dir', process.env.SHOWDOWN_DIR || 'showdown'));
 const RAIDS = path.resolve(opt('raids-dir', path.join(ROOT, '../../SnobblemonRaids')));
 const DATA = path.join(ROOT, 'src/main/resources/data');
-const MODIFIERS = path.join(DATA, 'cobbletowers/cobbletowers/modifiers');
+const MODIFIERS = path.resolve(opt('modifiers-dir', path.join(DATA, 'cobbletowers/cobbletowers/modifiers')));
 const SETS = path.join(DATA, 'cobbletowers/cobbletowers/rental_sets');
 const POOLS = path.join(DATA, 'cobbletowers/cobbletowers/boss_pools');
 const FX_FILE = path.join(ROOT, 'src/main/resources/assets/cobbletowers/showdown/tower-fx.js');
@@ -40,16 +40,39 @@ const {Dex} = require(path.join(SHOWDOWN, 'sim/dex'));
 const {Battle} = require(path.join(SHOWDOWN, 'sim/battle'));
 require(FX_FILE).install({Battle});
 
-// The pool goes in after tower-fx has run, as one HP bar on the boss (p2's only Pokemon).
+// The shared pool, as CobbleRaids' raid-patch.js keeps it: the boss keeps its own HP stat, every point of damage it takes
+// comes off the pool, and its simulated HP only mirrors the pool's fraction (never below 1 until the pool is empty). So
+// weather, poison and other percentage chip deal what they would to the boss itself, not a share of the pool.
+const {Pokemon} = require(path.join(SHOWDOWN, 'sim/pokemon'));
 const fxStart = Battle.prototype.start;
 Battle.prototype.start = function () {
-  const result = fxStart.apply(this, arguments);
   const pool = this.format && this.format.simPool;
-  const boss = this.sides[1] && this.sides[1].pokemon[0];
-  if (pool && boss) {
-    boss.baseMaxhp = boss.maxhp = boss.hp = pool;
-  }
-  return result;
+  if (pool) this.simPool = {max: pool, cur: pool};
+  return fxStart.apply(this, arguments);
+};
+const mirror = (mon, pool) => pool.cur >= pool.max ? mon.maxhp : Math.max(1, Math.min(mon.maxhp - 1, Math.floor(mon.maxhp * pool.cur / pool.max)));
+const bossPool = mon => mon && mon.side && mon.side.id === 'p2' && mon.battle && mon.battle.simPool;
+const showdownDamage = Pokemon.prototype.damage;
+Pokemon.prototype.damage = function (d, source = null, effect = null) {
+  const pool = bossPool(this);
+  if (!pool || !this.hp) return showdownDamage.call(this, d, source, effect);
+  d = this.battle.trunc(d);
+  if (!(d > 0)) return 0;
+  pool.cur = Math.max(0, pool.cur - d);
+  if (pool.cur === 0) return showdownDamage.call(this, this.hp, source, effect);
+  this.hp = mirror(this, pool);
+  return d;
+};
+const showdownHeal = Pokemon.prototype.heal;
+Pokemon.prototype.heal = function (d, source = null, effect = null) {
+  const pool = bossPool(this);
+  if (!pool || !this.hp) return showdownHeal.call(this, d, source, effect);
+  d = this.battle.trunc(d);
+  if (!(d > 0) || pool.cur >= pool.max) return false;
+  const healed = Math.min(d, pool.max - pool.cur);
+  pool.cur += healed;
+  this.hp = mirror(this, pool);
+  return healed;
 };
 
 function mulberry(seed) {
@@ -237,8 +260,8 @@ async function fight(team, boss, effect, seed) {
   const party = stream.battle.sides[0].pokemon;
   const won = result === '|win|Player';
   const lost = 1 - party.reduce((s, p) => s + p.hp, 0) / party.reduce((s, p) => s + p.maxhp, 0);
-  const bossMon = stream.battle.sides[1].pokemon[0];
-  return {won, lost, bossLeft: bossMon.hp / bossMon.maxhp, turns: stream.battle.turn, timeout: result === 'timeout'};
+  const pool = stream.battle.simPool;
+  return {won, lost, bossLeft: pool ? pool.cur / pool.max : 1, turns: stream.battle.turn, timeout: result === 'timeout'};
 }
 
 // ---- the report
@@ -267,7 +290,7 @@ async function fight(team, boss, effect, seed) {
   };
   const base = await run('(no card)', '', {health: 100, ops: [], describe: ''});
   for (const card of cards) await run(card.id, card.risk, cardEffect(card));
-  console.log(`${teams.length} fights a card: ${bosses.length} tower bosses x ${TEAMS} strong level-100 rental teams, the pool as one HP bar`);
+  console.log(`${teams.length} fights a card: ${bosses.length} tower bosses x ${TEAMS} strong level-100 rental teams, the pool mirrored as in raid-patch.js`);
   console.log('card                 risk      win   party HP lost  boss pool left  turns   effect');
   const order = {'': 0, severe: 1, moderate: 2};
   for (const r of rows.sort((a, b) => order[a.risk] - order[b.risk] || a.win - b.win)) {
