@@ -56,7 +56,7 @@ class CommunityTreeTest {
         for (CommunityTree.Slot s : l.ornaments()) {
             double r = Math.hypot(s.x(), s.z());
             assertTrue(r > 2.0 && r < 10.0, "a bauble hangs on the tree's brim, not inside the spire or off in the air: " + s);
-            assertTrue(s.y() >= 12 && s.y() <= 34, "a bauble hangs within the tree's height: " + s);
+            assertTrue(s.y() >= 1 && s.y() <= 31, "a bauble hangs within the tree's height (the floor to its top, since 6 Dec 2026): " + s);
         }
     }
 }

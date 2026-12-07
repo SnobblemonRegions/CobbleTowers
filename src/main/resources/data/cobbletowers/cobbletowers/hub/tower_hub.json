@@ -240,6 +240,25 @@
       }
     }
   ],
+  "centrepiece": {
+    "min": [
+      98,
+      46,
+      98
+    ],
+    "max": [
+      122,
+      81,
+      122
+    ],
+    "marker": [
+      110,
+      68,
+      110
+    ],
+    "fountain": "cobbletowers:hub_fountain",
+    "tree": "cobbletowers:hub_tree_plaza"
+  },
   "shrines": [
     {
       "kind": "daily",

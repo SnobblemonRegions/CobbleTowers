@@ -34,8 +34,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * The Community Tree (Tinselpeak, P60, design doc item 7; owner, 5 Dec 2026): a fir round the Tower Hub fountain's spire while Tinselpeak is
- * open. Each player's first Tinselpeak champion clear of the day hangs an ornament ({@link #hang}, called from the Daily Gift Box); the tree
+ * The Community Tree (Tinselpeak, P60, design doc item 7; owner, 5 Dec 2026): a fir in the middle of the Tower Hub's plaza while Tinselpeak is
+ * open, standing in the fountain's place ({@link HubCentrepiece} swaps the fountain for the tree's plaza and back; owner, 6 Dec 2026). Each player's first Tinselpeak champion clear of the day hangs an ornament ({@link #hang}, called from the Daily Gift Box); the tree
  * fills with baubles, its lights come on at 250 and 750 ornaments and its star at 1500, each announced to the server once; on Christmas Day
  * everyone who hung one gets a Gift Box of Tinsel. Display entities only, never saved; the count lives in {@link CommunityTreeStore}.
  * Server thread only.
@@ -122,12 +122,14 @@ public final class CommunityTree {
 
     static void tick(MinecraftServer server, PartyService.Hub hub) {
         long now = System.currentTimeMillis();
-        if (!open(now)) {
+        boolean open = open(now);
+        HubCentrepiece.tick(hub, open);                     // the fountain gives way to the tree's plaza, and comes back after
+        if (!open) {
             clear();
             return;
         }
         HubLayout l = hub.layout();
-        BlockPos at = hub.origin().offset(l.sizeX() / 2, l.pad().y(), l.sizeZ() / 2);        // the fountain's spire, at the walking level
+        BlockPos at = hub.origin().offset(l.sizeX() / 2, l.pad().y(), l.sizeZ() / 2);        // the plaza's middle, at the walking level
         if (!hub.level().hasChunk(at.getX() >> 4, at.getZ() >> 4)) return;
         if (tree == null || tree.getAttachment() == null) {
             if (tree != null) tree.destroy();
@@ -167,13 +169,14 @@ public final class CommunityTree {
         }
     }
 
-    /** The tree's displays round the spire: the two halves, the two strings of lights, the star, and the bauble slots. */
+    /** The tree's displays: the two halves (the trunk in the lower), the two strings of lights, the star, and the bauble slots. */
     private static final class Tree extends ElementHolder {
 
         private static final Brightness FULL = new Brightness(15, 15);
         /**
-         * A display takes its light from the block it stands in, and the tree's stands inside the fountain's solid spire (light 0), so it drew
-         * black. Full sky light keeps the world's day and night on it; a little block light keeps the needles green after dark.
+         * A display takes its light from the block it stands in, and the tree's once stood inside the fountain's solid spire (light 0) and drew
+         * black. A fixed light keeps it the same wherever it stands: full sky light keeps the world's day and night on it, a little block light
+         * keeps the needles green after dark.
          */
         private static final Brightness OUTDOORS = new Brightness(4, 15);
         private final List<ItemDisplayElement> lights = new ArrayList<>();

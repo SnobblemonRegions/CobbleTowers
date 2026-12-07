@@ -1,4 +1,6 @@
-"""The Community Tree (Tinselpeak, P60): a fir round the Tower Hub fountain's spire for the event window, drawn by item displays.
+"""The Community Tree (Tinselpeak, P60): a fir in the middle of the Tower Hub for the event window, drawn by item displays. While Tinselpeak is
+open the fountain gives way to it (owner, 6 Dec 2026): the mod swaps the fountain for a plain floor with the tree's skirt (hub.py tree_plaza),
+and barrier blocks inside the needles (solid_cells) stop players walking into it.
 
 Writes, beside the mod's other hub art:
 - assets/cobbletowers/textures/item/community_tree.png: one painted atlas (needle strips, snowy tops, shaded undersides, ornament and bulb tiles);
@@ -6,8 +8,9 @@ Writes, beside the mod's other hub art:
 - data/cobbletowers/cobbletowers/hub/community_tree.json: where each display goes (blocks from the fountain's centre at the walking level), its
   scale, and the ornament slots in the order they fill, so the Java side never guesses a position.
 
-The tree stands on the fountain's top basin (walking level + 12) and ends under the spire's gold crown (+33); the star stands on top. Every tier is
-a stack of one-block steps, each a square and the same square turned 45 degrees, so the tree is round-ish and the same from every gate.
+The tree stands on the floor: a short trunk under a one-block gap, then four tiers to +31; the star stands on top. Every tier is a stack of
+one-block steps, each a square and the same square turned 45 degrees, so the tree is round-ish and the same from every gate. The bottom tier
+reaches 7.5 blocks out, short of the Gingerbread Arch's plinths (8.55 out on the south side).
 Usage: python tools/tower_gen/community_tree.py
 """
 import json
@@ -28,19 +31,20 @@ UV_BLOCK = 0.5
 TREE_SCALE = 6.0            # the tree's displays are this big: a model unit is 6/16 of a block
 TEX = "cobbletowers:item/community_tree"
 
-# tiers: (bottom, height, radius at the bottom, radius at the top), blocks above the walking level; the spire's lanterns (radius 2.5, +26..28)
-# and gold crown (+30..33) stay inside
-TIERS = [(12, 7, 6.5, 4.0), (17, 6, 5.6, 3.2), (22, 6, 4.6, 2.8), (27, 6, 3.7, 1.0)]
-HALVES = {"low": 18.0, "high": 30.0}            # each half's display height; a step belongs to the half its middle is in
-SPLIT = 24.0
-STAR_UP, STAR_SCALE, STAR_PIXEL = 35.2, 2.0, 0.6
+# tiers: (bottom, height, half-width at the bottom, at the top), blocks above the walking level. A step's square reaches its half-width out
+# along the axes, its turned twin 1.33 times it, so the bottom step reaches 7.45 blocks toward each gate
+TIERS = [(1, 10, 5.6, 2.6), (9, 9, 4.8, 2.0), (16, 8, 3.9, 1.4), (23, 8, 3.0, 0.5)]   # each tier's brim stands out from the one above
+TRUNK = (0.0, 2.0, 0.9)                         # the trunk: bottom, top, half-width; it shows in the gap under the bottom tier
+HALVES = {"low": 8.0, "high": 23.5}             # each half's display height; a step belongs to the half its middle is in
+SPLIT = 16.0
+STAR_UP, STAR_SCALE, STAR_PIXEL = 33.2, 2.0, 0.6
 STAR = ["...X...", "...X...", "..XXX..", "XXXXXXX", ".XXXXX.", "..XXX..", ".XX.XX.", "XX...XX"]
 
 # atlas tiles (UV units): needle strips (rows of one block), the snowy top and dark underside regions, then 0.5-unit colour tiles
 STRIP_ROWS = 4
 TOP_UV, BOTTOM_UV = (0.0, 2.0), (7.0, 2.0)
 TILES = {name: (0.5 * i, 9.5) for i, name in enumerate(
-    ["red", "gold", "blue", "silver", "cap", "star_dull", "star_lit", "bulb_red", "bulb_gold", "bulb_blue", "bulb_green"])}
+    ["red", "gold", "blue", "silver", "cap", "star_dull", "star_lit", "bulb_red", "bulb_gold", "bulb_blue", "bulb_green", "bark"])}
 ORNAMENT_COLOURS = ["red", "gold", "blue", "silver"]
 BULBS = ["bulb_red", "bulb_gold", "bulb_blue", "bulb_green"]
 
@@ -56,6 +60,7 @@ SHADES = {
     "bulb_gold": [(255, 246, 170), (255, 222, 100), (250, 194, 60), (222, 160, 40)],
     "bulb_blue": [(190, 232, 255), (120, 196, 255), (80, 156, 246), (56, 120, 220)],
     "bulb_green": [(190, 255, 170), (120, 232, 110), (76, 196, 80), (52, 156, 64)],
+    "bark": [(150, 104, 70), (122, 82, 54), (96, 62, 42), (70, 44, 32)],
 }
 NEEDLES = [(96, 170, 98), (66, 140, 76), (46, 112, 62), (32, 86, 50), (22, 62, 40)]
 
@@ -100,6 +105,12 @@ def paint() -> Image.Image:
     for name, (u, v) in TILES.items():
         sh = SHADES[name]
         x0, y0 = int(u * 32), int(v * 32)
+        if name == "bark":                                  # bark: lit on the left, ridged in dark grooves
+            for x in range(16):
+                for y in range(16):
+                    c = sh[3] if x % 5 == 2 or (x % 5 == 3 and y % 4 == 0) else sh[min(2, x // 6)]
+                    p[x0 + x, y0 + y] = c + (255,)
+            continue
         for x in range(16):
             for y in range(16):
                 t = (x + y) / 30
@@ -184,7 +195,31 @@ def tree_half(half):
             bot = {"uv": [BOTTOM_UV[0] + 3.5 - w / 2, BOTTOM_UV[1] + 3.5 - w / 2, BOTTOM_UV[0] + 3.5 + w / 2, BOTTOM_UV[1] + 3.5 + w / 2], "texture": "#t"}
             faces = {"north": side, "south": side, "east": side, "west": side, "up": top, "down": bot}
             els.append(box((lo, yl, lo), (hi, yh, hi), faces, turn))
+    if half == "low":                                       # the trunk, up into the bottom tier
+        b0, b1, w = TRUNK
+        els.append(box((unit(-w, TREE_SCALE), unit(b0 - mid, TREE_SCALE), unit(-w, TREE_SCALE)),
+                       (unit(w, TREE_SCALE), unit(b1 - mid, TREE_SCALE), unit(w, TREE_SCALE)), tile_faces("bark")))
     return els
+
+
+def inside(x, z, r, margin=0.3):
+    """Whether (x, z) blocks from the middle is inside a step of half-width r, pulled in by margin: its square or its turned twin."""
+    if max(abs(x), abs(z)) <= r - margin:
+        return True
+    u, v = (x + z) / math.sqrt(2), (x - z) / math.sqrt(2)
+    return max(abs(u), abs(v)) <= r * 0.94 - margin
+
+
+def solid_cells():
+    """The blocks the tree fills, as (dx, dy, dz) from the middle block at the walking level: every cell whose middle is inside the step at its
+    height (the gap under the bottom tier takes the bottom step's outline, so no one ducks under the needles). Barriers go here."""
+    widths = {y: r for _, y, r, _ in steps()}
+    cells = []
+    for dy in range(0, max(widths) + 1):
+        r = widths.get(dy, widths[min(widths)])
+        n = int(math.ceil(r * 1.5))
+        cells += [(dx, dy, dz) for dx in range(-n, n + 1) for dz in range(-n, n + 1) if inside(dx, dz, r)]
+    return cells
 
 
 def octagon_point(r, a):
