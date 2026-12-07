@@ -2,6 +2,14 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.28 (2026-12-07)
+
+### Changed
+- The completion chest now rewards the share of risk you took: each challenge draft counts how risky your pick was against the riskiest card on offer, so taking the hardest card every time earns the best chest, with or without Threat.
+- Severe challenge cards are much harder. Bulwark and Field Hospital give the boss 160% health (Bulwark can be taken once); Champion's Vigil's boss also hits 15% harder; Crowded Floor enrages every 3 turns and hits 15% harder; Double Trouble's boss rallies below half health (+1 Attack, Sp. Atk and Speed, takes 20% less damage); No Setup's boss starts at +1 Attack and Sp. Atk and hits 20% harder; No Retreat's boss hits 30% harder with +1 Speed.
+- Boss levels the level cap takes away come back as 5% boss health each (was 3%).
+- Fortune's Wheel is a moderate card now (it is a reward gamble, not a harder fight).
+
 ## 1.0.27 (2026-12-07)
 
 ### Fixed
