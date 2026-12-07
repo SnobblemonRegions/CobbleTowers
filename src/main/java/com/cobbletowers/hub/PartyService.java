@@ -740,8 +740,8 @@ public final class PartyService {
         GateDrafts.begin();                                 // one pass over every draft board: the shrines' and the gates'
         shrines(server, hub);
         RecordsHall.tick(server, hub);
-        CommunityTree.tick(server, hub);                    // Tinselpeak's tree round the fountain, in its window only
-        EventArches.tick(server, hub);                      // and its Gingerbread Arch on the fountain's rim
+        CommunityTree.tick(server, hub);                    // Tinselpeak's tree in the fountain's place, in its window only
+        EventArches.tick(server, hub);                      // and its Gingerbread Arch in front of it
         gates(server, hub, now);
         GateDrafts.end();
         hud(server, hub);
