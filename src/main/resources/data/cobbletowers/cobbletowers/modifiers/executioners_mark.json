@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Executioner's Mark",
+  "risk": "minor",
+  "weight": 40,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "boss",
+    "offense"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "phase",
+        "side": "foe",
+        "id": "executioners_mark",
+        "when": {
+          "hp_below": 30
+        },
+        "announce": "The Executioner's Mark glows: finish it!",
+        "text": "When the opposing lead drops below 30% HP, your moves deal 30% more damage",
+        "tone": "good",
+        "do": [
+          {
+            "op": "damage",
+            "side": "self",
+            "percent": 130,
+            "type": "any"
+          }
+        ]
+      }
+    ]
+  }
+}

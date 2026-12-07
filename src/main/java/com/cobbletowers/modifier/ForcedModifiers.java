@@ -15,8 +15,12 @@ import java.util.Optional;
  */
 public final class ForcedModifiers {
 
-    /** Its own ordinal space, as every draw has (see {@link DraftDraw}). */
-    static final int FORCED_ORDINAL_BASE = 4_000_037;
+    /**
+     * Its own ordinal space, as every draw has (see {@link DraftDraw}). Was 4_000_037, the relic draw's base, until
+     * 1.0.18: the forced pick at Ascension N then matched relic card 0 at floor N. Changing it changes which modifier
+     * an existing seed forces.
+     */
+    static final int FORCED_ORDINAL_BASE = 5_000_041;
 
     private ForcedModifiers() {}
 

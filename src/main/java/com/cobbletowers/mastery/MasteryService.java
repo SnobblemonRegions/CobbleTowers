@@ -196,7 +196,6 @@ public final class MasteryService {
                     new Entry(List.of(member(server, player)), cycles, null, clear.ascension(), clear.score(),
                             clear.rulesetRevision(), clear.towerRevision(), clear.towerDigest(), now));
         }
-        mastery.checkpoint(server);
 
         List<Member> team = new ArrayList<>();
         for (UUID player : clear.players()) team.add(member(server, player));
@@ -209,6 +208,7 @@ public final class MasteryService {
             announceRecord(server, run, Board.SPEED, speedRank, team, clear.activeMillis());
         }
         com.cobbletowers.region.RegionService.onCycleCleared(server, clear);
+        // One write for every player's mastery and the boards: a checkpoint saves every dirty store at once.
         boards.checkpoint(server);
         com.cobbletowers.echo.EchoService.refresh(server, run);
         com.cobbletowers.club.ClubService.onCycleCleared(server, run.towerId(), clear.players(), clear.score());
@@ -290,10 +290,6 @@ public final class MasteryService {
         TowerRunStatsStore.get(server).remove(run.runId());
     }
 
-    /**
-     * The card at the end of a run (P32d): built from the run, its stats, and what the trial judge and the unlocks
-     * left behind.
-     */
     /** The route the run took as one line; empty with no route. */
     private static String routeLineOf(TowerContent content, PersistedRun run) {
         return com.cobbletowers.route.RouteText.line(com.cobbletowers.route.RouteText.stops(run.modifiers(), place -> {
@@ -302,6 +298,10 @@ public final class MasteryService {
         }));
     }
 
+    /**
+     * The card at the end of a run (P32d): built from the run, its stats, and what the trial judge and the unlocks
+     * left behind.
+     */
     private static void sendReport(MinecraftServer server, PersistedRun run, RunState from, RunState to) {
         TowerRunStatsStore.Stats stats = TowerRunStatsStore.get(server).peek(run.runId());
         RunSummaries.Gathered gathered = RunSummaries.take(run.runId());
@@ -312,10 +312,12 @@ public final class MasteryService {
         if (cleared == 0 && (stats == null || stats.activeMillis == 0)) return;   // a run that never got going has nothing to report
 
         List<String> modifiers = new ArrayList<>();
-        for (ModifierDefinition held : DraftService.held(content, run.modifiers())) modifiers.add(held.displayName());
-        int purchases = run.vendorPurchases().values().stream().mapToInt(Integer::intValue).sum();
         List<RiskTier> risks = new ArrayList<>();
-        for (ModifierDefinition held : DraftService.held(content, run.modifiers())) risks.add(held.risk());
+        for (ModifierDefinition held : DraftService.held(content, run.modifiers())) {
+            modifiers.add(held.displayName());
+            risks.add(held.risk());
+        }
+        int purchases = run.vendorPurchases().values().stream().mapToInt(Integer::intValue).sum();
         int difficulty = DifficultyScore.of(risks, tower == null ? 0 : tower.ascensionOf(run.floorIndex()),
                 stats == null ? run.participants().size() : stats.startSize);
         difficulty += run.options().playlist().flatMap(com.cobbletowers.definition.PlaylistRegistry::get)

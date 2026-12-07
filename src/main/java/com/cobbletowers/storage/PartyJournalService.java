@@ -109,8 +109,9 @@ public final class PartyJournalService {
     }
 
     /**
-     * Puts a player's collection back. The journal is retired only after verified restoration;
-     * missing originals and refused moves retain it for recovery.
+     * Puts a player's collection back. The journal is retired once every original still present is verified in place;
+     * refused moves retain it for recovery. Originals found nowhere are logged by id and do not hold the journal, or
+     * one lost Pokemon would block every later rental and journaled run.
      */
     public static void restoreNow(MinecraftServer server, ServerPlayer player) {
         TowerPartyJournalStore store = TowerPartyJournalStore.get(server);
@@ -166,6 +167,10 @@ public final class PartyJournalService {
         TOLD_FULL.remove(player.getUUID());
         store.remove(player.getUUID());
         store.checkpoint(server);
+        if (!restoration.missing().isEmpty()) {
+            TowerLog.error("Retired the party journal of {} from run {} with {} original Pokemon found nowhere: {}",
+                    player.getUUID(), entry.runId(), restoration.missing().size(), restoration.missing());
+        }
 
         TowerLog.info("Restored {}'s Pokemon from run {} ({} moved, {} missing, {} elsewhere)", player.getUUID(),
                 entry.runId(), restoration.placements().size(), restoration.missing().size(), restoration.relocated().size());
@@ -224,8 +229,9 @@ public final class PartyJournalService {
                 || com.cobbletowers.battle.cobbleraids.TowerBossAdapter.hasWithdrawnParticipant(player);
     }
 
+    /** Every planned move landed. Missing originals do not count against it: there is nothing to place. */
     static boolean restorationComplete(Restoration restoration, Map<Slot, UUID> actual) {
-        return restoration.missing().isEmpty() && restoration.placements().entrySet().stream()
+        return restoration.placements().entrySet().stream()
                 .allMatch(move -> move.getKey().equals(actual.get(move.getValue())));
     }
 

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Lullaby Box",
+  "risk": "moderate",
+  "weight": 25,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "tempo"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "status",
+        "side": "foe",
+        "status": "slp"
+      }
+    ]
+  }
+}

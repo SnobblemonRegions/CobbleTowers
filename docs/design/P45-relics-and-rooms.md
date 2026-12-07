@@ -43,3 +43,53 @@ Unit: battle-op parse/validate/reject, ops reach `CustomEffects.battleOps`, tag 
 ## Not proven
 - Relic battle ops in a real battle, and the four rooms on a real client. The smoke rig `testserver-181` has no Polymer, and on `testserver-webgui` the smoke tests (`relic_test.py`, `event_test.py`) fail at floor 3 with Cobblemon's `BusyError` **on the previous commit too**, so they prove nothing about this change there. Needs a rig run or a human run.
 - All numbers (weights, prices, op percentages, bonus sizes) are first guesses.
+
+## Catalogue pass (2026-12-03)
+
+The owner found that many relics overlapped ("remove similar ones and add 20 new ones"). 40 relics became 47.
+
+**Removed (13), each a copy of, or strictly weaker than, a relic that stays:** Siege Engine and Fragile Champion (Titan's Bane),
+Surveyor's Ledger, Cartographer's Lens and Seer's Mirror (Hunter's Compass, Oracle's Bone), Coin Purse and Bounty Ledger (Lucky Charm),
+Veteran's Medal (Warden's Seal), Keen Edge (War Banner), Iron Hide (Guardian Ward), Swift Feather and Pacemaker (Snare Wire, Gale Banner),
+Reckless Banner (Berserker's Mask, Glass Cannon). A run holding one simply stops counting it (`DraftService.relicsHeld` skips unknown ids).
+Titan's Bane takes over Fragile Champion's conflict with Colossus and Bulwark Boss. The trial recipes name Guardian Ward, War Banner and
+Trailblazer's Map instead.
+
+**Reworked:** the four type charms were one template (+15% of a type). Each now sets its own field for 5 turns and gives +10% to its type:
+Ember Brand (sun), Tide Charm (rain), Storm Coil (Electric Terrain), Verdant Seed (Grassy Terrain, now also tagged sustain). War Banner is
+minor risk (it has no cost); Lucky Charm's weight drops from 70 to 45 so the best loot relic is not the most common.
+
+**New (20), by what they do differently:**
+
+| Relic | Effect | Tags |
+| --- | --- | --- |
+| Lullaby Box | foe starts asleep | tempo |
+| Clockwork Heart | turn 4: +1 Atk, Sp. Atk, Speed (phase) | tempo |
+| Thief's Gloves | foe's held items do nothing | tempo |
+| Withering Thorns | foe starts -1 Atk, -1 Sp. Atk | sustain |
+| Trailblazer's Map | scouting +2, +1 Speed | scouting, tempo |
+| Ranger's Spyglass | scouting +3, +1 Accuracy, foe -1 Evasion | scouting, offense |
+| Scout's Whistle | scouting +2, loot x1.10 | scouting, economy |
+| Executioner's Mark | foe below 30% HP: your moves +30% (phase) | boss, offense |
+| Shield Breaker | foe starts -1 Def, -1 Sp. Def | boss |
+| Vile Thorn | foe starts badly poisoned | boss |
+| Cursed Doubloon | loot x1.35, start at 85% HP | economy, risk |
+| Miser's Lockbox | loot x1.20, your moves -10% | economy, risk |
+| Gilded Tooth | loot x1.10, drain 8% | economy, sustain |
+| Ember of Rebirth | once a battle, below 25% HP: heal to 60% (phase) | sustain |
+| Spring Water Flask | turn 3: heal to 70%, clear stat drops (phase) | sustain |
+| Oaken Buckler | take 25% less for the first 3 turns (a tagged resist a turn-4 phase clears) | sustain, tempo |
+| Adrenaline Vial | below 40% HP: +2 Atk, +2 Sp. Atk (phase) | offense |
+| Kindling Fuse | your side enrages every 3 turns | offense, tempo |
+| Blood Pact | drain 20%, start at 70% HP | sustain, risk |
+| Overclock Gear | +2 Speed, +1 Atk, +1 Sp. Atk; from turn 4 your moves -20% (phase) | tempo, risk |
+
+Every tag now has at least five relics, so scouting's 4-set bonus can finally be reached.
+
+**Card text:** `SetBonusDescriber.effectLine` now words `drain`, `evs`, `heal`, `cure`, `suppress_items`, `clear` and `phase` (Vampiric Fang's
+card used to read just "Drain"). A battle op may carry `text` (its own wording, at most 160 characters; empty says nothing) and `tone`
+(good, bad or neutral) for the card; `TowerBattleFx.validate` keeps both and Showdown ignores them. `ModifierMenuTextTest` checks every shipped
+relic's ops are worded. Art: 20 new recipes in `tools/relic_art/make_relic_art.py`; the icons ship in SnobbleGUIOverhaul as `relic_<id>.png`.
+
+**Watch:** relic phases share Showdown's limit of 6 phases a battle with boss phases (`tower-fx.js` `MAX_PHASES`); in a four-player boss raid
+where several players hold phase relics, phases past the sixth are skipped with a battle-log note.

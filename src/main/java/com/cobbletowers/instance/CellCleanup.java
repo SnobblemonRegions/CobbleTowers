@@ -120,6 +120,27 @@ public final class CellCleanup {
         return leftovers.size();
     }
 
+    /**
+     * Whether every held chunk under the cell's sweep box has its entities loaded. After a restart entity sections
+     * load after blocks, and a sweep before then misses what an older build left (the vendor, pedestals).
+     */
+    static boolean entitiesLoaded(ServerLevel level, int cell) {
+        AABB box = CellGrid.sweepBoundsOf(cell);
+        net.minecraft.world.level.ChunkPos middle = new net.minecraft.world.level.ChunkPos(CellGrid.centerOf(cell));
+        int reach = CellTickets.RADIUS_CHUNKS;
+        // Only the ticketed chunks: one outside the ticket would never load.
+        int minX = Math.max(middle.x - reach, (int) Math.floor(box.minX) >> 4);
+        int maxX = Math.min(middle.x + reach, (int) Math.floor(box.maxX) >> 4);
+        int minZ = Math.max(middle.z - reach, (int) Math.floor(box.minZ) >> 4);
+        int maxZ = Math.min(middle.z + reach, (int) Math.floor(box.maxZ) >> 4);
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(x, z))) return false;
+            }
+        }
+        return true;
+    }
+
     /** Items, experience orbs and falling blocks: what a fought-over or freshly built cell leaves as a matter of course. */
     private static boolean isDebris(Entity entity) {
         return entity instanceof ItemEntity || entity instanceof ExperienceOrb || entity instanceof FallingBlockEntity;

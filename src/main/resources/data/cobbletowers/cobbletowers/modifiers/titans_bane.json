@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "type": "enemy",
   "display_name": "Titan's Bane",
   "risk": "minor",
@@ -12,5 +12,9 @@
   ],
   "effect": {
     "boss_health_percent": 80
-  }
+  },
+  "excludes": [
+    "cobbletowers:bulwark_boss",
+    "cobbletowers:colossus"
+  ]
 }

@@ -136,4 +136,14 @@ class MasteryTrackTest {
         assertEquals(List.of(), merged.steps().get(2).grants());
         assertEquals(List.of("title_x"), merged.steps().get(3).cosmetics());
     }
+
+    @Test
+    @DisplayName("an add_steps step past the cap is refused at parse time instead of growing the track without bound")
+    void seasonAddStepCap() {
+        JsonObject huge = JsonParser.parseString("{\"schema_version\":1,\"add_steps\":[{\"step\":2000000000}]}").getAsJsonObject();
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> SeasonTrackDefinition.addSteps(huge));
+        assertTrue(ex.getMessage().contains("<= " + SeasonTrackDefinition.MAX_ADD_STEP));
+        assertEquals(1, SeasonTrackDefinition.addSteps(JsonParser.parseString(
+                "{\"schema_version\":1,\"add_steps\":[{\"step\":" + SeasonTrackDefinition.MAX_ADD_STEP + "}]}").getAsJsonObject()).size());
+    }
 }

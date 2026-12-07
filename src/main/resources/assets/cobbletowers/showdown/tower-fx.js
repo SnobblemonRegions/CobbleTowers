@@ -26,10 +26,14 @@ function clamp(value, low, high, fallback) {
   return Math.max(low, Math.min(high, Math.trunc(n)));
 }
 
-/** A line in the battle log the player can read; never throws. */
+/**
+ * A line in the battle log the player can read; never throws. Cobblemon has no instruction for Showdown's message
+ * lines and printed them raw ("|-message|...", all four towers, 29 Nov 2026); TowerBattleNotes.java registers one for
+ * 'message', so every note here must use 'message'.
+ */
 function note(battle, text) {
   try {
-    battle.add('-message', String(text).slice(0, 200));
+    battle.add('message', String(text).slice(0, 200));
   } catch (err) {
     /* a log line is never worth losing a battle over */
   }
@@ -409,7 +413,7 @@ function wrapEnrage(battle, rules) {
       for (const rule of rules.enrage) {
         if (!(turn > 1) || (turn - 1) % rule.every !== 0) continue;
         for (const pokemon of activesOf(this.sides.filter(side => side && rule.sides.includes(side.id)))) {
-          this.add('-message', `${pokemon.name} is enraged!`);
+          this.add('message', `${pokemon.name} is enraged!`);
           this.boost({atk: 1, spa: 1}, pokemon, pokemon, null, false, true);
         }
       }

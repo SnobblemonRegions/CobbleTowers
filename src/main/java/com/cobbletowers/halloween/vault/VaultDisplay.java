@@ -45,13 +45,15 @@ final class VaultDisplay {
     private final Map<VaultPiece, ItemDisplayElement> pieces = new EnumMap<>(VaultPiece.class);
     private final List<ItemDisplayElement> reveals = new ArrayList<>();
     private final VaultFacing facing;
+    private final VaultSkin skin;
     private boolean destroyed;
 
     /** The click box: wide enough for the chest, tall enough for the open lid. */
     private static final float CLICK_WIDTH = 1.7f, CLICK_HEIGHT = 1.6f;
 
-    VaultDisplay(ServerLevel level, Vec3 root, VaultFacing facing, Consumer<ServerPlayer> onClick) {
+    VaultDisplay(ServerLevel level, Vec3 root, VaultFacing facing, VaultSkin skin, Consumer<ServerPlayer> onClick) {
         this.facing = facing;
+        this.skin = skin;
         if (onClick != null) {
             InteractionElement hit = new InteractionElement(new VirtualElement.InteractionHandler() {
                 @Override
@@ -64,7 +66,7 @@ final class VaultDisplay {
         }
         for (VaultPiece piece : VaultPiece.values()) {
             if (!piece.persistent) continue;
-            ItemDisplayElement element = new ItemDisplayElement(VaultModels.stack(piece));
+            ItemDisplayElement element = new ItemDisplayElement(VaultModels.stack(skin, piece));
             element.setModelTransformation(ItemDisplayContext.NONE);
             element.setViewRange(1.5f);
             element.setShadowRadius(0f);
@@ -93,7 +95,7 @@ final class VaultDisplay {
     void spawnReveals() {
         clearReveals();
         for (int i = 0; i < 3; i++) {
-            ItemDisplayElement element = new ItemDisplayElement(VaultModels.stack(VaultPiece.values()[VaultPiece.REVEAL_A.ordinal() + i]));
+            ItemDisplayElement element = new ItemDisplayElement(VaultModels.stack(skin, VaultPiece.values()[VaultPiece.REVEAL_A.ordinal() + i]));
             element.setModelTransformation(ItemDisplayContext.NONE);
             element.setViewRange(1.5f);
             element.setShadowRadius(0f);

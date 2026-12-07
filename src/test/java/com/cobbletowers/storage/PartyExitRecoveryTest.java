@@ -69,7 +69,7 @@ class PartyExitRecoveryTest {
         assertFalse(PartyJournalService.rentalNeedsExit(ENTRY,java.util.Optional.of(TestRuns.at(RUN,RunState.ABANDONED,TestRuns.NOW)),false,true));
     }
 
-    @Test void missingOriginalsAndRefusedPlacementsKeepTheJournal() {
+    @Test void refusedPlacementsKeepTheJournalButMissingOriginalsDoNot() {
         var id=UUID.randomUUID();
         var destination=Slot.party(0);
         var plan=new PartyArrangement.Restoration(java.util.Map.of(id,destination),List.of(),List.of(),List.of());
@@ -77,6 +77,7 @@ class PartyExitRecoveryTest {
         assertFalse(PartyJournalService.restorationComplete(plan,java.util.Map.of(destination,UUID.randomUUID())));
         assertTrue(PartyJournalService.restorationComplete(plan,java.util.Map.of(destination,id)));
         var missing=new PartyArrangement.Restoration(java.util.Map.of(),List.of(id),List.of(),List.of());
-        assertFalse(PartyJournalService.restorationComplete(missing,java.util.Map.of()));
+        assertTrue(PartyJournalService.restorationComplete(missing,java.util.Map.of()),
+                "an original found nowhere must not keep the journal for ever");
     }
 }

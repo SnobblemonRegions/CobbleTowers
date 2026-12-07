@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:froslass",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_froslass_holly"
+      ],
+      "model": "cobblemon:froslass_holly.geo",
+      "texture": "cobblemon:textures/pokemon/0478_froslass/froslass_holly.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0478_froslass/froslass_holly_glow.png"
+        }
+      ]
+    }
+  ]
+}

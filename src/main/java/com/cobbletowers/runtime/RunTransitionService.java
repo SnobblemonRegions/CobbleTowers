@@ -47,7 +47,9 @@ public final class RunTransitionService {
         /** A checkpoint key already committed is being committed again for a different outcome. */
         KEY_REUSED,
         /** The party is still being offered a modifier and has not settled on one (TDS #2). */
-        DRAFT_OPEN
+        DRAFT_OPEN,
+        /** The tower is still clearing the cells of runs that ended; nothing changed, ask again in a moment. */
+        BUSY
     }
 
     private RunTransitionService() {}
@@ -122,6 +124,13 @@ public final class RunTransitionService {
         if (found.isEmpty()) {
             return new Refusal(Reason.UNKNOWN_RUN, "no run with id " + runId);
         }
+        if (event == RunEvent.RECOVERY_ABANDONED && found.get().state() == RunState.RECOVERY_REQUIRED) {
+            // A parked run is closed by a restart or a fault, not by the team: the floors it cleared since its last
+            // payout are banked first, while it is still parked (so a crash in between re-banks nothing twice).
+            effect("bank the parked run's floors", runId, () -> RewardBankService.bankParked(server, runId, now));
+            found = TowerRuns.get(runId);
+            if (found.isEmpty()) return new Refusal(Reason.UNKNOWN_RUN, "no run with id " + runId);
+        }
         PersistedRun run = found.get();
         if (event == RunEvent.RECOVERY_COMPLETED) {
             // Checked here rather than in decide, because whether a cell is usable is a question
@@ -164,7 +173,12 @@ public final class RunTransitionService {
             // A rental run that completed earns real cards (P33b), read from the party journal before the player is
             // given their own
             // Pokemon back. Banked above, granted here, each once.
-            if (move.next().state() == RunState.COMPLETED) {
+            boolean tutorial = com.cobbletowers.tutorial.Tutorial.isTutorial(run.towerId());
+            // The Tutorial Tower's first clear pays its starter kit, once per player; nothing else about it pays or records (25 Nov 2026).
+            if (tutorial && move.next().state() == RunState.COMPLETED) {
+                effect("pay the tutorial's starter kit", runId, () -> com.cobbletowers.tutorial.Tutorial.onCleared(server, runId, now));
+            }
+            if (move.next().state() == RunState.COMPLETED && !tutorial) {
                 try {
                     com.cobbletowers.reward.CardRewardService.onCompleted(server, runId, now);
                 } catch (RuntimeException ex) {
@@ -193,8 +207,12 @@ public final class RunTransitionService {
             // Mastery (P31): floor timing, cycle clears, run endings. Never allowed to disturb the run it is
             // watching.
             // A trial attempt is judged first: it reads the run stats that mastery drops when a run ends.
-            com.cobbletowers.trial.TrialService.onTransition(server, runId, move.from(), move.next().state(), now);
-            com.cobbletowers.mastery.MasteryService.onTransition(server, runId, move.from(), move.next().state(), now);
+            if (tutorial) effect("coach the tutorial", runId, () -> com.cobbletowers.tutorial.Tutorial.coach(server, move.next(), move.from(),
+                    move.next().state()));
+            if (!tutorial) {                                   // no trial, mastery, leaderboard, club or region credit for the tutorial
+                com.cobbletowers.trial.TrialService.onTransition(server, runId, move.from(), move.next().state(), now);
+                com.cobbletowers.mastery.MasteryService.onTransition(server, runId, move.from(), move.next().state(), now);
+            }
             // TDS #60/section 11: what a transition costs end to end, including the revival,
             // reward-bank and draft side effects above -- not only the record write.
             TowerMetrics.recordTransition(server, runId, (System.nanoTime() - started) / 1_000_000);
@@ -218,6 +236,11 @@ public final class RunTransitionService {
     private static void releaseInstance(MinecraftServer server, PersistedRun run, long now) {
         // Stop the run's battles first so a leftover opponent cannot quarantine the cell.
         TowerEncounters.abandon(server, run.runId());
+        // A cell still being built for it (its first floor, or a next floor in another building) is nobody's now: retired, not leaked.
+        effect("give back a cell built for it", run.runId(), () -> {
+            com.cobbletowers.instance.RunBuildJobs.abandon(run.runId());
+            com.cobbletowers.instance.RunBuildJobs.abandon(com.cobbletowers.instance.RunBuildJobs.nextFloorTenant(run.runId()));
+        });
 
         if (run.cell().isEmpty()) return;
         // P20: never reset a cell with a player standing in it. The run keeps its lease for the beat and the
@@ -259,6 +282,10 @@ public final class RunTransitionService {
         com.cobbletowers.vendor.VendorNpc.despawn(server, run);
         com.cobbletowers.intermission.PedestalService.despawn(server, run);
         com.cobbletowers.halloween.door.TrickDoors.dropRun(run.runId());
+        com.cobbletowers.route.door.SealDoors.dropRun(run.runId());
+        com.cobbletowers.route.wall.RouteWalls.dropRun(run.runId());
+        com.cobbletowers.intermission.CycleEnd.drop(run.runId());
+        com.cobbletowers.blackmarket.BlackMarket.forget(run.runId());
         InstanceAllocator.Release release = InstanceAllocator.release(server, run.runId(), cell.getAsInt());
         if (release instanceof InstanceAllocator.Quarantined quarantined) {
             TowerLog.warn("Run {} ended leaving cell {} unfit for reuse: {}",

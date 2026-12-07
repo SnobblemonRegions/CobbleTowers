@@ -3,7 +3,7 @@ package com.cobbletowers.armor;
 import com.cobbletowers.ServerState;
 import com.cobbletowers.TowerLog;
 import java.util.EnumMap;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -32,9 +32,15 @@ public final class WornSets {
     static final int CHECK_INTERVAL_TICKS = 10;
 
     private static final Map<UUID, ActiveBonuses> CACHE = new ConcurrentHashMap<>();
+    /**
+     * Health at logout, for players whose set raises max health: the modifier is transient, so the loaded player's
+     * health is clamped to the plain maximum before the set is back on. Memory only; a restart forgets it.
+     */
+    private static final Map<UUID, Float> LOGOUT_HEALTH = new ConcurrentHashMap<>();
 
     static {
         ServerState.onStop(CACHE::clear);
+        ServerState.onStop(LOGOUT_HEALTH::clear);
     }
     private static final Set<ResourceLocation> WARNED_ATTRIBUTES = ConcurrentHashMap.newKeySet();
     private static boolean installed;
@@ -57,8 +63,30 @@ public final class WornSets {
         });
         // The cache starts empty and the modifiers are transient, so a fresh login needs no cleanup; dropping the
         // entry on disconnect just stops the map growing.
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> CACHE.remove(handler.getPlayer().getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            ActiveBonuses worn = CACHE.remove(player.getUUID());
+            if (worn != null && player.isAlive() && player.getHealth() > MAX_HEALTH_FLOOR) {
+                LOGOUT_HEALTH.put(player.getUUID(), player.getHealth());
+            }
+        });
+        // Put the set back on at once and give back the health the transient max-health bonus allowed.
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            Float saved = LOGOUT_HEALTH.remove(player.getUUID());
+            try {
+                refresh(player);
+                if (saved != null && player.isAlive() && saved > player.getHealth()) {
+                    player.setHealth(Math.min(saved, player.getMaxHealth()));
+                }
+            } catch (RuntimeException ex) {
+                TowerLog.error("Could not restore the armor set bonuses of {}", player.getGameProfile().getName(), ex);
+            }
+        });
     }
+
+    /** Only health above the plain maximum is lost at login, so only that is worth remembering. */
+    private static final float MAX_HEALTH_FLOOR = 20.0F;
 
     /**
      * The player's bonuses now, re-resolved first so a consumer reads an exact value. Cheap, and consumers are
@@ -119,11 +147,13 @@ public final class WornSets {
     }
 
     private static void applyAttributes(ServerPlayer player, ActiveBonuses before, ActiveBonuses wanted) {
-        Set<ResourceLocation> keep = new HashSet<>();
-        for (ActiveBonuses.Attribute attribute : wanted.attributes()) keep.add(attribute.key());
+        // Key -> attribute: a reload can keep a modifier key but move it to another attribute, and then the old one
+        // must come off the attribute it was on.
+        Map<ResourceLocation, ResourceLocation> keep = new HashMap<>();
+        for (ActiveBonuses.Attribute attribute : wanted.attributes()) keep.put(attribute.key(), attribute.attribute());
 
         for (ActiveBonuses.Attribute old : before.attributes()) {
-            if (keep.contains(old.key())) continue;
+            if (old.attribute().equals(keep.get(old.key()))) continue;
             AttributeInstance instance = instanceOf(player, old.attribute());
             if (instance != null) instance.removeModifier(old.key());
         }

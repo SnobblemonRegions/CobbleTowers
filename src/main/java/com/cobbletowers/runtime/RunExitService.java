@@ -73,6 +73,30 @@ public final class RunExitService {
         return run.cell().isPresent() && anyoneInside(server, run);
     }
 
+    /**
+     * The player chose to leave their run (or died out of it). An operator in creative or spectator is normally left
+     * to explore, but leaving one's own run must still take them home: without this, the next floor clears the old
+     * cell around them and they fall into the void (found 28 Nov 2026).
+     */
+    public static void leftOwnRun(ServerPlayer player) {
+        if (operatorExploring(player)) LEAVING.add(player.getUUID());
+    }
+
+    /**
+     * Someone logged in inside the tower. If their run is over (a restart parks it, and the join just closed it), they
+     * go home at once: there is no reward screen to read, and their cell is already being cleared. Waiting for the
+     * sweep's beat left them over the void for a couple of seconds (found 28 Nov 2026).
+     */
+    public static void onLogin(MinecraftServer server, ServerPlayer player) {
+        if (!inTower(player) || com.cobbletowers.spectator.Watching.isWatching(player.getUUID())) return;
+        Standing standing = standingOf(player.getUUID());
+        if (standing.kind() == Standing.Kind.ENDED) {
+            evacuate(server, player);
+        } else if (standing.kind() == Standing.Kind.NONE && !operatorExploring(player)) {
+            evacuate(server, player);
+        }
+    }
+
     public static void announce(MinecraftServer server, PersistedRun run) {
         for (PersistedParticipant participant : run.participants()) {
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
@@ -102,7 +126,8 @@ public final class RunExitService {
     private static boolean anyoneInside(MinecraftServer server, PersistedRun run) {
         for (PersistedParticipant participant : run.participants()) {
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
-            if (player != null && inTower(player)) return true;
+            // A body on the death screen does not hold the cell: it respawns outside, and the reset cannot hurt it.
+            if (player != null && player.isAlive() && inTower(player)) return true;
         }
         return false;
     }
@@ -115,11 +140,15 @@ public final class RunExitService {
             if (com.cobbletowers.spectator.Watching.isWatching(player.getUUID())) continue;
             if (!inTower(player)) {
                 // An external teleport can bypass our exit: do not leave its temporary spectator mode behind.
+                // Vanilla's spectator menu can also teleport a following player to anyone online: they are sent home, not left
+                // wherever they went (audit 1 Dec 2026).
                 try {
                     if (com.cobbletowers.persistence.TowerSpectatorStore.get(server).hasPending(player.getUUID())) {
                         com.cobbletowers.spectator.SpectatorPresentation.stopSpectatingForExit(player);
                         player.setCamera(player);
                         com.cobbletowers.spectator.SpectatorModeService.restore(player);
+                        // Only while they still hold a way home: a normal exit has already used and removed it.
+                        if (player.isAlive() && TowerReturnStore.get(server).pointFor(player.getUUID()).isPresent()) evacuate(server, player);
                     }
                 } catch (RuntimeException ex) {
                     TowerLog.errorOnce("spectator-mode-outside-" + player.getUUID(), "Could not restore an outside player's original mode", ex);
@@ -201,6 +230,9 @@ public final class RunExitService {
     }
 
     static void evacuate(MinecraftServer server, ServerPlayer player) {
+        // A dead player is not moved: the respawn puts them outside, and moving the body first made the respawn think the
+        // death happened outside, so the kept inventory was not copied (audit 1 Dec 2026).
+        if (!player.isAlive()) return;
         // Last exit boundary: also covers a missing/retired run with a stale battle HUD.
         com.cobbletowers.battle.cobblemon.CobblemonBattleAdapter.endBattleOf(player);
         com.cobbletowers.spectator.SpectatorPresentation.stopSpectatingForExit(player);

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "type": "custom",
+  "display_name": "Blood Pact",
+  "risk": "moderate",
+  "weight": 25,
+  "stack_limit": 1,
+  "relic": true,
+  "tags": [
+    "sustain",
+    "risk"
+  ],
+  "effect": {
+    "battle": [
+      {
+        "op": "drain",
+        "side": "self",
+        "percent": 20
+      },
+      {
+        "op": "hp",
+        "side": "self",
+        "percent": 70
+      }
+    ]
+  }
+}

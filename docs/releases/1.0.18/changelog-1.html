@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600;700;800&display=block');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0b0d12}
+body{width:1080px;font-family:'Inter','Segoe UI',system-ui,sans-serif;color:#e8eaf0;-webkit-font-smoothing:antialiased}
+.page{position:relative;width:1080px;padding:56px 56px 40px;overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 0% 0%, #D9A44133, transparent 70%),
+    radial-gradient(700px 500px at 100% 100%, #D9A4411f, transparent 70%),
+    linear-gradient(180deg,#12151d,#0b0d12);}
+.page::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);
+  background-size:24px 24px;mask-image:linear-gradient(180deg,#000 0,transparent 420px)}
+.pixel{font-family:'Pixelify Sans','Consolas',monospace}
+header{position:relative;display:flex;gap:28px;align-items:center;margin-bottom:40px}
+.logo{width:112px;height:112px;border-radius:24px;image-rendering:pixelated;flex:none;object-fit:cover;
+  background:#ffffff0d;box-shadow:0 0 0 3px #D9A441,0 0 40px #D9A44166}
+.htext{flex:1;min-width:0}
+.modname{font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#D9A441;margin-bottom:6px}
+h1{font-size:58px;line-height:1.02;font-weight:700;color:#fff;text-shadow:0 3px 0 #00000080;margin-bottom:12px}
+.summary{font-size:22px;line-height:1.45;color:#b8bdca;max-width:640px}
+.meta{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:none}
+.version{font-size:34px;font-weight:700;color:#0b0d12;padding:10px 22px;border-radius:14px;
+  background:linear-gradient(135deg,#D9A441,#e6c383);box-shadow:0 6px 24px #D9A44155, inset 0 -4px 0 #00000033}
+.chips{display:flex;gap:8px}
+.chip{font-size:15px;font-weight:600;padding:6px 12px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff1c;color:#d5d9e3}
+header.compact{margin-bottom:28px}
+header.compact .modname{margin:0}
+header.compact .cont{font-size:18px;color:#8b91a1}
+section{position:relative;margin-bottom:22px;border-radius:20px;padding:24px 28px 10px 28px;
+  background:linear-gradient(180deg,#ffffff0b,#ffffff05);border:1px solid #ffffff14;overflow:hidden}
+section::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
+section.headsup{background:linear-gradient(180deg,#f5b83d1f,#f5b83d0a);border-color:#f5b83d55}
+.shead{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.sicon{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--c);
+  background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.sicon svg{width:22px;height:22px}
+.slabel{font-size:28px;font-weight:700;color:#fff;letter-spacing:.02em}
+.count{margin-left:auto;font-size:15px;font-weight:700;color:var(--c);padding:4px 12px;border-radius:999px;
+  background:color-mix(in srgb,var(--c) 14%,transparent)}
+.item{display:flex;gap:18px;align-items:flex-start;padding:14px 0;border-top:1px solid #ffffff0d}
+.item:first-of-type{border-top:0;padding-top:4px}
+.slot{width:60px;height:60px;flex:none;display:grid;place-items:center;background:#8b8b8b;
+  border-top:4px solid #373737;border-left:4px solid #373737;border-bottom:4px solid #fff;border-right:4px solid #fff;
+  box-shadow:0 0 0 2px #000a}
+.slot img{width:44px;height:44px;image-rendering:pixelated}
+.dot{width:60px;flex:none;display:flex;justify-content:center;padding-top:9px}
+.dot i{width:12px;height:12px;border-radius:3px;background:var(--c);box-shadow:0 0 14px var(--c);transform:rotate(45deg)}
+.ibody{flex:1;min-width:0}
+.ititle{font-size:23px;font-weight:700;color:#fff;line-height:1.3;margin-bottom:4px}
+.itext{font-size:19px;line-height:1.5;color:#c3c8d4}
+.itext strong{color:#fff;font-weight:700}
+footer{position:relative;display:flex;align-items:center;justify-content:space-between;margin-top:30px;gap:20px}
+.dl{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:600;color:#fff;padding:12px 20px;border-radius:14px;
+  background:#ffffff0d;border:1px solid #D9A44177;min-width:0}
+.dl svg{width:22px;height:22px;color:#D9A441;flex:none}
+.dl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pageno{font-size:18px;color:#8b91a1;flex:none}
+</style></head><body><div class="page"><header><div class="htext"><div class="modname">CobbleTowers</div><h1 class="pixel">The Tower Hub Update</h1><div class="summary">Everything since 1.0.14: a Tower Hub, rebuilt towers, the Black Market, the Season Keep and a big round of fixes.</div></div><div class="meta"><div class="version pixel">v1.0.18</div><div class="chips"><span class="chip">Minecraft 1.21.1</span><span class="chip">Fabric</span></div></div></header><section class="headsup" style="--c:#F5B83D"><div class="shead"><div class="sicon"><svg viewBox="0 0 24 24"><path d="M12 2.5 22.5 20.5H1.5Z" fill="currentColor"/><rect x="11" y="8.5" width="2" height="6.5" rx="1" fill="#1a1405"/><circle cx="12" cy="17.6" r="1.2" fill="#1a1405"/></svg></div><div class="slabel pixel">Heads up</div><span class="count">3</span></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Update Snobblemon Client to 2.26.0</div><div class="itext">Tower screens now open through Snobblemon Client, so you <strong>no longer need WebGUI</strong>. The Black Market needs 2.26.0.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Three updates in one</div><div class="itext">1.0.15, 1.0.16 and 1.0.17 were never released on their own, so everything since <strong>1.0.14</strong> arrives today.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Your last run&#x27;s report is /tower lastrun</div><div class="itext">/tower report is now only for reporting bugs.</div></div></div></section><section class="new" style="--c:#4ADE80"><div class="shead"><div class="sicon"><svg viewBox="0 0 24 24"><path d="M12 1.5 14.2 9.8 22.5 12 14.2 14.2 12 22.5 9.8 14.2 1.5 12 9.8 9.8Z" fill="currentColor"/></svg></div><div class="slabel pixel">New</div><span class="count">9</span></div><div class="item"><div class="slot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAnUlEQVR4nGNgoBAwInNCrPj+I/PXHPuEIo8NsCBrXrEsC8x+c20fRLDlxn9iDGEAaf7zoOL/i21m/0FsEAaxYXyiDHiBphibGDbAxEAhYEHmTKnRAPsbziYCMMIYIKeiazpw5BnDmgOfiIoNMEAOwBVVMsQFIDZAV0NYcEmA/d1yAzlcwIYQHR4MWFxCdMLCZwi6AUQ7B1kjyd7ABwBXmnbi7lcp9gAAAABJRU5ErkJggg=="></div><div class="ibody"><div class="ititle">The Tower Hub</div><div class="itext">A floating island with a gate for every tower. Sneak and right-click a player to party up (up to <strong>4</strong>), ready up at the Gate Altar and walk in together.</div></div></div><div class="item"><div class="slot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABGElEQVR4nJVSPWsCQRB9c1il8JCLXpUQ5KzsrQxWASHkB+R+RX5KfsX9gSDYayVphYCXELxq78NwKVK6ITdmXPe0cFiWmd339s0blu5GjzgnGgDSNAGQ5UlRKs/1T0GLUu0IHFutW83OVmsu/fa1iX57f/Vcf1OqP0KWJ+3LKwDxas7XQW+Y5YmQAbSaHQAacCzdj4dQBPmJuFp8SHVC9yXiRHD3zz/iQYsHla25E5Mc9Ibxaj55uuBy70GerKMld4h4SnZLy2gsfBYM/tGe69seltF4cHsjHAtdVB4OCP1wuph99sOpnDhE3P1xBeaYJfd9UqEe/FNMhf2UrJmKgqAPpuQQ1dfXd3pcoSgVVf/E2gFsqr7N/BelGZdr5Jb89AAAAABJRU5ErkJggg=="></div><div class="ibody"><div class="ititle">Rental Draft on the gate&#x27;s board</div><div class="itext">Packs burst open right on the board, and you right-click the cards you keep.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Every tower rebuilt</div><div class="itext">Neutral&#x27;s two-act hall, Duskvale&#x27;s shattered cathedral, Rootvale&#x27;s hollow tree and Tideforge&#x27;s sea temple, with boss halls on floors <strong>5</strong> and <strong>10</strong>.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">Route map on the walls</div><div class="itext">It hangs over the route doors on every floor and shows where your party is and where it can go next.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">The Gilded Merchant and the Black Market</div><div class="itext">Spend <strong>Tower Tokens</strong> at his counter. Some routes have a Black Market stop: four relics, one <strong>40% off</strong>, bought together by the party.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">The Season Keep</div><div class="itext">A little castle replaces the Season Chest. Walk up and a crane lifts its lid off a hoard of coins, with your next reward above it.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">New trophies</div><div class="itext">Every record has its own trophy: a keep, a gem, an hourglass, a banner, crossed swords or a cup. Ascended ones glow under a halo.</div></div></div><div class="item"><div class="dot"><i></i></div><div class="ibody"><div class="ititle">TOWER CONQUERED</div><div class="itext">Beat floor 10 with Ascension and the hall celebrates. Vote to cash out at the stand, or keep climbing.</div></div></div></section><footer><div></div><div class="pageno">1 / 2</div></footer></div><script>
+(async()=>{try{await document.fonts.ready}catch(e){}
+document.body.setAttribute('data-h',Math.ceil(document.querySelector('.page').getBoundingClientRect().height));})();
+</script></body></html>

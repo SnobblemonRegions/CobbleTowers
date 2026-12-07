@@ -141,24 +141,39 @@ public final class TowerMasteryStore extends TowerStore {
         ListTag list = tag.getList("progress", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag item = list.getCompound(i);
-            ResourceLocation tower = ResourceLocation.tryParse(item.getString("tower"));
-            if (tower == null) continue;
-            Entry entry = store.entryFor(item.getUUID("player"), tower);
-            entry.cycles = item.getInt("cycles");
-            entry.depth = item.getInt("depth");
-            ListTag unlocked = item.getList("unlocked", Tag.TAG_COMPOUND);
-            for (int j = 0; j < unlocked.size(); j++) {
-                CompoundTag one = unlocked.getCompound(j);
-                ResourceLocation id = ResourceLocation.tryParse(one.getString("id"));
-                if (id != null) entry.unlocked.put(id, one.getLong("at"));
+            try {
+                ResourceLocation tower = ResourceLocation.tryParse(item.getString("tower"));
+                if (tower == null) continue;
+                UUID player = item.getUUID("player");
+                Entry entry = store.entryFor(player, tower);
+                entry.cycles = item.getInt("cycles");
+                entry.depth = item.getInt("depth");
+                ListTag unlocked = item.getList("unlocked", Tag.TAG_COMPOUND);
+                for (int j = 0; j < unlocked.size(); j++) {
+                    CompoundTag one = unlocked.getCompound(j);
+                    ResourceLocation id = ResourceLocation.tryParse(one.getString("id"));
+                    if (id != null) entry.unlocked.put(id, one.getLong("at"));
+                }
+            } catch (RuntimeException ex) {
+                com.cobbletowers.TowerLog.error("Skipped unreadable mastery entry {}: {}", i, item, ex);
             }
         }
         ListTag hidden = tag.getList("badge_hidden", Tag.TAG_COMPOUND);
-        for (int i = 0; i < hidden.size(); i++) store.badgeHidden.add(hidden.getCompound(i).getUUID("player"));
+        for (int i = 0; i < hidden.size(); i++) {
+            try {
+                store.badgeHidden.add(hidden.getCompound(i).getUUID("player"));
+            } catch (RuntimeException ex) {
+                com.cobbletowers.TowerLog.error("Skipped unreadable mastery badge_hidden entry {}", i, ex);
+            }
+        }
         ListTag picks = tag.getList("badge_pick", Tag.TAG_COMPOUND);
         for (int i = 0; i < picks.size(); i++) {
-            ResourceLocation tower = ResourceLocation.tryParse(picks.getCompound(i).getString("tower"));
-            if (tower != null) store.badgePick.put(picks.getCompound(i).getUUID("player"), tower);
+            try {
+                ResourceLocation tower = ResourceLocation.tryParse(picks.getCompound(i).getString("tower"));
+                if (tower != null) store.badgePick.put(picks.getCompound(i).getUUID("player"), tower);
+            } catch (RuntimeException ex) {
+                com.cobbletowers.TowerLog.error("Skipped unreadable mastery badge_pick entry {}", i, ex);
+            }
         }
         return store;
     }

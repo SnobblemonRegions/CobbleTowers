@@ -48,7 +48,9 @@ public final class IntermissionEvents {
         /** P55: the Jack-o'-Lantern Vault of an event tower: even odds of a treat or a mimic, and a lost mimic costs a relic and part of the loot. */
         TRICK_OR_TREAT,
         /** Offered only at a regional milestone, and only when there is an Echo to meet (P35). */
-        ECHO_DUEL
+        ECHO_DUEL,
+        /** P60: Tinselpeak's Present Pile, the Trick or Treat coin under its own name and odds (60% treat, a Delibird snowball ambush). */
+        PRESENT_PILE
     }
 
     public enum Option {
@@ -58,8 +60,8 @@ public final class IntermissionEvents {
         GAMBLER_PASS(Room.GAMBLER, "gambler_pass", "Refuse the wager: keep your relics"),
         REST_HEAL(Room.REST, "rest_heal", "Rest: fully heal the party"),
         REST_PRESS_ON(Room.REST, "rest_press_on", "Refuse the rest: the party stays hurt"),
-        FORGE_PAY(Room.FORGE, "forge_pay", "Forge: every player pays CobbleDollars for a battle relic"),
-        FORGE_LEAVE(Room.FORGE, "forge_leave", "Refuse the forge: keep your CobbleDollars, no relic"),
+        FORGE_PAY(Room.FORGE, "forge_pay", "Forge: every player pays Tower Tokens for a battle relic"),
+        FORGE_LEAVE(Room.FORGE, "forge_leave", "Refuse the forge: keep your Tower Tokens, no relic"),
         LIBRARY_STUDY(Room.LIBRARY, "library_study", "Library: study, and take a scouting relic"),
         LIBRARY_SKIP(Room.LIBRARY, "library_skip", "Refuse to study: no relic"),
         VAULT_CRACK(Room.VAULT, "vault_crack", "Vault: crack it (even odds: a purse for everyone, or an ambush)"),
@@ -68,8 +70,10 @@ public final class IntermissionEvents {
         POOL_STAY(Room.POOL, "pool_stay", "Refuse the pool: keep your relics"),
         TRICK_OPEN(Room.TRICK_OR_TREAT, "trick_open", "Jack-o'-Lantern Vault: open it (even odds: a treat, or a mimic. Lose to the mimic and you lose a relic and 5% of the final loot)"),
         TRICK_LEAVE(Room.TRICK_OR_TREAT, "trick_leave", "Refuse the Jack-o'-Lantern Vault: leave it shut, no treat, no mimic"),
-        ECHO_FIGHT(Room.ECHO_DUEL, "echo_fight", "Echo Duel: face a champion's team (a safe exhibition, 100 CobbleDollars if you win)"),
-        ECHO_DECLINE(Room.ECHO_DUEL, "echo_decline", "Refuse the Echo Duel: no fight, no reward");
+        ECHO_FIGHT(Room.ECHO_DUEL, "echo_fight", "Echo Duel: face a champion's team (a safe exhibition, 100 Tower Tokens if you win)"),
+        ECHO_DECLINE(Room.ECHO_DUEL, "echo_decline", "Refuse the Echo Duel: no fight, no reward"),
+        PRESENT_OPEN(Room.PRESENT_PILE, "present_open", "Present Pile: open a present (most hold a treat; some hide a Delibird with snowballs. Lose to it and you lose a relic and 5% of the final loot)"),
+        PRESENT_LEAVE(Room.PRESENT_PILE, "present_leave", "Refuse the Present Pile: leave it wrapped, no treat, no ambush");
 
         private final Room room;
         private final String id;
@@ -116,16 +120,16 @@ public final class IntermissionEvents {
     /** How likely each ordinary room is among the eligible ones (relative weights, untuned). */
     static final Map<Room, Integer> WEIGHTS = new EnumMap<>(Map.of(
             Room.REST, 30, Room.SHRINE, 15, Room.GAMBLER, 15, Room.FORGE, 15, Room.LIBRARY, 10, Room.VAULT, 10, Room.POOL, 10,
-            Room.TRICK_OR_TREAT, 12));
+            Room.TRICK_OR_TREAT, 12, Room.PRESENT_PILE, 12));
     /** The relic tags a Forge may give: the ones that change a fight. */
     static final Set<String> FORGE_TAGS = Set.of("offense", "tempo", "sustain", "boss");
 
     /** An option's label on a given floor: the Forge and the Vault say what they cost or pay there. */
     public static String labelAt(Option option, int floorIndex) {
         return switch (option) {
-            case FORGE_PAY -> "Forge: every player pays " + forgeCost(floorIndex) + " CobbleDollars for a battle relic";
-            case VAULT_CRACK -> "Vault: crack it (even odds: " + vaultPurse(floorIndex) + " CobbleDollars for everyone, or an ambush)";
-            case REST_PRESS_ON -> "Refuse the rest: +" + restPurse(floorIndex) + " CobbleDollars each, the party stays hurt";
+            case FORGE_PAY -> "Forge: every player pays " + forgeCost(floorIndex) + " Tower Tokens for a battle relic";
+            case VAULT_CRACK -> "Vault: crack it (even odds: " + vaultPurse(floorIndex) + " Tower Tokens for everyone, or an ambush)";
+            case REST_PRESS_ON -> "Refuse the rest: +" + restPurse(floorIndex) + " Tower Tokens each, the party stays hurt";
             default -> option.label();
         };
     }
@@ -149,7 +153,7 @@ public final class IntermissionEvents {
     }
 
     private static final Set<Option> REFUSALS = Set.of(Option.SHRINE_LEAVE, Option.GAMBLER_PASS, Option.REST_PRESS_ON, Option.FORGE_LEAVE,
-            Option.LIBRARY_SKIP, Option.VAULT_LEAVE, Option.POOL_STAY, Option.TRICK_LEAVE, Option.ECHO_DECLINE);
+            Option.LIBRARY_SKIP, Option.VAULT_LEAVE, Option.POOL_STAY, Option.TRICK_LEAVE, Option.ECHO_DECLINE, Option.PRESENT_LEAVE);
 
     /** Whether an option is the room's refusal (always its second card): the pedestals mark it, and it answers in words of its own. */
     public static boolean isRefusal(Option option) {
@@ -177,14 +181,26 @@ public final class IntermissionEvents {
      */
     public static Optional<Room> roomForNode(TowerContent content, PersistedRun run, int floorIndex, boolean echoAvailable,
                                              ToLongFunction<UUID> balance, Optional<Room> node) {
-        if (!enabled()) return Optional.empty();
-        if (content.milestoneAt(run.towerId(), floorIndex).isPresent()) return echoAvailable ? Optional.of(Room.ECHO_DUEL) : Optional.empty();
-        Room asked = FORCED_ROOM;
-        if (asked != null) {
-            FORCED_ROOM = null;
-            return eligible(content, run, floorIndex, asked, balance) ? Optional.of(asked) : Optional.empty();
-        }
+        Optional<Optional<Room>> fixed = fixedRoom(content, run, floorIndex, echoAvailable, balance);
+        if (fixed.isPresent()) return fixed.get();
         return node.filter(room -> eligible(content, run, floorIndex, room, balance));
+    }
+
+    /**
+     * What decides the room before any draw: events off (none), a milestone floor (the Echo Duel or none), or a dev-build
+     * forced room (taken once, if eligible). Empty when the ordinary choice should go ahead.
+     */
+    private static Optional<Optional<Room>> fixedRoom(TowerContent content, PersistedRun run, int floorIndex, boolean echoAvailable,
+                                                      ToLongFunction<UUID> balance) {
+        if (!enabled()) return Optional.of(Optional.empty());
+        if (content.milestoneAt(run.towerId(), floorIndex).isPresent()) {
+            return Optional.of(echoAvailable ? Optional.of(Room.ECHO_DUEL) : Optional.empty());
+        }
+        // a dev build can ask for a particular room once (runs draft room), so a test can see every room live
+        Room asked = FORCED_ROOM;
+        if (asked == null) return Optional.empty();
+        FORCED_ROOM = null;
+        return Optional.of(eligible(content, run, floorIndex, asked, balance) ? Optional.of(asked) : Optional.empty());
     }
 
     /** Dev build test seam: the next ordinary room is this one if it is eligible. */
@@ -194,6 +210,14 @@ public final class IntermissionEvents {
 
     public static long seedOf(PersistedRun run, int floorIndex) {
         return EncounterSeed.of(run.seed(), floorIndex, EVENT_ORDINAL_BASE);
+    }
+
+    /**
+     * The seed of what a room gives (coins, relic picks): hidden behind the run id, so replaying a run code cannot tell
+     * which floors pay. Stable for the run, so a crash and a replay of the vote give the same outcome.
+     */
+    static long outcomeSeedOf(PersistedRun run, int floorIndex) {
+        return EncounterSeed.of(EncounterSeed.hidden(run.seed(), run.runId()), floorIndex, EVENT_ORDINAL_BASE);
     }
 
     // ---- choosing a room -------------------------------------------------------------------------
@@ -209,16 +233,8 @@ public final class IntermissionEvents {
     /** As above; {@code balance} says what each participant could pay (the Forge needs everyone to afford it). */
     public static Optional<Room> roomFor(TowerContent content, PersistedRun run, int floorIndex, boolean echoAvailable,
                                          ToLongFunction<UUID> balance) {
-        if (!enabled()) return Optional.empty();
-        if (content.milestoneAt(run.towerId(), floorIndex).isPresent()) {
-            return echoAvailable ? Optional.of(Room.ECHO_DUEL) : Optional.empty();
-        }
-        // a dev build can ask for a particular room once (runs draft room), so a test can see every room live
-        Room asked = FORCED_ROOM;
-        if (asked != null) {
-            FORCED_ROOM = null;
-            return eligible(content, run, floorIndex, asked, balance) ? Optional.of(asked) : Optional.empty();
-        }
+        Optional<Optional<Room>> fixed = fixedRoom(content, run, floorIndex, echoAvailable, balance);
+        if (fixed.isPresent()) return fixed.get();
         // a weekly rule (P46) can make every second floor a relic room, and can take Rest rooms away
         boolean relicFloor = floorIndex % 2 == 0 && TrialRules.hasRule(run, "relics_every_second_floor");
         if (!relicFloor && Math.floorMod(seedOf(run, floorIndex), 100) >= ROOM_CHANCE_PERCENT) return Optional.empty();
@@ -227,7 +243,7 @@ public final class IntermissionEvents {
         List<Room> eligible = new ArrayList<>();
         int total = 0;
         for (Room room : Room.values()) {
-            if (room == Room.ECHO_DUEL || room == Room.TRICK_OR_TREAT || (room == Room.REST && noRest)) continue;
+            if (room == Room.ECHO_DUEL || room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE || (room == Room.REST && noRest)) continue;
             if (relicFloor && room != Room.SHRINE && room != Room.FORGE && room != Room.LIBRARY) continue;
             if (eligible(content, run, floorIndex, room, balance)) {
                 eligible.add(room);
@@ -265,17 +281,20 @@ public final class IntermissionEvents {
             case VAULT -> !curseChoices(content, run, floorIndex).isEmpty();
             case POOL -> !state.relics().isEmpty() && !relicChoices(content, state).isEmpty();
             // only ever a route stop of an event tower: the route draw decides where, so any run that reaches it may open it
-            case TRICK_OR_TREAT -> true;
+            case TRICK_OR_TREAT, PRESENT_PILE -> true;
             case ECHO_DUEL -> false;
         };
     }
 
+    /** Whether every player still in the run can pay; one who left is neither charged nor asked. */
     private static boolean everyoneCanPay(PersistedRun run, ToLongFunction<UUID> balance, int cost) {
-        if (run.participants().isEmpty()) return false;
+        boolean anyone = false;
         for (var participant : run.participants()) {
+            if (!participant.state().isInRun()) continue;
+            anyone = true;
             if (balance.applyAsLong(participant.playerId()) < cost) return false;
         }
-        return true;
+        return anyone;
     }
 
     /** Relics a Forge may give: battle relics the run could take. */
@@ -303,7 +322,7 @@ public final class IntermissionEvents {
     public static Outcome resolve(TowerContent content, PersistedRun run, int floorIndex, Option option,
                                   ToLongFunction<UUID> balance) {
         RunModifierState state = run.modifiers();
-        long seed = seedOf(run, floorIndex);
+        long seed = outcomeSeedOf(run, floorIndex);
         switch (option) {
             case SHRINE_CURSE -> {
                 List<ModifierDefinition> curses = curseChoices(content, run, floorIndex);
@@ -336,7 +355,7 @@ public final class IntermissionEvents {
                 if (!everyoneCanPay(run, balance, cost)) return new Outcome(state, false, "The smith waits: someone cannot pay " + cost + ".");
                 ModifierDefinition relic = relics.get((int) Math.floorMod(seed >> 7, relics.size()));
                 return new Outcome(state.withRelic(relic.id(), floorIndex + 1), false,
-                        "Each of you pays " + cost + " CobbleDollars; the smith hands over " + relic.displayName() + ".", false, -cost);
+                        "Each of you pays " + cost + " Tower Tokens; the smith hands over " + relic.displayName() + ".", false, -cost);
             }
             case LIBRARY_STUDY -> {
                 List<ModifierDefinition> relics = libraryChoices(content, state);
@@ -347,7 +366,7 @@ public final class IntermissionEvents {
             case VAULT_CRACK -> {
                 if (Math.floorMod(seed >> 11, 2) == 0) {
                     int purse = vaultPurse(floorIndex);
-                    return new Outcome(state, false, "The vault opens: " + purse + " CobbleDollars each.", false, purse);
+                    return new Outcome(state, false, "The vault opens: " + purse + " Tower Tokens each.", false, purse);
                 }
                 List<ModifierDefinition> curses = curseChoices(content, run, floorIndex);
                 if (curses.isEmpty()) return new Outcome(state, false, "The vault is empty.");
@@ -378,7 +397,7 @@ public final class IntermissionEvents {
             }
             case REST_PRESS_ON -> {
                 int purse = restPurse(floorIndex);
-                return new Outcome(state, false, "You refuse the rest and press on hurt: +" + purse + " CobbleDollars each.", false, purse);
+                return new Outcome(state, false, "You refuse the rest and press on hurt: +" + purse + " Tower Tokens each.", false, purse);
             }
             case SHRINE_LEAVE -> {
                 return new Outcome(state, false, "You refuse the shrine's offering. Nothing changes.");
@@ -387,7 +406,7 @@ public final class IntermissionEvents {
                 return new Outcome(state, false, "You refuse the wager and keep your relics.");
             }
             case FORGE_LEAVE -> {
-                return new Outcome(state, false, "You refuse the forge and keep your CobbleDollars.");
+                return new Outcome(state, false, "You refuse the forge and keep your Tower Tokens.");
             }
             case LIBRARY_SKIP -> {
                 return new Outcome(state, false, "You refuse to study. The shelves stay closed.");
@@ -400,6 +419,13 @@ public final class IntermissionEvents {
             }
             case TRICK_LEAVE -> {
                 return new Outcome(state, false, "You refuse the vault and leave it shut. No treat, no mimic.");
+            }
+            case PRESENT_OPEN -> {
+                // like the vault: the coin is read and acted on by TrickOrTreatService
+                return new Outcome(state, false, "You untie the ribbon...");
+            }
+            case PRESENT_LEAVE -> {
+                return new Outcome(state, false, "You refuse the Present Pile and leave it wrapped. No treat, no ambush.");
             }
             case ECHO_DECLINE -> {
                 return new Outcome(state, false, "You refuse the duel. The Echo fades.");
@@ -415,7 +441,12 @@ public final class IntermissionEvents {
         RunModifierState state = run.modifiers();
         List<ModifierDefinition> relics = relicChoices(content, state);
         if (relics.isEmpty() || !state.hasRelicRoom()) return Optional.empty();
-        return Optional.of(relics.get((int) Math.floorMod(seedOf(run, floorIndex) >> 7, relics.size())));
+        return Optional.of(relics.get((int) Math.floorMod(outcomeSeedOf(run, floorIndex) >> 7, relics.size())));
+    }
+
+    /** The relics a run could take now (not held, not excluded by one it holds): the Black Market sells from these. */
+    public static List<ModifierDefinition> relicsTheRunCanTake(TowerContent content, RunModifierState state) {
+        return relicChoices(content, state);
     }
 
     /** Relics the run could take now, in the pool's stable order. */

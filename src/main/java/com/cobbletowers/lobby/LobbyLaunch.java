@@ -61,6 +61,10 @@ final class LobbyLaunch {
 
     static void launch(MinecraftServer server, TowerLobby lobby, long now) {
         lobby.cancelCountdown();
+        if (isPreparing(lobby)) {
+            LobbyService.broadcast(server, lobby, "Your arena is still being prepared...");
+            return;
+        }
         TowerContent content = TowerDefinitionRegistry.content();
         TowerDefinition tower = content.towers().get(lobby.tower());
         RulesetDefinition ruleset = RulesetResolver.forTower(content, tower, lobby.playlist());
@@ -71,10 +75,12 @@ final class LobbyLaunch {
 
         Plan plan = inspect(server, lobby, ruleset);
         checkAscension(server, lobby, plan);
-        // The entry item (decided 2026-10-05): one key per player, checked here and taken only once the run
-        // has really started, so a launch that fails costs nothing.
-        Optional<TowerKeys.Kind> keyKind = TowerKeyPolicy.keyFor(TowerKeys.required(), lobby.trial().isPresent(), plan.rentalRun());
-        if (keyKind.isPresent()) checkKeys(server, plan, keyKind.get());
+        // The entry item (decided 2026-10-05): one key per player, checked here and again just before floor 1 opens,
+        // and taken then, so a launch that fails costs nothing. The second check matters when the arena is built over
+        // several seconds: a key moved away during that wait must not start the run.
+        Optional<TowerKeys.Kind> keyKind = com.cobbletowers.tutorial.Tutorial.isTutorial(lobby.tower()) ? Optional.empty()     // the tutorial is free
+                : TowerKeyPolicy.keyFor(TowerKeys.required(), lobby.trial().isPresent(), plan.rentalRun());
+        if (keyKind.isPresent()) plan.problems().addAll(missingKeys(server, plan, null, keyKind.get()));
         if (!plan.problems().isEmpty()) {
             TowerLog.info("The lobby of {} could not start {}: {}", lobby.host(), lobby.tower(),
                     String.join("; ", plan.problems()));
@@ -89,23 +95,87 @@ final class LobbyLaunch {
         }
         UUID runId = created.get().run().runId();
         TowerRuns.save(server, created.get().run(), true);
+        Started started;
         try {
             if (lobby.trial().isEmpty()) announceCode(server, lobby, plan, created.get());
 
             if (!lockParties(server, lobby, plan, runId, now)) return;
-            if (!setUp(server, lobby, plan, runId, now)) return;
+            started = setUp(server, lobby, plan, runId, now, keyKind);
         } catch (RuntimeException ex) {
             // The returns above undo themselves; a throw would leave the run registered with nothing started and the
             // team's Pokemon moved, and the team unable to try again ("already in a run").
-            TowerLog.error("Starting run " + runId + " threw; abandoning it", ex);
-            RunTransitionService.apply(server, runId, RunEvent.ABANDON_REQUESTED, now);
-            restoreParties(server, plan.players());
-            LobbyService.broadcast(server, lobby, "Cannot start: something went wrong on the server. Try again.");
+            failAfterThrow(server, lobby, plan, runId, now, ex);
             return;
         }
+        switch (started) {
+            case OPENED -> finishLaunch(server, lobby, plan, runId);
+            case BUILDING -> {
+                // No ready arena: it is built a slice per tick rather than in one stall, and the launch finishes when it is up.
+                PENDING.put(runId, new PendingLaunch(lobby, plan, keyKind));
+                LobbyService.broadcast(server, lobby, "Your arena is being prepared...");
+            }
+            case FAILED -> { }
+        }
+    }
 
-        // The attempt is spent only now that the run has really started: a launch that failed above costs nothing.
-        keyKind.ifPresent(kind -> takeKeys(server, plan, runId, kind));
+    /** What setting a run up came to. */
+    private enum Started { OPENED, BUILDING, FAILED }
+
+    /** A launch waiting on its arena: what it needs to finish. */
+    private record PendingLaunch(TowerLobby lobby, Plan plan, Optional<TowerKeys.Kind> keyKind) {}
+
+    private static final Map<UUID, PendingLaunch> PENDING = new LinkedHashMap<>();
+
+    static {
+        com.cobbletowers.ServerState.onStop(PENDING::clear);
+    }
+
+    /** Whether any launch is waiting on its arena (the lobby tick keeps running for it even with no lobby open). */
+    static boolean hasPending() {
+        return !PENDING.isEmpty();
+    }
+
+    /** Whether this lobby is already waiting on its arena: a second launch would start a second run. */
+    static boolean isPreparing(TowerLobby lobby) {
+        return PENDING.values().stream().anyMatch(pending -> pending.lobby() == lobby);
+    }
+
+    /** Every tick: finishes the launches whose arena is now built. */
+    static void tickPending(MinecraftServer server, long now) {
+        if (PENDING.isEmpty()) return;
+        for (Map.Entry<UUID, PendingLaunch> entry : List.copyOf(PENDING.entrySet())) {
+            UUID runId = entry.getKey();
+            PendingLaunch pending = entry.getValue();
+            try {
+                if (TowerRuns.get(runId).map(run -> run.state().isTerminal()).orElse(true)) {
+                    // Ended while its arena was being built (the team left, an operator abandoned it): its cell was given back with it.
+                    PENDING.remove(runId);
+                    continue;
+                }
+                Optional<RunTransitionService.Outcome> allocated = RunLifecycle.pollAllocation(server, runId, now);
+                if (allocated.isEmpty()) continue;
+                PENDING.remove(runId);
+                if (afterAllocation(server, pending.lobby(), pending.plan(), runId, now, allocated.get(),
+                        pending.keyKind()) == Started.OPENED) {
+                    finishLaunch(server, pending.lobby(), pending.plan(), runId);
+                }
+            } catch (RuntimeException ex) {
+                PENDING.remove(runId);
+                failAfterThrow(server, pending.lobby(), pending.plan(), runId, now, ex);
+            }
+        }
+    }
+
+    private static void failAfterThrow(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId, long now, RuntimeException ex) {
+        TowerLog.error("Starting run " + runId + " threw; abandoning it", ex);
+        com.cobbletowers.report.TowerTelemetry.endCause(runId, "start_failed");
+        RunTransitionService.apply(server, runId, RunEvent.ABANDON_REQUESTED, now);
+        restoreParties(server, plan.players());
+        LobbyService.broadcast(server, lobby, "Cannot start: something went wrong on the server. Try again.");
+    }
+
+    /** Once the run has really started (its keys were taken as floor 1 opened): trial notes, and the lobby is done. */
+    private static void finishLaunch(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId) {
         TowerRuns.get(runId).ifPresent(started -> {
             TrialService.recordLaunch(server, started);
             if (started.options().isTrial()) {
@@ -138,10 +208,28 @@ final class LobbyLaunch {
                 plan.problems().add(LobbyService.name(player) + " is already in a tower run.");
                 continue;
             }
-            if (plan.rentalRun()) inspectRental(player, plan);
+            if (plan.rentalRun() && com.cobbletowers.tutorial.Tutorial.isTutorial(lobby.tower())) inspectTutorial(player, plan);
+            else if (plan.rentalRun()) inspectRental(player, plan);
             else inspectOwn(player, lobby, ruleset, plan);
         }
         return plan;
+    }
+
+    /** The Tutorial Tower (owner, 25 Nov 2026): the party is its fixed lent team, drawn fresh for this run. */
+    private static void inspectTutorial(ServerPlayer player, Plan plan) {
+        UUID id = player.getUUID();
+        Optional<RentalDraft.Team> team = com.cobbletowers.tutorial.Tutorial.team();
+        if (team.isEmpty()) {
+            plan.problems().add("The tutorial's lent team is not loaded on this server");
+            return;
+        }
+        if (!RentalPartyService.canMakeRoom(player)) {
+            plan.problems().add(LobbyService.name(player) + " needs free box space for their own Pokemon while they play");
+            return;
+        }
+        plan.rentalTeams().put(id, team.get());
+        plan.players().add(id);
+        plan.parties().put(id, team.get().ids());
     }
 
     /** A rental run (P33): the party is the drafted team, so the player's own Pokemon are not judged at all. */
@@ -218,30 +306,74 @@ final class LobbyLaunch {
                 TrialClock.dayKey(TrialService.today()));
     }
 
-    private static void checkKeys(MinecraftServer server, Plan plan, TowerKeys.Kind kind) {
+    /**
+     * Who pays to start: the plan's players who are online and, once the run exists ({@code runId} not null), still in it. A member who
+     * left or dropped while the arena was built is neither charged nor a reason to stop the rest.
+     */
+    private static List<ServerPlayer> payers(MinecraftServer server, Plan plan, UUID runId) {
+        Optional<PersistedRun> run = runId == null ? Optional.empty() : TowerRuns.get(runId);
+        List<ServerPlayer> out = new ArrayList<>();
         for (UUID id : plan.players()) {
             ServerPlayer keyholder = server.getPlayerList().getPlayer(id);
-            if (keyholder != null && hasFreeRun(server, id, kind)) continue;
-            if (keyholder == null || TowerKeys.count(keyholder, kind) < 1) {
-                plan.problems().add((keyholder == null ? "A teammate" : LobbyService.name(keyholder))
-                        + " needs a " + kind.label() + " to start (ask a moderator if you have none)");
-            }
+            if (keyholder == null) continue;
+            if (run.isPresent() && !com.cobbletowers.runtime.ParticipantService.stateOf(run.get(), id)
+                    .map(state -> state.isInRun()).orElse(false)) continue;
+            out.add(keyholder);
         }
+        return out;
     }
 
-    private static void takeKeys(MinecraftServer server, Plan plan, UUID runId, TowerKeys.Kind kind) {
-        for (UUID id : plan.players()) {
-            ServerPlayer keyholder = server.getPlayerList().getPlayer(id);
-            if (keyholder != null && hasFreeRun(server, id, kind)) {
+    /** Who cannot pay to start: no free run and no key in their inventory. Only {@link #payers} are asked. */
+    private static List<String> missingKeys(MinecraftServer server, Plan plan, UUID runId, TowerKeys.Kind kind) {
+        List<String> missing = new ArrayList<>();
+        for (ServerPlayer keyholder : payers(server, plan, runId)) {
+            if (hasFreeRun(server, keyholder.getUUID(), kind)) continue;
+            if (TowerKeys.count(keyholder, kind) < 1) {
+                missing.add(LobbyService.name(keyholder) + " needs a " + kind.label() + " to start (ask a moderator if you have none)");
+            }
+        }
+        return missing;
+    }
+
+    /** What one player paid to start: a key, or the day's free run. */
+    private record Paid(UUID player, boolean freeRun) {}
+
+    /**
+     * Takes each player's key or free run, in the same tick as {@link #missingKeys} found everyone able to pay, so
+     * nothing can move in between.
+     */
+    private static List<Paid> takeKeys(MinecraftServer server, Plan plan, UUID runId, TowerKeys.Kind kind) {
+        List<Paid> paid = new ArrayList<>();
+        for (ServerPlayer keyholder : payers(server, plan, runId)) {
+            UUID id = keyholder.getUUID();
+            if (hasFreeRun(server, id, kind)) {
                 TowerFreeRunStore.get(server).markUsed(id, TrialClock.dayKey(TrialService.today()));
                 keyholder.sendSystemMessage(Component.literal("Today's first run is free. Runs after it use a Tower Key."));
+                paid.add(new Paid(id, true));
+            } else if (TowerKeys.take(keyholder, kind)) {
+                keyholder.sendSystemMessage(Component.literal("Used 1 " + kind.label() + "."));
+                paid.add(new Paid(id, false));
+            } else {
+                TowerLog.warn("Run {}: player {} had no {} to take after the check", runId, id, kind.label());
+            }
+        }
+        return paid;
+    }
+
+    /** Gives back what {@link #takeKeys} took, when floor 1 then failed to open. */
+    private static void refundKeys(MinecraftServer server, List<Paid> paid, TowerKeys.Kind kind) {
+        String today = TrialClock.dayKey(TrialService.today());
+        for (Paid each : paid) {
+            if (each.freeRun()) {
+                TowerFreeRunStore.get(server).unmark(each.player(), today);
                 continue;
             }
-            // The run is open and cannot be undone here, so a key that vanished in the gap is logged, not enforced.
-            if (keyholder != null && TowerKeys.take(keyholder, kind)) {
-                keyholder.sendSystemMessage(Component.literal("Used 1 " + kind.label() + "."));
+            ServerPlayer player = server.getPlayerList().getPlayer(each.player());
+            if (player != null) {
+                TowerKeys.refund(player, kind);
+                player.sendSystemMessage(Component.literal("Your " + kind.label() + " was given back."));
             } else {
-                TowerLog.warn("Run {} started but player {} had no {} left to take", runId, id, kind.label());
+                TowerLog.warn("Could not give a {} back to offline player {}", kind.label(), each.player());
             }
         }
     }
@@ -303,6 +435,7 @@ final class LobbyLaunch {
                     || result == PartyJournalService.Lock.NO_ROOM || result == PartyJournalService.Lock.TOO_MANY
                     || result == RentalPartyService.Lock.FAILED || result == RentalPartyService.Lock.NO_ROOM
                     || result == RentalPartyService.Lock.IN_BATTLE) {
+                com.cobbletowers.report.TowerTelemetry.endCause(runId, "start_failed");
                 RunTransitionService.apply(server, runId, RunEvent.ABANDON_REQUESTED, now);
                 restoreParties(server, plan.players());
                 LobbyService.broadcast(server, lobby, "Cannot start: " + (player == null ? "a player went offline"
@@ -314,36 +447,91 @@ final class LobbyLaunch {
         return true;
     }
 
-    /** Validates the parties, allocates a cell and opens floor 1; on any failure undoes what it can. */
-    private static boolean setUp(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId, long now) {
+    /** Validates the parties, allocates a cell and opens floor 1; on any failure undoes what it can. BUILDING: finished by {@link #tickPending}. */
+    private static Started setUp(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId, long now,
+                                 Optional<TowerKeys.Kind> keyKind) {
         RunTransitionService.Outcome validated = RunLifecycle.validateParty(server, runId, now,
                 id -> Optional.ofNullable(server.getPlayerList().getPlayer(id)).map(PartyReader::members));
         if (!(validated instanceof RunTransitionService.Move move)
                 || move.next().state() != RunState.ALLOCATING_INSTANCE) {
-            // Pre-checked above, so this is a party that changed in the gap. The run is abandoned by the rejection;
-            // the team is left to try again.
+            // Pre-checked above, so this is a party that changed in the gap. The run is abandoned by the rejection (a
+            // refusal can leave it in CREATED or VALIDATING_PARTY, so it is ended here then); the team is left to try again.
+            endUnstarted(server, runId, null, now);
             restoreParties(server, plan.players());
             LobbyService.broadcast(server, lobby,
                     "Cannot start: a party changed while the run was being set up. Try again.");
-            return false;
+            return Started.FAILED;
         }
 
-        RunTransitionService.Outcome allocated = RunLifecycle.allocateInstance(server, runId, now);
-        if (!(allocated instanceof RunTransitionService.Move)) {
-            // Frees a team held by a run that never got a cell, so they can retry.
-            RunTransitionService.apply(server, runId, RunEvent.RECOVERY_ABANDONED, now);
+        RunLifecycle.Allocation allocation = RunLifecycle.beginAllocation(server, runId, now);
+        if (allocation instanceof RunLifecycle.Building) return Started.BUILDING;
+        return afterAllocation(server, lobby, plan, runId, now, ((RunLifecycle.Allocated) allocation).outcome(), keyKind);
+    }
+
+    /** The rest of {@link #setUp} once the run has its cell (or has failed to get one): open floor 1, or undo. */
+    private static Started afterAllocation(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId, long now,
+                                           RunTransitionService.Outcome allocated, Optional<TowerKeys.Kind> keyKind) {
+        if (!(allocated instanceof RunTransitionService.Move move) || move.next().state() != RunState.PREPARING) {
+            // Frees a team held by a run that never got a cell, so they can retry. ALLOCATION_FAILED is a move (to
+            // RECOVERY_REQUIRED); a refusal leaves the run in ALLOCATING_INSTANCE, which RECOVERY_ABANDONED cannot end.
+            endUnstarted(server, runId, RunEvent.RECOVERY_ABANDONED, now);
             restoreParties(server, plan.players());
             LobbyService.broadcast(server, lobby,
                     "Cannot start: no tower space is free right now. Try again in a moment.");
-            return false;
+            return Started.FAILED;
+        }
+
+        if (keyKind.isPresent()) {
+            List<String> missing = missingKeys(server, plan, runId, keyKind.get());
+            if (!missing.isEmpty()) {
+                // A key moved away (ender chest, a teammate, a death) while the arena was being prepared.
+                com.cobbletowers.report.TowerTelemetry.endCause(runId, "start_failed");
+                RunTransitionService.apply(server, runId, RunEvent.ABANDON_REQUESTED, now);
+                restoreParties(server, plan.players());
+                LobbyService.broadcast(server, lobby, "Cannot start: " + String.join("; ", missing));
+                return Started.FAILED;
+            }
+        }
+        // Taken in the same tick as the teleport into the tower (owner, 2026-11-13): into the preparation room for a tower that has one, else floor 1.
+        List<Paid> paid = keyKind.map(kind -> takeKeys(server, plan, runId, kind)).orElse(List.of());
+        try {
+            return openAfterPaying(server, lobby, runId, now, keyKind, paid);
+        } catch (RuntimeException ex) {
+            // failAfterThrow abandons the run; what was just taken for it goes back first
+            keyKind.ifPresent(kind -> refundKeys(server, paid, kind));
+            throw ex;
+        }
+    }
+
+    /** The prep room or floor 1, once the keys are taken; refunds them itself when floor 1 fails to open. */
+    private static Started openAfterPaying(MinecraftServer server, TowerLobby lobby, UUID runId, long now,
+                                           Optional<TowerKeys.Kind> keyKind, List<Paid> paid) {
+        Optional<com.cobbletowers.definition.PrepRoom> prep = Optional.ofNullable(TowerDefinitionRegistry.content().towers().get(lobby.tower()))
+                .flatMap(TowerDefinition::prep);
+        if (prep.isPresent()) {
+            // P59: the party waits in the preparation room; it opens floor 1 itself. Leaving it or timing out gives nothing back, but a floor 1
+            // that then fails to open does.
+            Runnable refund = () -> keyKind.ifPresent(kind -> refundKeys(server, paid, kind));
+            if (com.cobbletowers.prep.PrepRoomService.enter(server, runId, prep.get(), refund, now)) return Started.OPENED;
+            TowerLog.warn("Run {}: the preparation room of {} could not be entered; opening floor 1 directly", runId, lobby.tower());
         }
 
         if (!openFloor(server, runId, now)) {
-            // The run is parked by openFloor; it holds the team until recovery or an operator settles it.
-            LobbyService.dissolve(server, lobby, "The floor could not be opened; the run is parked for recovery.");
-            return false;
+            // The run is parked by openFloor; floor 1 was never played, so what was paid to start it goes back.
+            keyKind.ifPresent(kind -> refundKeys(server, paid, kind));
+            LobbyService.dissolve(server, lobby, "The floor could not be opened, so the run has ended and what it cost was given back.");
+            return Started.FAILED;
         }
-        return true;
+        return Started.OPENED;
+    }
+
+    /** Ends a run that never started: {@code first} if given, then ABANDON_REQUESTED if the run is still live. */
+    private static void endUnstarted(MinecraftServer server, UUID runId, RunEvent first, long now) {
+        if (first != null) RunTransitionService.apply(server, runId, first, now);
+        if (TowerRuns.get(runId).map(run -> run.state().isLive()).orElse(false)) {
+            com.cobbletowers.report.TowerTelemetry.endCause(runId, "start_failed");
+            RunTransitionService.apply(server, runId, RunEvent.ABANDON_REQUESTED, now);
+        }
     }
 
     /** PREPARING -> FLOOR_READY, then the floor itself; parks the run on failure. */

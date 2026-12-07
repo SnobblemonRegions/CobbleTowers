@@ -1,0 +1,40 @@
+{
+  "version": "1.0.18", "mc": "1.21.1", "loader": "Fabric",
+  "headline": "The Tower Hub Update",
+  "summary": "Everything since 1.0.14: a Tower Hub, rebuilt towers, the Black Market, the Season Keep and a big round of fixes.",
+  "sections": [
+    { "type": "headsup", "items": [
+      { "title": "Update Snobblemon Client to 2.26.0", "text": "Tower screens now open through Snobblemon Client, so you **no longer need WebGUI**. The Black Market needs 2.26.0." },
+      { "title": "Three updates in one", "text": "1.0.15, 1.0.16 and 1.0.17 were never released on their own, so everything since **1.0.14** arrives today." },
+      { "title": "Your last run's report is /tower lastrun", "text": "/tower report is now only for reporting bugs." }
+    ]},
+    { "type": "new", "items": [
+      { "title": "The Tower Hub", "text": "A floating island with a gate for every tower. Sneak and right-click a player to party up (up to **4**), ready up at the Gate Altar and walk in together.", "icon": "textures/item/tower_key.png" },
+      { "title": "Rental Draft on the gate's board", "text": "Packs burst open right on the board, and you right-click the cards you keep.", "icon": "textures/item/altar/icon_rental.png" },
+      { "title": "Every tower rebuilt", "text": "Neutral's two-act hall, Duskvale's shattered cathedral, Rootvale's hollow tree and Tideforge's sea temple, with boss halls on floors **5** and **10**." },
+      { "title": "Route map on the walls", "text": "It hangs over the route doors on every floor and shows where your party is and where it can go next." },
+      { "title": "The Gilded Merchant and the Black Market", "text": "Spend **Tower Tokens** at his counter. Some routes have a Black Market stop: four relics, one **40% off**, bought together by the party." },
+      { "title": "The Season Keep", "text": "A little castle replaces the Season Chest. Walk up and a crane lifts its lid off a hoard of coins, with your next reward above it." },
+      { "title": "New trophies", "text": "Every record has its own trophy: a keep, a gem, an hourglass, a banner, crossed swords or a cup. Ascended ones glow under a halo." },
+      { "title": "TOWER CONQUERED", "text": "Beat floor 10 with Ascension and the hall celebrates. Vote to cash out at the stand, or keep climbing." },
+      { "title": "Tutorial Tower and Trials Pavilion", "text": "A short coached climb with a lent team, and a home for the Daily and Weekly trial shrines." }
+    ]},
+    { "type": "changes", "items": [
+      { "title": "Fewer Raid Points from bosses", "text": "A boss pays **2 to 5** instead of 5 to 10, and tower Raid Points count toward a daily cap of **150**." },
+      { "title": "Cashing out counts as a completion", "text": "Cash out after at least half the tower and it counts toward the day's limit, as reaching the top does." },
+      { "title": "Echo Duel and mimic ties are losses", "text": "A tie counts as a loss and no longer heals your real party." },
+      { "title": "Rental draft packs are fixed each day", "text": "Leaving and coming back doesn't deal you new packs for that tower until the next day." },
+      { "title": "Keys stay with you", "text": "Tower Keys and the Route Map can't go in a shulker box, and a key is kept for you instead of dropping on the ground." },
+      { "title": "No more freezes while your arena builds", "text": "You see \"Your arena is being prepared...\" for a moment instead of the server stalling." }
+    ]},
+    { "type": "fixes", "items": [
+      { "title": "Dying in a tower keeps your items", "text": "You no longer lose your inventory and XP when you die in a tower." },
+      { "title": "Fixed an item duplication issue", "text": "Rental Pokémon can no longer be used to duplicate items." },
+      { "title": "Fixed several exploits", "text": "Free runs, spectator travel, the Hub's walls, votes, club rewards and rental drafts are all locked down." },
+      { "title": "The floor-5 cash-out pays in full", "text": "Cashing out at the floor-5 boss now pays its risk bonus." },
+      { "title": "Restarts don't cost you floors", "text": "A run cut short by a server restart closes when you're back and banks the floors you cleared." },
+      { "title": "Rewards are never lost", "text": "A full inventory or creative mode no longer swallows reward items." },
+      { "title": "Smoother runs", "text": "No ghost players after logging out, no raw ids in battle text, no magma damage, and pedestals answer any click." }
+    ]}
+  ]
+}

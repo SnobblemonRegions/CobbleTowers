@@ -120,6 +120,12 @@ class RewardMilestoneTest {
         RewardTableDefinition table = table(TABLE);
         LedgerEntry entry = LedgerEntry.milestoneCleared(5, BOSS_05, 1L);
 
+        // Golden values: if these change, every boss milestone already priced in a live run would be repriced differently.
+        assertEquals(List.of(
+                new RewardValuation.Grant(ResourceLocation.parse("cobblemon:exp_candy_xl"), 1, true),
+                new RewardValuation.Grant(ResourceLocation.parse("cobbleraids:raid_points"), 25, true),
+                new RewardValuation.Grant(ResourceLocation.parse("minecraft:diamond"), 6, false),
+                new RewardValuation.Grant(ResourceLocation.parse("minecraft:diamond"), 6, false)), value(table, entry));
         assertEquals(value(table, entry), value(table, entry));
     }
 
