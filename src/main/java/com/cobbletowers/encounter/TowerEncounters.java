@@ -110,6 +110,7 @@ public final class TowerEncounters {
         }
 
         arrive(server, setup, fighters);
+        MeritTitle.showOnFirstFloor(server, run, fighters);
         return beginBoss(server, setup, fighters);
     }
 
@@ -248,7 +249,8 @@ public final class TowerEncounters {
                                                                   ServerPlayer player, int ordinal) {
         Optional<BossPoolDefinition> pool = setup.floor().bossPoolId().map(id -> setup.content().bossPools().get(id)).filter(Objects::nonNull);
         Optional<BossDraw.Boss> boss = BossDraw.draw(pool, FloorBoss.handpickedBoss(setup.content(), setup.tower(), setup.floor()),
-                run.seed(), run.floorIndex(), levelsOf(run, List.of(player)), setup.ruleset(), DraftService.effects(run).bossLevelOffset());
+                run.seed(), run.floorIndex(), levelsOf(run, List.of(player)), setup.ruleset(), DraftService.effects(run).bossLevelOffset(),
+                java.util.Set.of(), RunExperience.of(server, run, List.of(player.getUUID())));
         if (boss.isEmpty()) return Optional.empty();
         Optional<String> species = com.cobbletowers.battle.cobbleraids.RaidSpecies.of(server, boss.get().definition());
         ResourceLocation id = species.map(ResourceLocation::tryParse).orElse(null);

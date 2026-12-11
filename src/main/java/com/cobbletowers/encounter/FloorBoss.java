@@ -52,10 +52,12 @@ final class FloorBoss {
         Optional<BossPoolDefinition> pool = setup.floor().bossPoolId()
                 .map(id -> setup.content().bossPools().get(id))
                 .filter(Objects::nonNull);
+        // Floors 1 to 5 start gentler for a newcomer and sooner at full strength for a veteran (TowerLevelPolicy.Experience).
+        TowerLevelPolicy.Experience experience = RunExperience.of(server, run, standing.stream().map(ServerPlayer::getUUID).toList());
         Optional<BossDraw.Boss> boss = BossDraw.draw(pool, handpickedBoss(setup.content(), setup.tower(), setup.floor()),
                 run.seed(), run.floorIndex(), TowerEncounters.levelsOf(run, standing), setup.ruleset(),
                 DraftService.effects(run).bossLevelOffset(),
-                RunDraws.seen(server, run.runId(), run.floorIndex(), BossDraw.LOG_ORDINAL));
+                RunDraws.seen(server, run.runId(), run.floorIndex(), BossDraw.LOG_ORDINAL), experience);
         boss.ifPresent(b -> RunDraws.record(server, run.runId(), run.floorIndex(), BossDraw.LOG_ORDINAL,
                 b.definition().getPath()));
         if (boss.isEmpty()) {
@@ -70,7 +72,7 @@ final class FloorBoss {
         // Balance phase 2: drafted boss levels the level cap swallowed come back as boss health.
         var effects = DraftService.effects(run).withFloorWeather(setup.floor().weather());
         int clamped = TowerLevelPolicy.levelsClampedAway(TowerEncounters.levelsOf(run, standing), run.floorIndex(),
-                effects.bossLevelOffset(), boss.get().level());
+                effects.bossLevelOffset(), boss.get().level(), experience);
         if (effects.bossLevelOffset() > 0) effects = effects.withClampedLevels(Math.min(clamped, effects.bossLevelOffset()));
         Optional<UUID> started = TowerBossAdapter.start(
                 server, setup.level(), standing, boss.get(), setup.presentation(0), round.runId(), round.floorIndex(),

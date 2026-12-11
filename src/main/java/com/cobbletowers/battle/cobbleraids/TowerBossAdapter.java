@@ -128,7 +128,9 @@ public final class TowerBossAdapter {
         } catch (RuntimeException ex) {
             TowerLog.error("Declaring the boss of floor {} of run {} threw; it fights without scouting", floorIndex, runId, ex);
         }
-        EncounterRules rules = rulesFor(effects, floorIndex);
+        EncounterRules rules = rulesFor(effects, floorIndex,
+                com.cobbletowers.encounter.RunExperience.of(server,
+                        com.cobbletowers.runtime.TowerRuns.get(runId).orElse(null), players.stream().map(ServerPlayer::getUUID).toList()));
         // Said from this side as well as CobbleRaids', so a rule that goes missing can be pinned to
         // the boundary it went missing at rather than argued about from one end (TDS #60).
         TowerLog.info("Floor {} of run {} starts its boss {}", floorIndex, runId,
@@ -205,8 +207,8 @@ public final class TowerBossAdapter {
     }
 
     /** A run's drafted effects as CobbleRaids rules, with the floor's own softening of the boss's health folded in. */
-    private static EncounterRules rulesFor(ModifierEffects effects, int floorIndex) {
-        int health = Math.max(1, effects.bossHealthPercent() * TowerLevelPolicy.bossHealthPercent(floorIndex) / 100);
+    private static EncounterRules rulesFor(ModifierEffects effects, int floorIndex, TowerLevelPolicy.Experience experience) {
+        int health = Math.max(1, effects.bossHealthPercent() * TowerLevelPolicy.bossHealthPercent(floorIndex, experience) / 100);
         if (!effects.changesBattleRules() && health == 100) return EncounterRules.none();
         return EncounterRules.none()
                 .withBannedMoves(effects.bannedMoves())

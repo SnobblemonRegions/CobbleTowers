@@ -54,6 +54,13 @@ public final class TowerMasteryStore extends TowerStore {
         return entry == null ? Progress.EMPTY : new Progress(entry.cycles, entry.depth, entry.unlocked);
     }
 
+    /** The tower cycles a player has cleared, every tower together (the floor ramp's experience). */
+    public int cyclesClearedTotal(UUID player) {
+        int total = 0;
+        for (Entry entry : entries.getOrDefault(player, Map.of()).values()) total += entry.cycles;
+        return total;
+    }
+
     /** Every player's standing in every tower, for the operator's tuning report. */
     public Map<UUID, Map<ResourceLocation, Progress>> all() {
         Map<UUID, Map<ResourceLocation, Progress>> copy = new LinkedHashMap<>();
