@@ -42,9 +42,17 @@ public final class BossDraw {
     public static Optional<Boss> draw(Optional<BossPoolDefinition> pool, Optional<ResourceLocation> handpicked,
                                       long runSeed, int floorIndex, Collection<Integer> partyLevels,
                                       RulesetDefinition ruleset, int modifierLevelOffset, java.util.Set<String> seen) {
+        return draw(pool, handpicked, runSeed, floorIndex, partyLevels, ruleset, modifierLevelOffset, seen, TowerLevelPolicy.Experience.LEARNING);
+    }
+
+    /** The same draw, on the floor ramp the strongest fighting player's experience sets (TowerLevelPolicy.Experience). */
+    public static Optional<Boss> draw(Optional<BossPoolDefinition> pool, Optional<ResourceLocation> handpicked,
+                                      long runSeed, int floorIndex, Collection<Integer> partyLevels,
+                                      RulesetDefinition ruleset, int modifierLevelOffset, java.util.Set<String> seen,
+                                      TowerLevelPolicy.Experience experience) {
         if (handpicked.isPresent()) {
             // Floors 5 and 10: special through content, not through a second code path.
-            return TowerLevelPolicy.levelFor(partyLevels, floorIndex, modifierLevelOffset, ruleset).stream()
+            return TowerLevelPolicy.levelFor(partyLevels, floorIndex, modifierLevelOffset, ruleset, experience).stream()
                     .mapToObj(level -> new Boss(handpicked.get(), level))
                     .findFirst();
         }
@@ -52,7 +60,7 @@ public final class BossDraw {
 
         BossPoolDefinition.Entry entry = pick(pool.get().without(seen), EncounterSeed.of(runSeed, floorIndex, BOSS_ORDINAL));
         OptionalInt level = TowerLevelPolicy.levelFor(partyLevels, floorIndex,
-                entry.levelOffset() + modifierLevelOffset, ruleset);
+                entry.levelOffset() + modifierLevelOffset, ruleset, experience);
         return level.stream().mapToObj(value -> new Boss(entry.definition(), value)).findFirst();
     }
 
