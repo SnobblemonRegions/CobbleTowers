@@ -2,6 +2,15 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.29 (2026-12-10)
+
+### Added
+- A title when you arrive on floor 1 tells you how aware the bosses are of your party's merit: Newcomer, Learning or Veteran.
+
+### Changed
+- Floors 1 to 5 now fit your experience (tower cycles cleared, all towers together). With no clears, floor 1 starts 14 levels under your party and the boss has 35% health; with 1 to 4 clears, 10 levels under and 50% (as before); with 5 or more, 5 levels under and 70%. Everyone meets the same fight from floor 6.
+- A party meets partway between its players' experience, and a Threat run never starts harder than the 1 to 4 clears setting.
+
 ## 1.0.28 (2026-12-07)
 
 ### Changed
