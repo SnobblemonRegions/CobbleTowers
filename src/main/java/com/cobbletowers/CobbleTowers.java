@@ -159,6 +159,7 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.runtime.TowerDeaths.install();             // a death in the tower keeps its inventory through the respawn
         com.cobbletowers.battle.cobblemon.RentalHeldItemGuard.install(); // a rental's held item can be neither taken nor replaced
         com.cobbletowers.instance.CellWarmPool.install();
+        com.cobbletowers.instance.QuarantineRecovery.install();
         com.cobbletowers.instance.TowerDropGuard.install();
         com.cobbletowers.instance.FaintDropGuard.install();
         com.cobbletowers.vendor.VendorNpc.install();

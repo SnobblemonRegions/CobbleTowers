@@ -27,6 +27,21 @@ public final class VendorNpcRules {
         return WITCH_TOWERS.contains(tower);
     }
 
+    /**
+     * Towers whose floor halls are built with no vendor stall: Hollow's Eve's layout, and Tinselpeak's re-skin of it (owner's walk, 6 Dec 2026:
+     * the Gilded Merchant stood alone on the rug facing a wall). Their hall vendor raises a stall of its own and faces the open floor.
+     */
+    private static final java.util.Set<net.minecraft.resources.ResourceLocation> STALL_LESS_HALLS =
+            java.util.Set.of(com.cobbletowers.CobbleTowers.id("halloween"), com.cobbletowers.CobbleTowers.id("christmas"));
+
+    /** Tags a vendor whose stall it raised, with the stall's style, so the stall is found and taken down after a restart. */
+    public static final String BOOTH_TAG = "cobbletowers_vendor_booth:";
+
+    /** Whether a vendor raises its own stall: the goblin always (her stall is her look), anyone at a stall-less tower's hall. */
+    public static boolean raisesBooth(net.minecraft.resources.ResourceLocation tower, boolean hall) {
+        return isGoblinWitch(tower) || (hall && STALL_LESS_HALLS.contains(tower));
+    }
+
     /** The deepest floor of the early band and of the middle band; the floors after them are the last stretch, and the last floor of all is the boss. */
     private static final int EARLY_LAST = 3;
     private static final int MIDDLE_LAST = 6;

@@ -16,7 +16,23 @@ import net.minecraft.resources.ResourceLocation;
  * warp pad. Written by {@code tools/tower_gen/hub.py} beside the structure it describes, so the two never disagree.
  */
 public record HubLayout(ResourceLocation structure, int sizeX, int sizeY, int sizeZ, Spot pad, List<Portal> portals, Ring ring,
-                        List<Shrine> shrines, java.util.Optional<Records> records) {
+                        List<Shrine> shrines, java.util.Optional<Records> records, List<EventGate> events,
+                        java.util.Optional<Centrepiece> centrepiece) {
+
+    /**
+     * The middle of the plaza, swapped while Tinselpeak is open (owner, 6 Dec 2026): the box (hub blocks, inclusive) holds either the fountain
+     * piece or the Community Tree's plaza piece, each a structure with the box's low corner as its origin; the marker block is a barrier only in
+     * the tree's.
+     */
+    public record Centrepiece(Cell min, Cell max, Cell marker, ResourceLocation fountain, ResourceLocation tree) {}
+
+    /**
+     * A gate that stands only while its event tower is open (owner, 6 Dec 2026; Tinselpeak's Gingerbread Arch): its portal (no Gate Altar),
+     * the item model drawn for it and where (the display's position, structure coordinates, and its scale), and the sign's text, colour,
+     * foot and scale.
+     */
+    public record EventGate(Portal portal, ResourceLocation model, Point at, float scale, String sign, int signColor, Point signAt,
+                            float signScale) {}
 
     /** A point in the structure's coordinates (blocks, centred where the generator says). */
     public record Point(double x, double y, double z) {
@@ -140,7 +156,35 @@ public record HubLayout(ResourceLocation structure, int sizeX, int sizeY, int si
         }
         return new HubLayout(ResourceLocation.parse(root.get("structure").getAsString()),
                 sizeArray.get(0).getAsInt(), sizeArray.get(1).getAsInt(), sizeArray.get(2).getAsInt(),
-                Spot.of(root.getAsJsonObject("pad")), List.copyOf(portals), ringOf(root), shrinesOf(root), recordsOf(root));
+                Spot.of(root.getAsJsonObject("pad")), List.copyOf(portals), ringOf(root), shrinesOf(root), recordsOf(root), eventsOf(root),
+                centrepieceOf(root));
+    }
+
+    private static java.util.Optional<Centrepiece> centrepieceOf(JsonObject root) {
+        if (!root.has("centrepiece")) return java.util.Optional.empty();
+        JsonObject c = root.getAsJsonObject("centrepiece");
+        return java.util.Optional.of(new Centrepiece(cell(c.getAsJsonArray("min")), cell(c.getAsJsonArray("max")), cell(c.getAsJsonArray("marker")),
+                ResourceLocation.parse(c.get("fountain").getAsString()), ResourceLocation.parse(c.get("tree").getAsString())));
+    }
+
+    private static List<EventGate> eventsOf(JsonObject root) {
+        if (!root.has("event_portals")) return List.of();
+        List<EventGate> out = new ArrayList<>();
+        for (var e : root.getAsJsonArray("event_portals")) {
+            JsonObject p = e.getAsJsonObject();
+            var min = p.getAsJsonArray("min");
+            var max = p.getAsJsonArray("max");
+            Portal portal = new Portal(ResourceLocation.parse(p.get("tower").getAsString()),
+                    min.get(0).getAsInt(), min.get(1).getAsInt(), min.get(2).getAsInt(),
+                    max.get(0).getAsInt(), max.get(1).getAsInt(), max.get(2).getAsInt(),
+                    Spot.of(p.getAsJsonObject("back")), Spot.of(p.getAsJsonObject("host")), p.get("color").getAsInt(), java.util.Optional.empty());
+            JsonObject arch = p.getAsJsonObject("arch");
+            JsonObject sign = p.getAsJsonObject("sign");
+            out.add(new EventGate(portal, ResourceLocation.parse(arch.get("model").getAsString()), Point.of(arch.getAsJsonArray("at")),
+                    arch.get("scale").getAsFloat(), sign.get("text").getAsString(), sign.get("color").getAsInt(),
+                    Point.of(sign.getAsJsonArray("at")), sign.get("scale").getAsFloat()));
+        }
+        return List.copyOf(out);
     }
 
     private static List<Shrine> shrinesOf(JsonObject root) {

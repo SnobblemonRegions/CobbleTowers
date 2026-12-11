@@ -1,0 +1,13 @@
+{
+  "floor": 10,
+  "kind": "champion",
+  "banks_rewards": true,
+  "raid_definition": "cobbleraids:christmas_calyrex",
+  "seasonal": [
+    {
+      "raid_definition": "cobbleraids:christmas_snorlax",
+      "start": "2026-12-24T05:00:00Z",
+      "end": "2026-12-27T05:00:00Z"
+    }
+  ]
+}

@@ -68,6 +68,40 @@ class HubPortalsTest {
     }
 
     @Test
+    @DisplayName("Tinselpeak's arch (6 Dec 2026): one event gate on the fountain's south rim, a gate only while its tower is open, clear of every other opening")
+    void eventGate() {
+        HubLayout layout = HubLayout.load();
+        assertEquals(1, layout.events().size());
+        HubLayout.EventGate event = layout.events().get(0);
+        HubLayout.Portal arch = event.portal();
+        assertEquals("christmas", arch.tower().getPath());
+        assertTrue(arch.gate().isEmpty(), "no Gate Altar: its ring would cover the warp pad");
+        assertTrue(arch.wideAlongX(), "it faces the warp pad, north to south");
+        HubLayout.Spot back = arch.back();
+        HubLayout.Spot host = arch.host();
+        assertFalse(arch.contains(back.x(), back.y(), back.z()), "set back inside it");
+        assertFalse(arch.contains(host.x(), host.y(), host.z()), "its host stands in it");
+        assertTrue(back.z() > host.z() && host.z() > arch.maxZ(), "the host stands between the arch and where a walker is set down");
+        HubLayout.Spot pad = layout.pad();
+        assertFalse(arch.contains(pad.x(), pad.y(), pad.z()), "the warp pad is in it");
+        assertTrue(arch.minY() > pad.y(), "the opening starts a step up: nobody walks in from the paving by accident");
+        assertEquals(arch.maxX() - arch.minX() + 1, 5, "five wide, inside the arch's pillars");
+        java.util.List<HubLayout.Portal> others = new java.util.ArrayList<>(layout.portals());
+        layout.shrines().forEach(shrine -> others.add(shrine.portal()));
+        for (HubLayout.Portal other : others) {
+            boolean apart = other.maxX() < arch.minX() || other.minX() > arch.maxX() || other.maxZ() < arch.minZ() || other.minZ() > arch.maxZ();
+            assertTrue(apart, "overlaps " + other.tower());
+            assertFalse(other.contains(back.x(), back.y(), back.z()), "set back inside " + other.tower());
+        }
+        // the sign sits above the opening, on the arch's front
+        assertTrue(event.signAt().y() > arch.maxY() && event.signAt().z() > event.at().z());
+
+        assertEquals(layout.portals(), HubPortals.gates(layout, tower -> false), "closed: the four towers' gates only");
+        assertEquals(5, HubPortals.gates(layout, tower -> true).size(), "open: and the arch");
+        assertTrue(HubPortals.gates(layout, tower -> tower.getPath().equals("christmas")).contains(arch));
+    }
+
+    @Test
     @DisplayName("Trials Pavilion (20 Nov 2026): a Daily and a Weekly shrine, each walker set down outside its opening and on its ready ring's side")
     void shrines() {
         HubLayout layout = HubLayout.load();

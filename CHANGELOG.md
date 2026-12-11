@@ -2,6 +2,59 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## 1.0.28 (2026-12-07)
+
+### Changed
+- The completion chest now rewards the share of risk you took: each challenge draft counts how risky your pick was against the riskiest card on offer, so taking the hardest card every time earns the best chest, with or without Threat.
+- Severe challenge cards are much harder. Bulwark and Field Hospital give the boss 160% health (Bulwark can be taken once); Champion's Vigil's boss also hits 15% harder; Crowded Floor enrages every 3 turns and hits 15% harder; Double Trouble's boss rallies below half health (+1 Attack, Sp. Atk and Speed, takes 20% less damage); No Setup's boss starts at +1 Attack and Sp. Atk and hits 20% harder; No Retreat's boss hits 30% harder with +1 Speed.
+- Boss levels the level cap takes away come back as 5% boss health each (was 3%).
+- Fortune's Wheel is a moderate card now (it is a reward gamble, not a harder fight).
+
+## 1.0.27 (2026-12-07)
+
+### Fixed
+- Tower rewards held because your inventory was full are handed over on their own the next time you join or leave a tower with room for them. `/tower claim` still works any time.
+- A tower cell set aside after a fault returns to service on its own after 5 minutes when no player is inside and no run holds it, so towers no longer run short of cells. Cells an admin set aside stay out until released.
+
+## 1.0.26 (2026-12-06)
+
+### Changed
+- While Tinselpeak is open, the Community Tree stands in the middle of the Tower Hub in the fountain's place, on a red and white tree skirt. The fountain comes back when the event ends.
+- Players can no longer walk into the Community Tree or through the Gingerbread Arch's pillars. The arch's opening, up a stone step, is still the way in.
+
+## 1.0.25 (2026-12-06)
+
+### New
+- The Gingerbread Arch: while Tinselpeak is open, a gingerbread arch stands on the south rim of the Tower Hub fountain. Walk through it to start a Tinselpeak climb, with a host standing by.
+
+### Fixed
+- The Gilded Merchant in Tinselpeak and Hollow's Eve halls stands behind his own stall and faces players instead of the wall.
+- Tower bosses face the party when they appear, and exhibition opponents face their challenger.
+- With SnobblemonServer 2.27.4, the relic card no longer overlaps the tower hints when you take a relic.
+
+## 1.0.24 (2026-12-06)
+
+### Fixed
+- The Community Tree in the Tower Hub is green and lit with the rest of the hub instead of almost black.
+
+## 1.0.23 (2026-12-05)
+
+### New
+- Santa Snorlax: the Christmas Day champion on Tinselpeak (24 to 26 Dec) wears a Santa hat, a white beard, a belt with a gold buckle and white cuffs.
+- The Community Tree in the Tower Hub, while Tinselpeak is open: a fir round the fountain's spire. Each player's first Tinselpeak champion clear of the day hangs an ornament on it. Its lower lights come on at 250 ornaments, all its lights at 750 and its star at 1500, each announced to the whole server. On Christmas Day everyone who hung an ornament gets a Gift Box of Tinsel.
+
+### Fixed
+- The holiday boss skins no longer flicker where their scarves, collars, harnesses, crowns, lights and Santa gear meet the body.
+
+### Changed
+- Built against CobbleRaids 0.8.212.
+
+## 1.0.22 (2026-12-05)
+
+### New
+- Tinselpeak, the Christmas event tower (18 Dec to 4 Jan): a gingerbread lodge on a snow island, the Toy Workshop and Starlit Summit boss floors, Frost Halls on floors 6 to 9, Christmas side rooms, the Present Pile and Gift Vault, a Hearth Lodge prep room, a "Tinsel today" tracker row and a "Climbed Tinselpeak 2026" Records Hall line. Its bosses wear holiday skins: Santa Delibird, a lit-up Abomasnow with a star, Ninetales with a ribbon, Cetitan in a scarf, Stantler with sleigh bells, Frosmoth with a bow and baubles, Froslass in a holly crown. Needs AscensionLib 1.1.4 and SnobblemonServer 2.27.3.
+- Developer player stats (Snobble Stats) are back in the release build, with battles recorded correctly, read with `/cobbletowers devstats`. Players never see them.
+
 ## 1.0.21 (2026-12-04)
 
 ### Changed

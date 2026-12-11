@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "type": "enemy",
   "display_name": "Champion's Vigil",
   "risk": "severe",
@@ -8,6 +8,13 @@
   "group": "boss_pressure",
   "stack_limit": 1,
   "effect": {
-    "boss_level_offset": 10
+    "boss_level_offset": 10,
+    "battle": [
+      {
+        "op": "damage",
+        "side": "foe",
+        "percent": 115
+      }
+    ]
   }
 }

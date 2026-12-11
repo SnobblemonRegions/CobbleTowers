@@ -121,6 +121,11 @@ public final class CobblemonBattleAdapter {
                                                  BlockPos where, UUID runId, int floorIndex) {
         PokemonEntity opponent = spawn(level, snapshot, where);
         if (opponent == null) return Optional.empty();
+        // sent out with no turn, it faced south whatever way the floor runs (owner's walk, 6 Dec 2026): it faces its challenger
+        float yaw = (float) Math.toDegrees(Math.atan2(-(player.getX() - opponent.getX()), player.getZ() - opponent.getZ()));
+        opponent.setYRot(yaw);
+        opponent.setYHeadRot(yaw);
+        opponent.setYBodyRot(yaw);
         BattleStartResult result = startPve(player, opponent);
         if (!(result instanceof SuccessfulBattleStart success)) {
             TowerLog.error("Cobblemon refused a tower battle for {} on floor {}: {}",

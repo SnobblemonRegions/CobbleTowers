@@ -4,7 +4,7 @@ A new tower is a new dict here, not new geometry. The generator bakes the blocks
 """
 
 ROLES = ("wall", "wall_low", "pier", "trim", "vault", "rib", "floor", "inlay", "accent", "hanging", "light", "glass", "wood", "rail")
-OPTIONAL_ROLES = ("column",)   # falls back to `pier`; see tower_gen.column()
+OPTIONAL_ROLES = ("column", "crystal", "crystal_top")   # column falls back to `pier` (tower_gen.column()); crystal, crystal_top to amethyst (rooms.shrine())
 
 # Neutral's identity lives in this palette. Every room is built only from these roles, so changing a value re-skins the whole tower (and the
 # concept pictures in tools/neutral_tower/concept.py, which read the same table). White quartz with a red base and polished andesite.
@@ -87,4 +87,27 @@ ROOTVALE = {
     "rail": "minecraft:mossy_cobblestone_wall",       # rails
 }
 
-THEMES = {"neutral": NEUTRAL, "tideforge": TIDEFORGE, "duskvale": DUSKVALE, "rootvale": ROOTVALE}
+# Tinselpeak (P60, the Christmas event tower, 18 Dec to 3 Jan): a gingerbread lodge. Mud-brick gingerbread walls on a dark oak plinth, spruce
+# beams and floors, snow-block icing for the trim, a red runner, gold ribbon, warm ochre light. No ice or powder snow anywhere underfoot, and
+# nothing from stray_check.FOREIGN (no Halloween blocks).
+CHRISTMAS = {
+    "wall": "minecraft:mud_bricks",                   # main walls: gingerbread
+    "wall_low": "minecraft:dark_oak_planks",          # plinth, the bottom two rows of every wall
+    "pier": "minecraft:stripped_spruce_wood",         # wall piers and statues in the stop rooms
+    "trim": "minecraft:snow_block",                   # capitals, door frames, cornices: the icing
+    "vault": "minecraft:spruce_planks",               # ceiling surface
+    "rib": "minecraft:stripped_dark_oak_wood",        # ceiling beams
+    "floor": "minecraft:spruce_planks",               # field of the floor
+    "floor_alt": "minecraft:dark_oak_planks",         # the stop rooms' second floor panel, as the Gingerbread Hall's dark seams
+    "inlay": "minecraft:red_terracotta",              # floor inlay, runners
+    "accent": "minecraft:gold_block",                 # keystones, ribbon, star tops
+    "hanging": "minecraft:red_wool",                  # banners and the stand awning
+    "light": "minecraft:ochre_froglight",             # light coves, chandeliers, backlit glass
+    "glass": "minecraft:white_stained_glass",         # the glass in front of backlit panels
+    "wood": "minecraft:spruce_planks",                # the vendor stand
+    "rail": "minecraft:mud_brick_wall",               # rails
+    "crystal": "minecraft:light_blue_stained_glass",  # the shrine altars: a frosted lamp glass ...
+    "crystal_top": "minecraft:lantern",               # ... with a lantern on it, in place of amethyst
+}
+
+THEMES = {"neutral": NEUTRAL, "tideforge": TIDEFORGE, "duskvale": DUSKVALE, "rootvale": ROOTVALE, "christmas": CHRISTMAS}

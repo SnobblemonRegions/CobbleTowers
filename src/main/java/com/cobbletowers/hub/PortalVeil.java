@@ -67,6 +67,7 @@ final class PortalVeil extends ElementHolder {
             case "rootvale" -> Blocks.LIME_STAINED_GLASS;
             case "trial_daily" -> Blocks.ORANGE_STAINED_GLASS;
             case "trial_weekly" -> Blocks.PURPLE_STAINED_GLASS;
+            case "christmas" -> Blocks.YELLOW_STAINED_GLASS;          // Tinselpeak's arch: warm gold
             default -> Blocks.WHITE_STAINED_GLASS;
         };
     }

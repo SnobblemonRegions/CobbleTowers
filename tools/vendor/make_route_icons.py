@@ -75,6 +75,8 @@ def material_of(model, colour, flag):
         return "pumpkin"
     if model == "treat" and 80 <= h <= 150:
         return "leaf"
+    if model == "present" and (h < 18 or h > 330 or 80 <= h <= 160) and s > .3:
+        return "cloth"   # wrapping paper, red or green, never leaf
     if flag == "e":
         if 170 <= h <= 235 and s > .3:
             return "water" if model == "pool" else "crystal"

@@ -680,16 +680,23 @@ final class RecordsHall {
         private void rank(MinecraftServer server, ServerPlayer player) {
             Optional<Integer> season = Seasons.viewNumber();
             if (season.isEmpty()) {
-                rank.setText(Component.literal("No season running").withColor(0x8A8F9C));
+                rank.setText(withClimb(server, player, Component.literal("No season running").withColor(0x8A8F9C)));
                 return;
             }
             TowerSeasonProgressStore store = TowerSeasonProgressStore.get(server);
             SeasonPoints.Progress mine = store.of(player.getUUID(), season.get());
             int place = store.rankOf(player.getUUID(), season.get());
-            rank.setText(Component.literal("SEASON " + season.get()).withColor(0xF2C744).withStyle(ChatFormatting.BOLD)
+            rank.setText(withClimb(server, player, Component.literal("SEASON " + season.get()).withColor(0xF2C744).withStyle(ChatFormatting.BOLD)
                     .append(Component.literal(place == 0 ? "\nYou have no points yet" : "\nYou are #" + place + " of " + store.playersIn(season.get()))
                             .withColor(0xFFFFFF))
-                    .append(Component.literal("\n" + mine.total() + " points  ·  step " + mine.steps()).withColor(0xA0A6B4)));
+                    .append(Component.literal("\n" + mine.total() + " points  ·  step " + mine.steps()).withColor(0xA0A6B4))));
+        }
+
+        /** Event climbs under the rank (P60): "Climbed Tinselpeak 2026" in pine green once the player has beaten a Tinselpeak champion. */
+        private static Component withClimb(MinecraftServer server, ServerPlayer player, net.minecraft.network.chat.MutableComponent text) {
+            com.cobbletowers.trick.TinselPay.climbedLine(server, player.getUUID())
+                    .ifPresent(line -> text.append(Component.literal("\n" + line).withColor(0x8FD19E)));
+            return text;
         }
     }
 }

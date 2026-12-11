@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:abomasnow",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_abomasnow_festive"
+      ],
+      "model": "cobblemon:abomasnow_festive.geo",
+      "texture": "cobblemon:textures/pokemon/0460_abomasnow/abomasnow_festive.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0460_abomasnow/abomasnow_festive_glow.png"
+        }
+      ]
+    }
+  ]
+}

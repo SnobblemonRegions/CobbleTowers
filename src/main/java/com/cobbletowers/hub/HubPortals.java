@@ -36,6 +36,8 @@ public final class HubPortals {
     private static final Map<UUID, Long> COOLDOWN = new HashMap<>();
     /** One per portal, in layout order; null until drawn. A veil goes with its chunk when the chunk unloads, and is drawn again. */
     private static final List<PortalVeil> VEILS = new ArrayList<>();
+    /** The portals the veils were drawn for: when an event gate opens or closes the list changes, and every veil is drawn again. */
+    private static List<HubLayout.Portal> veiled = List.of();
 
     private HubPortals() {}
 
@@ -93,11 +95,31 @@ public final class HubPortals {
         }
     }
 
-    /** The towers' gates and the Trials Pavilion's shrines: every opening a player can walk into. */
+    /** The towers' gates open now, the Trials Pavilion's shrines: every opening a player can walk into. */
     static List<HubLayout.Portal> everyPortal(HubLayout layout) {
-        List<HubLayout.Portal> all = new ArrayList<>(layout.portals());
+        List<HubLayout.Portal> all = new ArrayList<>(gates(layout));
         for (HubLayout.Shrine shrine : layout.shrines()) all.add(shrine.portal());
         return all;
+    }
+
+    /** The towers' gates a player can use now: the four towers' always, an event tower's (Tinselpeak's arch) while that tower is open. */
+    public static List<HubLayout.Portal> gates(HubLayout layout) {
+        long now = System.currentTimeMillis();
+        return gates(layout, tower -> eventOpen(tower, now));
+    }
+
+    /** The same, with what is open given: pure, for the tests. */
+    static List<HubLayout.Portal> gates(HubLayout layout, java.util.function.Predicate<net.minecraft.resources.ResourceLocation> open) {
+        if (layout.events().isEmpty()) return layout.portals();
+        List<HubLayout.Portal> all = new ArrayList<>(layout.portals());
+        for (HubLayout.EventGate event : layout.events()) if (open.test(event.portal().tower())) all.add(event.portal());
+        return all;
+    }
+
+    /** Whether an event tower is loaded, has a window and is in it (a rig's ignoreWindows flag opens it, as it opens the tower). */
+    static boolean eventOpen(net.minecraft.resources.ResourceLocation tower, long now) {
+        var definition = com.cobbletowers.definition.TowerDefinitionRegistry.content().towers().get(tower);
+        return definition != null && definition.window().isPresent() && definition.isOpen(now);
     }
 
     private static void walkIn(MinecraftServer server, ServerLevel level, BlockPos origin, ServerPlayer player, HubLayout.Portal portal) {
@@ -184,6 +206,10 @@ public final class HubPortals {
     /** Draws any veil that is missing or went with its chunk, where that chunk is loaded now. */
     private static void keepVeils(ServerLevel level, BlockPos origin) {
         List<HubLayout.Portal> portals = everyPortal(HubLayout.load());
+        if (!portals.equals(veiled)) {
+            clearVeils();
+            veiled = portals;
+        }
         while (VEILS.size() < portals.size()) VEILS.add(null);
         int drawn = 0;
         for (int i = 0; i < portals.size(); i++) {
@@ -201,5 +227,6 @@ public final class HubPortals {
     static void clearVeils() {
         for (PortalVeil veil : VEILS) if (veil != null) veil.destroy();
         VEILS.clear();
+        veiled = List.of();
     }
 }

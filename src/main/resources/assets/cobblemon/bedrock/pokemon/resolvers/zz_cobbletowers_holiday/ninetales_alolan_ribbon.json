@@ -1,0 +1,13 @@
+{
+  "species": "cobblemon:ninetales",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_ninetales_ribbon"
+      ],
+      "model": "cobblemon:ninetales_alolan_ribbon.geo",
+      "texture": "cobblemon:textures/pokemon/0038_ninetales/ninetales_alolan_ribbon.png"
+    }
+  ]
+}

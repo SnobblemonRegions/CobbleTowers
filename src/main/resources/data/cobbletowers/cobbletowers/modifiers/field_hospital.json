@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "type": "custom",
   "display_name": "Field Hospital",
   "risk": "severe",
@@ -8,6 +8,6 @@
   "stack_limit": 1,
   "effect": {
     "custom": "field_hospital",
-    "boss_health_percent": 130
+    "boss_health_percent": 160
   }
 }

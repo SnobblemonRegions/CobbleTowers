@@ -146,12 +146,24 @@ public final class TowerEncounters {
         if (tower != null) {
             var cue = com.cobbletowers.cue.TowerCues.callout("FLOOR " + tower.contentFloor(run.floorIndex()), com.cobbletowers.cue.TowerCues.RED,
                     tower.displayName() + "  ·  Floor " + tower.contentFloor(run.floorIndex()) + " of " + tower.floorCount(),
-                    "Win the battle, then choose your route", "", 5);
+                    floorWeatherLine(setup, run).orElse("Win the battle, then choose your route"), "", 5);
             for (ServerPlayer fighter : fighters) {
                 if (com.cobbletowers.cue.TowerCues.canCue(fighter)) com.cobbletowers.cue.TowerCues.show(fighter, cue, true, false);   // guiding
             }
         }
         return Optional.ofNullable(started);
+    }
+
+    /** The floor callout's line when the floor opens in its own weather (P60 Snowfall) and the run drafted none to replace it. */
+    static Optional<String> floorWeatherLine(FloorSetup setup, PersistedRun run) {
+        if (setup.floor().weather().isEmpty() || DraftService.effects(run).weather().isPresent()) return Optional.empty();
+        return Optional.of(switch (setup.floor().weather().get()) {
+            case "snow" -> "Snow is falling: Ice types are tougher, Blizzard never misses";
+            case "raindance" -> "Rain is falling for the whole fight";
+            case "sunnyday" -> "Harsh sun for the whole fight";
+            case "sandstorm" -> "A sandstorm blows for the whole fight";
+            default -> "The weather has turned";
+        });
     }
 
     /** The run's participants who can fight and are online. */
@@ -259,7 +271,7 @@ public final class TowerEncounters {
         Optional<EncounterSnapshot> drawn = exhibitionOpponent(server, setup, run, player, 40 + ordinal);
         if (drawn.isEmpty()) return false;
         // the vault's mimic wears its costume: Mimikyu at the level the floor drew
-        EncounterSnapshot mimic = com.cobbletowers.trick.TrickRules.mimicOf(drawn.get());
+        EncounterSnapshot mimic = com.cobbletowers.trick.TrickRules.mimicOf(drawn.get(), com.cobbletowers.trick.TrickOrTreatService.roomOf(run));
         return AscensionLibScouting.armed(List.of(player.getUUID()), null,
                 () -> CobblemonBattleAdapter.startExhibition(setup.level(), player, mimic, where, run.runId(), run.floorIndex())).isPresent();
     }

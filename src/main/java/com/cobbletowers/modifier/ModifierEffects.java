@@ -88,10 +88,19 @@ public record ModifierEffects(
                 bannedMoves, switchingAllowed, itemsAllowed, weather, terrain, scoutingBonus);
     }
 
-    /** Balance phase 2: boss health added per level the cap took away. */
-    public static final int BOSS_HEALTH_PERCENT_PER_CLAMPED_LEVEL = 3;
+    /**
+     * These effects with a floor's own weather (P60) filled in: the run's drafted weather, if any, still wins, since the party chose it.
+     */
+    public ModifierEffects withFloorWeather(Optional<String> floorWeather) {
+        if (weather.isPresent() || floorWeather.isEmpty()) return this;
+        return new ModifierEffects(bossLevelOffset, bossHealthPercent, rewardPercent, bannedMoves,
+                switchingAllowed, itemsAllowed, floorWeather, terrain, scoutingBonus);
+    }
 
-    /** These effects with {@code levels} clamped-away boss levels returned as health (+3% each). */
+    /** Balance phase 2: boss health added per level the cap took away. */
+    public static final int BOSS_HEALTH_PERCENT_PER_CLAMPED_LEVEL = 5;
+
+    /** These effects with {@code levels} clamped-away boss levels returned as health (+5% each; 3% until 7 Dec 2026, too little to feel). */
     public ModifierEffects withClampedLevels(int levels) {
         if (levels <= 0) return this;
         int health = bossHealthPercent * (100 + BOSS_HEALTH_PERCENT_PER_CLAMPED_LEVEL * levels) / 100;

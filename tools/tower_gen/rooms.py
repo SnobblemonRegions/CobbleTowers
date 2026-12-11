@@ -71,8 +71,10 @@ class Room:
 
 # ---- the shared bones of every room -----------------------------------------------------------------------------------------------
 
-def base(r: Room, field: str = "floor", alt: str = "minecraft:polished_diorite") -> None:
-    """A floor of large panels with a red runner down the aisle, gold studs at its edges every fourth block."""
+def base(r: Room, field: str = "floor", alt: str | None = None) -> None:
+    """A floor of large panels with a red runner down the aisle, gold studs at its edges every fourth block. A theme may name its own second
+    panel ("floor_alt"); polished diorite otherwise."""
+    alt = alt or r.t.get("floor_alt", "minecraft:polished_diorite")
     for x in range(W):
         for z in range(D):
             r.set(x, 0, z, field if ((x // 3) + (z // 3)) % 2 == 0 else alt)
@@ -156,8 +158,8 @@ def shrine(r: Room) -> None:
         for x0, x1, inner in ((1, 2, 2), (8, 9, 8)):
             r.fill(x0, x1, 1, 1, z - 1, z + 1, "trim")
             r.fill(x0, x1, 2, 2, z - 1, z + 1, "accent")
-            r.set(inner, 3, z, "minecraft:amethyst_block")
-            r.set(inner, 4, z, "minecraft:amethyst_cluster[facing=up]")
+            r.set(inner, 3, z, r.t.get("crystal", "minecraft:amethyst_block"))      # a theme may swap the crystal (Tinselpeak: a lamp)
+            r.set(inner, 4, z, r.t.get("crystal_top", "minecraft:amethyst_cluster[facing=up]"))
             r.set(inner, 3, z - 1, CANDLE_W)
             r.set(inner, 3, z + 1, CANDLE_W)
         for x, side in ((0, 0), (10, 10)):                     # a tall backlit window behind each altar
@@ -273,12 +275,144 @@ def pool(r: Room) -> None:
         r.set(x, 2, z, "minecraft:lily_pad")
 
 
+LEAVES = "minecraft:spruce_leaves[persistent=true]"      # persistent, or a pasted tree drops its needles
+
+
+def present(r: Room, x0: int, z0: int, w: int, d: int, h: int, paper: str, bow: bool = True) -> None:
+    """A wrapped present: a box of coloured wool, one band of gold ribbon over it front to back, a gold bow on top. One band only: two would
+    make a plus on the lid, and the owner wants no cross shapes anywhere."""
+    r.fill(x0, x0 + w - 1, 1, h, z0, z0 + d - 1, paper)
+    mx = x0 + (w - 1) // 2
+    r.fill(mx, mx, 1, h, z0, z0 + d - 1, "accent")
+    if bow:
+        r.set(mx, h + 1, z0 + (d - 1) // 2, "minecraft:yellow_carpet")
+
+
+def tree(r: Room, x: int, z: int) -> None:
+    """A little spruce on a plinth: three tiers of needles round a trunk, warm lights tucked in, a gold block on top."""
+    r.set(x, 1, z, "wall_low")
+    r.fill(x, x, 2, 6, z, z, "minecraft:spruce_log[axis=y]")
+    for y, rad in ((2, 1), (3, 1), (4, 1), (5, 0)):
+        for dx in range(-rad, rad + 1):
+            for dz in range(-rad, rad + 1):
+                if (dx or dz) and 0 <= x + dx < W and 0 <= z + dz < D:
+                    r.set(x + dx, y, z + dz, LEAVES)
+    for dx, y, dz in ((1, 2, 0), (-1, 3, 1), (0, 4, -1)):
+        if 0 <= x + dx < W:
+            r.set(x + dx, y, z + dz, "light")
+    r.set(x, 6, z, LEAVES)
+    r.set(x, 7, z, "accent")
+
+
+def dais(r: Room, x0: int, z0: int) -> None:
+    """A 3 x 3 dais one block high (full blocks, so a prop stands on its top): dark oak with icing corners."""
+    for x in range(x0, x0 + 3):
+        for z in range(z0, z0 + 3):
+            r.set(x, 1, z, "trim" if (x - x0) in (0, 2) and (z - z0) in (0, 2) else "wall_low")
+
+
+def present_pile(r: Room) -> None:
+    """Tinselpeak's Present Pile: heaps of wrapped presents down both walls, two little spruces by the back doorway, red pennants between the
+    beams. Two daises face each other across the aisle: the east one is where the Gift Vault stands (RoomDresser.VAULT_EAST and VAULT_BACK: x 8,
+    z 5, the vault's own dais in the Trick or Treat room), the west one holds a big present to match it."""
+    base(r)
+    ribs(r)
+    for side in (0, 1):                                       # x 1..3 west of the aisle, 7..9 east, mirrored
+        papers = ("minecraft:red_wool", "minecraft:green_wool", "minecraft:white_wool")[side:] + ("minecraft:red_wool", "minecraft:green_wool")[:side]
+        x0 = 1 if side == 0 else 7
+        present(r, x0, 9, 3, 3, 2, papers[0])                 # the big one
+        present(r, x0 + 1, 12, 1, 1, 1, papers[2])
+        dais(r, x0, 4)
+    # the west dais holds a present as big as the Gift Vault opposite: one band, a bow
+    r.fill(1, 3, 2, 3, 4, 6, "minecraft:green_wool")
+    r.fill(2, 2, 2, 3, 4, 6, "accent")
+    r.set(2, 4, 5, "minecraft:yellow_carpet")
+    for x in (1, 9):
+        tree(r, x, 1)
+    for z in (5, 9):
+        for x in (0, 10):
+            r.fill(x, x, 4, 6, z, z, "hanging")
+            r.set(x, 4, z, "accent")
+
+
+# ---- Tinselpeak's dressing, over every room of the christmas theme ------------------------------------------------------------------
+
+BULBS = ("minecraft:ochre_froglight", "minecraft:verdant_froglight", "minecraft:pearlescent_froglight", "minecraft:sea_lantern")
+
+
+def free(r: Room, x: int, y: int, z: int) -> bool:
+    return 0 <= x < W and 0 <= y < H and 0 <= z < D and int(r.grid[x, y, z]) == 0
+
+
+def garlands(r: Room, y: int = 6) -> None:
+    """A lit garland down each wall under the light cove: it runs along the first open column out from the wall (round the piers and shelves),
+    hooks at the ribs and dips a block between them, a coloured bulb at each dip."""
+    for side in (0, 1):
+        for z in range(D):
+            xs = (0, 1, 2) if side == 0 else (10, 9, 8)
+            x = next((c for c in xs if free(r, c, y, z)), None)
+            if x is None:
+                continue
+            phase = (z - 3) % 4                               # 0 at a rib, 2 halfway between
+            yy = y - 1 if phase == 2 and free(r, x, y - 1, z) else y
+            block = BULBS[(z // 4 + side) % len(BULBS)] if phase == 2 else LEAVES
+            r.set(x, yy, z, block)
+
+
+def back_wreath(r: Room) -> None:
+    """A wreath over the back doorway: a ring of needles with a gold berry at each corner and a red bow under it. The aisle's last lantern
+    hung in front of it, so it comes down."""
+    for y in range(5, 9):
+        name = r.palette[int(r.grid[5, y, 1])]
+        if name.startswith(("minecraft:lantern", "minecraft:chain")):
+            r.set(5, y, 1, AIR)
+    for x in range(4, 7):
+        for y in range(5, 8):
+            if (x, y) == (5, 6):
+                continue
+            corner = x in (4, 6) and y in (5, 7)
+            r.set(x, y, 0, "accent" if corner else LEAVES)
+    r.set(5, 4, 0, "minecraft:red_wool")
+
+
+def nutcracker(r: Room, x: int, z: int) -> None:
+    """A toy soldier one block wide where a guardian stood: black boots, white trousers, a red coat, a face, a tall black hat with a gold plume."""
+    for y, block in ((1, "minecraft:black_concrete"), (2, "minecraft:white_concrete"), (3, "minecraft:red_concrete"),
+                     (4, "minecraft:white_terracotta"), (5, "minecraft:black_concrete")):
+        r.set(x, y, z, block)
+    r.set(x, 6, z, "accent")
+
+
+def stocking(r: Room, x: int, z: int) -> None:
+    """A stocking hung from the mantel: a white cuff over a red foot."""
+    r.set(x, 3, z, "minecraft:white_wool")
+    r.set(x, 2, z, "minecraft:red_wool")
+
+
+def festive(r: Room, kind: str) -> None:
+    if kind == "battle":
+        for z in (1, 5, 9, 13):
+            nutcracker(r, 1, z)
+            nutcracker(r, 9, z)
+    elif kind == "rest":
+        stocking(r, 8, 6)
+        stocking(r, 8, 8)
+        r.fill(9, 9, 1, 2, 12, 13, AIR)
+        tree(r, 9, 12)
+    garlands(r)
+    back_wreath(r)
+
+
 ROOMS = {"battle": battle, "rest": rest, "shrine": shrine, "gambler": gambler, "forge": forge, "library": library, "vault": vault, "pool": pool}
+# Rooms only an event tower has: built for its theme alone, and also installed as the shared room_<kind> RoomDresser falls back to.
+EVENT_ROOMS = {"christmas": {"present_pile": present_pile}}
 
 
 def build(kind: str, theme: dict[str, str]) -> Room:
     r = Room(theme)
-    ROOMS[kind](r)
+    (ROOMS.get(kind) or EVENT_ROOMS[THEME_NAMES[id(theme)]][kind])(r)
+    if THEME_NAMES.get(id(theme)) == "christmas":
+        festive(r, kind)
     from tower_gen import UNGLOW, connect, unglow          # joined up as pasted (no neighbour updates); past the box is the chamber's wall
     if THEME_NAMES.get(id(theme)) in UNGLOW:
         unglow(r)                                          # Rootvale's rooms are lit by hidden lights, as its halls are
@@ -341,7 +475,7 @@ def main() -> int:
     ap.add_argument("--sheet", type=Path, help="a contact sheet of every room, for review")
     args = ap.parse_args()
     theme = THEMES[args.theme]
-    rooms = {kind: build(kind, theme) for kind in ROOMS}
+    rooms = {kind: build(kind, theme) for kind in [*ROOMS, *EVENT_ROOMS.get(args.theme, {})]}
     problems = []
     for kind, r in rooms.items():
         problems += check(kind, r) + no_block_entities(kind, r)
@@ -364,6 +498,9 @@ def main() -> int:
         # RoomDresser always finds a room for it. Copied here so the two never drift apart.
         shutil.copyfile(STRUCTURES / f"room_{args.theme}_gambler.nbt", STRUCTURES / f"room_{args.theme}_black_market.nbt")
         print(f"installed {len(rooms)} rooms as room_{args.theme}_<kind>.nbt, and room_{args.theme}_black_market.nbt as the gambler's")
+        for kind in EVENT_ROOMS.get(args.theme, {}):
+            shutil.copyfile(STRUCTURES / f"room_{args.theme}_{kind}.nbt", STRUCTURES / f"room_{kind}.nbt")
+            print(f"and room_{kind}.nbt, the shared fallback, as {args.theme}'s")
     return 0
 
 

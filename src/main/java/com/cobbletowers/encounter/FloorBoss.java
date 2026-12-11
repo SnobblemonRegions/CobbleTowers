@@ -70,7 +70,7 @@ final class FloorBoss {
         for (ServerPlayer player : standing) TowerEncounters.recallParty(player);
 
         // Balance phase 2: drafted boss levels the level cap swallowed come back as boss health.
-        var effects = DraftService.effects(run);
+        var effects = DraftService.effects(run).withFloorWeather(setup.floor().weather());
         int clamped = TowerLevelPolicy.levelsClampedAway(TowerEncounters.levelsOf(run, standing), run.floorIndex(),
                 effects.bossLevelOffset(), boss.get().level(), experience);
         if (effects.bossLevelOffset() > 0) effects = effects.withClampedLevels(Math.min(clamped, effects.bossLevelOffset()));
@@ -103,8 +103,14 @@ final class FloorBoss {
     /** The definition a milestone floor is meant to finish with, if this is one. */
     static Optional<ResourceLocation> handpickedBoss(TowerContent content, TowerDefinition tower,
                                                             FloorDefinition floor) {
+        return handpickedBoss(content, tower, floor, System.currentTimeMillis());
+    }
+
+    /** The same, at a given time: a seasonal stand-in (P60) takes the floor while its window holds. */
+    static Optional<ResourceLocation> handpickedBoss(TowerContent content, TowerDefinition tower,
+                                                            FloorDefinition floor, long nowMillis) {
         if (floor.milestone().isEmpty()) return Optional.empty();
-        return content.milestoneAt(tower.id(), floor.index()).flatMap(MilestoneDefinition::raidDefinitionId);
+        return content.milestoneAt(tower.id(), floor.index()).flatMap(m -> m.raidDefinitionAt(nowMillis));
     }
 
     /** Whether {@code floorIndex} is the last floor of the run's tower. */

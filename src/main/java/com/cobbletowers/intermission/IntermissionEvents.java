@@ -48,7 +48,9 @@ public final class IntermissionEvents {
         /** P55: the Jack-o'-Lantern Vault of an event tower: even odds of a treat or a mimic, and a lost mimic costs a relic and part of the loot. */
         TRICK_OR_TREAT,
         /** Offered only at a regional milestone, and only when there is an Echo to meet (P35). */
-        ECHO_DUEL
+        ECHO_DUEL,
+        /** P60: Tinselpeak's Present Pile, the Trick or Treat coin under its own name and odds (60% treat, a Delibird snowball ambush). */
+        PRESENT_PILE
     }
 
     public enum Option {
@@ -69,7 +71,9 @@ public final class IntermissionEvents {
         TRICK_OPEN(Room.TRICK_OR_TREAT, "trick_open", "Jack-o'-Lantern Vault: open it (even odds: a treat, or a mimic. Lose to the mimic and you lose a relic and 5% of the final loot)"),
         TRICK_LEAVE(Room.TRICK_OR_TREAT, "trick_leave", "Refuse the Jack-o'-Lantern Vault: leave it shut, no treat, no mimic"),
         ECHO_FIGHT(Room.ECHO_DUEL, "echo_fight", "Echo Duel: face a champion's team (a safe exhibition, 100 Tower Tokens if you win)"),
-        ECHO_DECLINE(Room.ECHO_DUEL, "echo_decline", "Refuse the Echo Duel: no fight, no reward");
+        ECHO_DECLINE(Room.ECHO_DUEL, "echo_decline", "Refuse the Echo Duel: no fight, no reward"),
+        PRESENT_OPEN(Room.PRESENT_PILE, "present_open", "Present Pile: open a present (most hold a treat; some hide a Delibird with snowballs. Lose to it and you lose a relic and 5% of the final loot)"),
+        PRESENT_LEAVE(Room.PRESENT_PILE, "present_leave", "Refuse the Present Pile: leave it wrapped, no treat, no ambush");
 
         private final Room room;
         private final String id;
@@ -116,7 +120,7 @@ public final class IntermissionEvents {
     /** How likely each ordinary room is among the eligible ones (relative weights, untuned). */
     static final Map<Room, Integer> WEIGHTS = new EnumMap<>(Map.of(
             Room.REST, 30, Room.SHRINE, 15, Room.GAMBLER, 15, Room.FORGE, 15, Room.LIBRARY, 10, Room.VAULT, 10, Room.POOL, 10,
-            Room.TRICK_OR_TREAT, 12));
+            Room.TRICK_OR_TREAT, 12, Room.PRESENT_PILE, 12));
     /** The relic tags a Forge may give: the ones that change a fight. */
     static final Set<String> FORGE_TAGS = Set.of("offense", "tempo", "sustain", "boss");
 
@@ -149,7 +153,7 @@ public final class IntermissionEvents {
     }
 
     private static final Set<Option> REFUSALS = Set.of(Option.SHRINE_LEAVE, Option.GAMBLER_PASS, Option.REST_PRESS_ON, Option.FORGE_LEAVE,
-            Option.LIBRARY_SKIP, Option.VAULT_LEAVE, Option.POOL_STAY, Option.TRICK_LEAVE, Option.ECHO_DECLINE);
+            Option.LIBRARY_SKIP, Option.VAULT_LEAVE, Option.POOL_STAY, Option.TRICK_LEAVE, Option.ECHO_DECLINE, Option.PRESENT_LEAVE);
 
     /** Whether an option is the room's refusal (always its second card): the pedestals mark it, and it answers in words of its own. */
     public static boolean isRefusal(Option option) {
@@ -239,7 +243,7 @@ public final class IntermissionEvents {
         List<Room> eligible = new ArrayList<>();
         int total = 0;
         for (Room room : Room.values()) {
-            if (room == Room.ECHO_DUEL || room == Room.TRICK_OR_TREAT || (room == Room.REST && noRest)) continue;
+            if (room == Room.ECHO_DUEL || room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE || (room == Room.REST && noRest)) continue;
             if (relicFloor && room != Room.SHRINE && room != Room.FORGE && room != Room.LIBRARY) continue;
             if (eligible(content, run, floorIndex, room, balance)) {
                 eligible.add(room);
@@ -277,7 +281,7 @@ public final class IntermissionEvents {
             case VAULT -> !curseChoices(content, run, floorIndex).isEmpty();
             case POOL -> !state.relics().isEmpty() && !relicChoices(content, state).isEmpty();
             // only ever a route stop of an event tower: the route draw decides where, so any run that reaches it may open it
-            case TRICK_OR_TREAT -> true;
+            case TRICK_OR_TREAT, PRESENT_PILE -> true;
             case ECHO_DUEL -> false;
         };
     }
@@ -415,6 +419,13 @@ public final class IntermissionEvents {
             }
             case TRICK_LEAVE -> {
                 return new Outcome(state, false, "You refuse the vault and leave it shut. No treat, no mimic.");
+            }
+            case PRESENT_OPEN -> {
+                // like the vault: the coin is read and acted on by TrickOrTreatService
+                return new Outcome(state, false, "You untie the ribbon...");
+            }
+            case PRESENT_LEAVE -> {
+                return new Outcome(state, false, "You refuse the Present Pile and leave it wrapped. No treat, no ambush.");
             }
             case ECHO_DECLINE -> {
                 return new Outcome(state, false, "You refuse the duel. The Echo fades.");

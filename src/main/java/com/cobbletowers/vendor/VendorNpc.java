@@ -52,10 +52,11 @@ public final class VendorNpc {
             if (!level.dimension().equals(TowerDimension.LEVEL)) return;
             if (!entity.getTags().contains(VendorNpcRules.VENDOR_TAG)) return;
             if (!isLive(entity)) {
-                // a goblin of a run that ended over a restart: her stall goes with her (its record was memory only)
-                if (entity instanceof Witch) {
+                // a vendor of a run that ended over a restart: its stall goes with it (its record was memory only)
+                MerchantBooth.Style booth = boothOf(entity);
+                if (booth != null) {
                     runOf(entity).ifPresent(runId -> MerchantBooth.takeDown(level, runId, entity.blockPosition(),
-                            net.minecraft.core.Direction.fromYRot(entity.getYRot())));
+                            net.minecraft.core.Direction.fromYRot(entity.getYRot()), booth));
                 }
                 entity.discard();
                 return;
@@ -149,7 +150,7 @@ public final class VendorNpc {
         BlockPos origin = pasted.get();
         BlockPos spot = layout.get().exit().in(origin);
         BlockPos entry = layout.get().entry().in(origin);
-        return place(level, run, spot, VendorNpcRules.yawToward(spot.getX(), spot.getZ(), entry.getX(), entry.getZ()));
+        return place(level, run, spot, VendorNpcRules.yawToward(spot.getX(), spot.getZ(), entry.getX(), entry.getZ()), true);
     }
 
     /** Puts the preparation room's vendor (P59) at {@code spot}, facing {@code yaw}. Idempotent like {@link #spawn}. */
@@ -158,10 +159,11 @@ public final class VendorNpc {
         ServerLevel level = TowerDimension.level(server);
         if (level == null) return false;
         if (!vendorsOf(server, run).isEmpty()) return true;
-        return place(level, run, spot, yaw);
+        return place(level, run, spot, yaw, false);
     }
 
-    private static boolean place(ServerLevel level, PersistedRun run, BlockPos spot, float facing) {
+    /** {@code hall}: at a floor's exit anchor (a hall), not at the preparation room's built stand. */
+    private static boolean place(ServerLevel level, PersistedRun run, BlockPos spot, float facing, boolean hall) {
         // The Halloween tower's vendor is a goblin witch (vanilla Witch: green skin, hooked nose); every other tower has the Gilded Merchant,
         // whose click box is an invisible cleric (MerchantDisplay draws him, at the atrium and at the preparation room's stand alike).
         boolean witch = VendorNpcRules.isGoblinWitch(run.towerId());
@@ -190,8 +192,14 @@ public final class VendorNpc {
         vendor.setCustomNameVisible(witch);
         vendor.addTag(VendorNpcRules.VENDOR_TAG);
         vendor.addTag(VendorNpcRules.runTag(run.runId()));
+        // a vendor with no built stall raises its own and faces the longest open line: the way the party walks up to it
+        MerchantBooth.Style booth = VendorNpcRules.raisesBooth(run.towerId(), hall)
+                ? (witch ? MerchantBooth.Style.GOBLIN : MerchantBooth.Style.TINSEL) : null;
         float yaw = facing;
-        if (witch) yaw = openYaw(level, spot, yaw);
+        if (booth != null) {
+            yaw = openYaw(level, spot, yaw);
+            vendor.addTag(VendorNpcRules.BOOTH_TAG + booth.name());
+        }
         vendor.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, yaw, 0f);
         vendor.setYHeadRot(yaw);        // a player-shaped NPC shows its head and body turn: both face the customers
         vendor.setYBodyRot(yaw);
@@ -199,18 +207,31 @@ public final class VendorNpc {
             TowerLog.warn("Run {}: the vendor could not be spawned at {}", run.runId(), spot);
             return false;
         }
-        // the goblin merchant stands behind her stall, facing the way she does
-        if (witch) MerchantBooth.raise(level, run.runId(), spot, net.minecraft.core.Direction.fromYRot(yaw));
+        if (booth != null) MerchantBooth.raise(level, run.runId(), spot, net.minecraft.core.Direction.fromYRot(yaw), booth);
         return true;
+    }
+
+    /** The style of the stall a vendor raised, from its tag; a goblin from before the tag (6 Dec 2026) raised hers. Null: none. */
+    private static MerchantBooth.Style boothOf(Entity vendor) {
+        for (String tag : vendor.getTags()) {
+            if (!tag.startsWith(VendorNpcRules.BOOTH_TAG)) continue;
+            try {
+                return MerchantBooth.Style.valueOf(tag.substring(VendorNpcRules.BOOTH_TAG.length()));
+            } catch (IllegalArgumentException ex) {
+                return null;
+            }
+        }
+        return vendor instanceof Witch ? MerchantBooth.Style.GOBLIN : null;
     }
 
     /** Removes the run's vendor, if it has one. Safe to call at any time and more than once. */
     public static void despawn(MinecraftServer server, PersistedRun run) {
         ServerLevel level = TowerDimension.level(server);
         for (Entity vendor : vendorsOf(server, run)) {
-            // found from the goblin herself, so a stall raised before a restart comes down too
-            if (vendor instanceof Witch && level != null) {
-                MerchantBooth.takeDown(level, run.runId(), vendor.blockPosition(), net.minecraft.core.Direction.fromYRot(vendor.getYRot()));
+            // found from the vendor itself, so a stall raised before a restart comes down too
+            MerchantBooth.Style booth = boothOf(vendor);
+            if (booth != null && level != null) {
+                MerchantBooth.takeDown(level, run.runId(), vendor.blockPosition(), net.minecraft.core.Direction.fromYRot(vendor.getYRot()), booth);
             }
             vendor.discard();
         }

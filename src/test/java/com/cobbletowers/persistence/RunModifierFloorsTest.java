@@ -48,4 +48,21 @@ class RunModifierFloorsTest {
         assertEquals(0, more.modifierFloor(0));
         assertEquals(7, more.modifierFloor(1));
     }
+
+    @Test
+    @DisplayName("the risk a run's drafts chose and offered is saved, carried through every change, and absent in an older run")
+    void riskSavedAndCarried() {
+        RunModifierState state = RunModifierState.EMPTY.withRisk(1, 2).accumulating(id("a"), 3).withRelic(id("r"), 4).withRisk(2, 2);
+        state = state.lockingIn(id("a")).withRouteStep(4, 1, "battle").withArena(5, id("t")).withoutDraft();
+        assertEquals(3, state.riskChosen());
+        assertEquals(4, state.riskOffered());
+        RunModifierState back = RunModifierState.fromTag(state.toTag());
+        assertEquals(3, back.riskChosen());
+        assertEquals(4, back.riskOffered());
+        CompoundTag old = state.toTag();
+        old.remove("risk_chosen");
+        old.remove("risk_offered");
+        assertEquals(0, RunModifierState.fromTag(old).riskOffered(), "a run saved before this scores as no choice");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> RunModifierState.EMPTY.withRisk(3, 2));
+    }
 }

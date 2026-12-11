@@ -1457,6 +1457,98 @@ def facing(dx: int, dz: int) -> float:
     return (math.degrees(math.atan2(-dx, dz)) + 360) % 360
 
 
+# ---- the middle of the plaza while Tinselpeak is open (owner, 6 Dec 2026) ------------------------------------------------------------------
+# The Community Tree takes the fountain's place for the event: the mod swaps this box between two pieces written beside the hub, the fountain as
+# the hub has it (hub_fountain) and the tree's plaza (hub_tree_plaza): a floor with the tree's skirt, barriers inside the tree's needles and in
+# the Gingerbread Arch's pillars, so no one walks through either. The mod tells them apart by the marker block: a barrier only in the tree's.
+
+CENTRE_BOX = (C - 12, G - 2, C - 12, C + 12, G + 33, C + 12)
+CENTRE_MARKER = (C, G + 20, C)
+FOUNTAIN_R = 11.0
+SKIRT = ("minecraft:red_wool", "minecraft:white_wool")
+BARRIER = "minecraft:barrier"
+
+
+def piece(g: Grid) -> Grid:
+    """The centre box cut out of the hub, as its own grid (block 0, 0, 0 is the box's low corner)."""
+    x0, y0, z0, x1, y1, z1 = CENTRE_BOX
+    p = Grid({}, (x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1))
+    p.grid = g.grid[x0:x1 + 1, y0:y1 + 1, z0:z1 + 1].copy()
+    p.palette, p.index = list(g.palette), dict(g.index)
+    return p
+
+
+def arch_pillars() -> list[tuple[int, int, int]]:
+    """The Gingerbread Arch's two pillars, plinth to spring, as hub blocks: the opening between them (the walk-in box) stays clear."""
+    import tinsel_gate as tgate
+    x, z = C, C + 10                                    # as in event_portals
+    return [(x + sx * dx, y, z + dz) for sx in (-1, 1) for dx in (3, 4, 5) for dz in (-1, 0, 1) for y in range(G, G + int(tgate.PILLAR_TOP))]
+
+
+def arch_threshold() -> list[tuple[int, int, int]]:
+    """A step of the old rim's stones across the arch's opening, under its walk-in box: nobody walks in from the paving by accident."""
+    x, z = C, C + 10                                    # as in event_portals
+    return [(x + dx, G, z + dz) for dx in range(-2, 3) for dz in (-1, 0, 1)]
+
+
+def tree_plaza(g: Grid) -> Grid:
+    """The fountain's box with the fountain gone: a flush floor (the old rim's stones at the edge, a red and white felt skirt round the tree,
+    planks under the needles), barriers where the tree and the arch's pillars stand, and the arch's threshold step."""
+    import community_tree as ct
+    p = piece(g)
+    x0, y0, z0 = CENTRE_BOX[:3]
+    for x in range(CENTRE_BOX[0], CENTRE_BOX[3] + 1):
+        for z in range(CENTRE_BOX[2], CENTRE_BOX[5] + 1):
+            d = math.hypot(x - C, z - C)
+            if d > FOUNTAIN_R:
+                continue
+            p.grid[x - x0, G - 1 - y0:, z - z0] = 0
+            if d > 10:
+                floor = "minecraft:chiseled_stone_bricks" if (x + z) % 4 == 0 else KERB
+            elif d > 7.6:
+                floor = SKIRT[int((math.degrees(math.atan2(z - C, x - C)) + 360 + 11.25) // 22.5) % 2]
+            else:
+                floor = "minecraft:spruce_planks"
+            p.at(floor, x - x0, G - 1 - y0, z - z0)
+    for dx, dy, dz in ct.solid_cells():
+        p.at(BARRIER, C + dx - x0, G + dy - y0, C + dz - z0)
+    for x, y, z in arch_pillars():
+        p.at(BARRIER, x - x0, y - y0, z - z0)
+    for x, y, z in arch_threshold():
+        p.at("minecraft:chiseled_stone_bricks" if x == C else KERB, x - x0, y - y0, z - z0)
+    mx, my, mz = CENTRE_MARKER
+    assert p.palette[p.grid[mx - x0, my - y0, mz - z0]] == BARRIER, "the tree's marker block must be a barrier"
+    assert g.palette[g.grid[mx, my, mz]] != BARRIER, "the fountain's marker block must not be a barrier"
+    return p
+
+
+def centrepiece_layout() -> dict:
+    x0, y0, z0, x1, y1, z1 = CENTRE_BOX
+    return {"min": [x0, y0, z0], "max": [x1, y1, z1], "marker": list(CENTRE_MARKER),
+            "fountain": "cobbletowers:hub_fountain", "tree": "cobbletowers:hub_tree_plaza"}
+
+
+def event_portals() -> list[dict]:
+    """Gates that stand only while their event tower is open (owner, 6 Dec 2026). Tinselpeak's Gingerbread Arch stands where the fountain's south
+    rim was (the tree's plaza replaces the fountain while it stands, and keeps the rim's stones under the opening as a threshold step), facing
+    the warp pad: the walk-in box is over the step, so a player steps up into it on purpose; the veil fills the arch's opening, and barriers in
+    its pillars (tree_plaza) keep players to the opening. Its
+    model is tools/tower_gen/tinsel_gate.py, drawn by the mod; nothing is built into the structure. No Gate Altar (its ring would cover the pad):
+    a party gathers on the forecourt in front."""
+    import tinsel_gate as tgate
+    x, z = C, C + 10                                    # the rim's middle block
+    return [{
+        "tower": "cobbletowers:christmas",
+        "min": [x - 2, G + 1, z - 1], "max": [x + 2, G + 8, z],
+        "back": {"x": x, "y": G, "z": z + 6, "yaw": 180.0},
+        "host": {"x": x, "y": G, "z": z + 4, "yaw": 0.0},
+        "color": 0xFFD678,
+        "arch": {"model": "cobbletowers:tinsel_gate/arch", "at": [x + 0.5, G + tgate.CENTRE_Y, z + 0.5], "scale": tgate.SCALE},
+        "sign": {"text": "TINSELPEAK", "color": 0x9E1B1B, "at": [x + 0.5 + tgate.SIGN["x"], G + tgate.SIGN["y"], z + 0.5 + tgate.SIGN["z"]],
+                 "scale": tgate.SIGN["scale"]},
+    }]
+
+
 def layout() -> dict:
     """What the mod needs to know about the pasted hub, in its own coordinates: each tower's portal (the opening and the step behind it),
     the spot in front to set a walker back on, the host's dais, the veil's colour; and the warp pad."""
@@ -1477,7 +1569,9 @@ def layout() -> dict:
             **party_layout(tower, out),
         })
     return {"structure": "cobbletowers:tower_hub", "size": [SX, SY, SZ],
-            "pad": {"x": SPAWN[0], "y": G, "z": SPAWN[1], "yaw": 180.0}, "portals": portals, "shrines": shrine_layout(),
+            "pad": {"x": SPAWN[0], "y": G, "z": SPAWN[1], "yaw": 180.0}, "portals": portals, "event_portals": event_portals(),
+            "centrepiece": centrepiece_layout(),
+            "shrines": shrine_layout(),
             "records": records_layout(),
             "ring": {"y": G - 1, "r": RING_R[1], "lit": PARTY_LIT, "unlit": PARTY_UNLIT,
                      "stone": {"lit": PARTY_LIT, "unlit": PARTY_UNLIT}, "cells": [[x, z, arc] for x, z, arc in ring_cells()]}}
@@ -2064,12 +2158,17 @@ def main() -> int:
     stem = "tower_hub_concept" if args.veil else "tower_hub"
     n = tg.write_nbt(g, args.out / f"{stem}.nbt")
     if not args.veil:
+        pieces = {"hub_fountain": piece(g), "hub_tree_plaza": tree_plaza(g)}
+        for name, p in pieces.items():
+            print(f"wrote {name}.nbt ({tg.write_nbt(p, args.out / f'{name}.nbt'):,} blocks)")
         import json
         (args.out / "tower_hub.layout.json").write_text(json.dumps(layout(), indent=2) + "\n")
         print(f"wrote {args.out / 'tower_hub.layout.json'}")
         if args.install:
             import shutil
             shutil.copyfile(args.out / f"{stem}.nbt", tg.ROOT / "src/main/resources/data/cobbletowers/structure/tower_hub.nbt")
+            for name in pieces:
+                shutil.copyfile(args.out / f"{name}.nbt", tg.ROOT / f"src/main/resources/data/cobbletowers/structure/{name}.nbt")
             dest = tg.ROOT / "src/main/resources/data/cobbletowers/cobbletowers/hub"
             dest.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(args.out / "tower_hub.layout.json", dest / "tower_hub.json")

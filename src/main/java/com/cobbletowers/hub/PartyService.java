@@ -139,6 +139,8 @@ public final class PartyService {
     public static void install() {
         AltarModels.bootstrap();                            // the altar's models are requested before Polymer builds the pack
         TrophyModels.bootstrap();                           // and the Records Hall trophy cases' too
+        CommunityTreeModels.bootstrap();
+        EventArches.bootstrap();                            // and the event gates' arches
         SeasonChestModels.bootstrap();                      // and its Season Chest's
         DraftModels.bootstrap();                            // and the Rental Draft's cards at the gates
         UseEntityCallback.EVENT.register(PartyService::onUseEntity);
@@ -189,6 +191,8 @@ public final class PartyService {
         PLATES.values().forEach(TrialPlate::destroy);
         PLATES.clear();
         RecordsHall.clear();
+        CommunityTree.clear();
+        EventArches.clear();
         GateDrafts.clear();
     }
 
@@ -252,7 +256,7 @@ public final class PartyService {
             return InteractionResult.SUCCESS;
         }
         if (!world.getBlockState(hit.getBlockPos()).is(net.minecraft.world.level.block.Blocks.BARRIER)) return InteractionResult.PASS;
-        for (HubLayout.Portal portal : hub.layout().portals()) {        // a Gate Altar and its boards: their collision takes the clicks
+        for (HubLayout.Portal portal : HubPortals.gates(hub.layout())) {        // a Gate Altar and its boards: their collision takes the clicks
             GateAltar altar = ALTARS.get(portal.tower());
             if (altar == null) continue;
             GateAltar.Hit part = altar.hitAt(hit.getLocation());
@@ -551,7 +555,7 @@ public final class PartyService {
             for (UUID id : party.members()) {
                 ServerPlayer member = server.getPlayerList().getPlayer(id);
                 if (member == null || member.level() != hub.level()) continue;
-                for (HubLayout.Portal portal : hub.layout().portals()) {
+                for (HubLayout.Portal portal : HubPortals.gates(hub.layout())) {
                     if (gathered(hub, portal, member) && !portal.tower().equals(READY.get(id))) {
                         READY.put(id, portal.tower());
                         active(portal, id);
@@ -563,7 +567,7 @@ public final class PartyService {
         READY.entrySet().removeIf(e -> {
             ServerPlayer member = server.getPlayerList().getPlayer(e.getKey());
             if (member == null || member.level() != hub.level() || BOOK.partyOf(e.getKey()).isEmpty()) return true;
-            return hub.layout().portals().stream().filter(p -> p.tower().equals(e.getValue())).noneMatch(p -> near(hub, p, member));
+            return HubPortals.gates(hub.layout()).stream().filter(p -> p.tower().equals(e.getValue())).noneMatch(p -> near(hub, p, member));
         });
     }
 
@@ -736,6 +740,8 @@ public final class PartyService {
         GateDrafts.begin();                                 // one pass over every draft board: the shrines' and the gates'
         shrines(server, hub);
         RecordsHall.tick(server, hub);
+        CommunityTree.tick(server, hub);                    // Tinselpeak's tree in the fountain's place, in its window only
+        EventArches.tick(server, hub);                      // and its Gingerbread Arch in front of it
         gates(server, hub, now);
         GateDrafts.end();
         hud(server, hub);
@@ -802,7 +808,7 @@ public final class PartyService {
     private static void gates(MinecraftServer server, Hub hub, long now) {
         HubLayout.Ring ring = hub.layout().ring();
         boolean threatOn = AscensionLibScouting.threatEnabled();
-        for (HubLayout.Portal portal : hub.layout().portals()) {
+        for (HubLayout.Portal portal : HubPortals.gates(hub.layout())) {
             Map<Party, Integer> near = new LinkedHashMap<>();
             java.util.Set<Party> onRing = new java.util.HashSet<>();
             Hold current = HOLDS.get(portal.tower());
@@ -997,7 +1003,7 @@ public final class PartyService {
         Map.Entry<ResourceLocation, Hold> held = found.isEmpty() ? null
                 : HOLDS.entrySet().stream().filter(e -> e.getValue().party() == found.get()).findFirst().orElse(null);
         HubLayout.Portal portal = held == null ? null
-                : hub.layout().portals().stream().filter(p -> p.tower().equals(held.getKey())).findFirst().orElse(null);
+                : HubPortals.gates(hub.layout()).stream().filter(p -> p.tower().equals(held.getKey())).findFirst().orElse(null);
         List<UUID> members = found.map(Party::members).orElse(List.of(viewer.getUUID()));
         int here = 0;
         for (UUID id : members) {

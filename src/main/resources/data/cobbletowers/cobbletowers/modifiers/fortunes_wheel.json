@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "type": "custom",
   "display_name": "Fortune's Wheel",
-  "risk": "severe",
+  "risk": "moderate",
   "weight": 5,
   "stack_limit": 1,
   "effect": {
