@@ -138,11 +138,11 @@ class ModifierEffectsTest {
     }
 
     @Test
-    @DisplayName("boss levels the cap took away come back as +5% boss health each (balance phase 2; 3% until 7 Dec 2026)")
+    @DisplayName("boss levels the cap took away come back as +3% boss health each (balance phase 2)")
     void clampedLevelsBecomeHealth() {
-        assertEquals(115, ModifierEffects.NONE.withClampedLevels(3).bossHealthPercent());
+        assertEquals(109, ModifierEffects.NONE.withClampedLevels(3).bossHealthPercent());
         assertEquals(ModifierEffects.NONE, ModifierEffects.NONE.withClampedLevels(0));
         ModifierDefinition frail = TestRuns.modifier("frail", "enemy", "\"boss_health_percent\":70");
-        assertEquals(77, ModifierEffects.of(List.of(frail)).withClampedLevels(2).bossHealthPercent(), "70 x 1.10");
+        assertEquals(74, ModifierEffects.of(List.of(frail)).withClampedLevels(2).bossHealthPercent(), "70 x 1.06, rounded down");
     }
 }

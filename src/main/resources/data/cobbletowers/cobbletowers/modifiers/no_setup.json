@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 3,
+  "revision": 2,
   "type": "player_constraint",
   "display_name": "No Setup",
   "risk": "severe",
@@ -20,25 +20,6 @@
       "bellydrum",
       "coil",
       "tailglow"
-    ],
-    "battle": [
-      {
-        "op": "boost",
-        "side": "foe",
-        "stat": "atk",
-        "stages": 1
-      },
-      {
-        "op": "boost",
-        "side": "foe",
-        "stat": "spa",
-        "stages": 1
-      },
-      {
-        "op": "damage",
-        "side": "foe",
-        "percent": 120
-      }
     ]
   }
 }

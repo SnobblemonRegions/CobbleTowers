@@ -24,9 +24,6 @@ import net.minecraft.resources.ResourceLocation;
  * @param routeSteps the route taken (P50): pairs of {@code floor, lane}, one per route step settled, in order
  * @param arenas the detours taken (P50 stage 2): {@code "floor=tower id"}, the building a floor is fought in when it is not the run's own
  * @param routeKinds what each route step was, one stop-kind name per {@code routeSteps} pair (shorter, or empty, for steps taken before this was kept)
- * @param riskChosen over the run's challenge drafts, the risk the party took above a minor card (moderate 1, severe 2), each draft counted once
- * @param riskOffered over the same drafts, the most it could have taken: the riskiest card offered in each. Its share of this is the completion
- *     chest's score ({@link com.cobbletowers.modifier.RunDifficulty#completionScore}); both 0 in a run saved before they were kept
  */
 public record RunModifierState(
         List<ResourceLocation> accumulated,
@@ -37,9 +34,7 @@ public record RunModifierState(
         List<Integer> relicFloors,
         List<Integer> routeSteps,
         List<String> arenas,
-        List<String> routeKinds,
-        int riskChosen,
-        int riskOffered) {
+        List<String> routeKinds) {
 
     /** Relics a run can hold at once; a milestone offers none past this. */
     public static final int MAX_RELICS = 6;
@@ -77,15 +72,7 @@ public record RunModifierState(
         this(accumulated, lockedIn, draft, relics, accumulatedFloors, relicFloors, routeSteps, List.of());
     }
 
-    /** A state from before the risk of its drafts was kept. */
-    public RunModifierState(List<ResourceLocation> accumulated, List<ResourceLocation> lockedIn, Optional<PersistedDraft> draft,
-                            List<ResourceLocation> relics, List<Integer> accumulatedFloors, List<Integer> relicFloors, List<Integer> routeSteps,
-                            List<String> arenas, List<String> routeKinds) {
-        this(accumulated, lockedIn, draft, relics, accumulatedFloors, relicFloors, routeSteps, arenas, routeKinds, 0, 0);
-    }
-
     public RunModifierState {
-        if (riskChosen < 0 || riskOffered < riskChosen) throw new IllegalArgumentException("risk chosen " + riskChosen + " of " + riskOffered);
         arenas = List.copyOf(arenas);
         routeKinds = List.copyOf(routeKinds);
         routeSteps = List.copyOf(routeSteps);
@@ -113,12 +100,12 @@ public record RunModifierState(
     }
 
     public RunModifierState withDraft(PersistedDraft opened) {
-        return new RunModifierState(accumulated, lockedIn, Optional.of(opened), relics, accumulatedFloors, relicFloors, routeSteps, arenas, routeKinds, riskChosen, riskOffered);
+        return new RunModifierState(accumulated, lockedIn, Optional.of(opened), relics, accumulatedFloors, relicFloors, routeSteps, arenas, routeKinds);
     }
 
     /** The same state with the draft cleared away, e.g. when a run moves on to the next floor. */
     public RunModifierState withoutDraft() {
-        return new RunModifierState(accumulated, lockedIn, Optional.empty(), relics, accumulatedFloors, relicFloors, routeSteps, arenas, routeKinds, riskChosen, riskOffered);
+        return new RunModifierState(accumulated, lockedIn, Optional.empty(), relics, accumulatedFloors, relicFloors, routeSteps, arenas, routeKinds);
     }
 
     /** The same state having taken {@code modifier} (floor not recorded). */
@@ -132,7 +119,7 @@ public record RunModifierState(
         List<Integer> floors = padded(accumulatedFloors, accumulated.size());
         next.add(modifier);
         floors.add(floor);
-        return new RunModifierState(next, lockedIn, draft, relics, floors, relicFloors, routeSteps, arenas, routeKinds, riskChosen, riskOffered);
+        return new RunModifierState(next, lockedIn, draft, relics, floors, relicFloors, routeSteps, arenas, routeKinds);
     }
 
     /** The floor the {@code index}th held modifier first applied to, 0 when it was not recorded. */
@@ -156,7 +143,7 @@ public record RunModifierState(
         if (lockedIn.contains(modifier)) return this;
         List<ResourceLocation> next = new ArrayList<>(lockedIn);
         next.add(modifier);
-        return new RunModifierState(accumulated, next, draft, relics, accumulatedFloors, relicFloors, routeSteps, arenas, routeKinds, riskChosen, riskOffered);
+        return new RunModifierState(accumulated, next, draft, relics, accumulatedFloors, relicFloors, routeSteps, arenas, routeKinds);
     }
 
     /** The same state having found {@code relic} (floor not recorded). */
@@ -170,7 +157,7 @@ public record RunModifierState(
         List<Integer> floors = padded(relicFloors, relics.size());
         next.add(relic);
         floors.add(floor);
-        return new RunModifierState(accumulated, lockedIn, draft, next, accumulatedFloors, floors, routeSteps, arenas, routeKinds, riskChosen, riskOffered);
+        return new RunModifierState(accumulated, lockedIn, draft, next, accumulatedFloors, floors, routeSteps, arenas, routeKinds);
     }
 
     /** The same state having lost {@code relic} (a lost gamble, P34b). */
@@ -182,7 +169,7 @@ public record RunModifierState(
             next.remove(at);
             floors.remove(at);
         }
-        return new RunModifierState(accumulated, lockedIn, draft, next, accumulatedFloors, floors, routeSteps, arenas, routeKinds, riskChosen, riskOffered);
+        return new RunModifierState(accumulated, lockedIn, draft, next, accumulatedFloors, floors, routeSteps, arenas, routeKinds);
     }
 
     /** The lane of the last route step the run took, or -1 when it has not taken one (the next step can start anywhere). */
@@ -210,7 +197,7 @@ public record RunModifierState(
         List<String> nextKinds = new ArrayList<>(routeKinds);
         while (nextKinds.size() < routeSteps.size() / 2) nextKinds.add("");
         nextKinds.add(kind);
-        return new RunModifierState(accumulated, lockedIn, draft, relics, accumulatedFloors, relicFloors, next, arenas, nextKinds, riskChosen, riskOffered);
+        return new RunModifierState(accumulated, lockedIn, draft, relics, accumulatedFloors, relicFloors, next, arenas, nextKinds);
     }
 
     /** The kind of the stop taken after {@code floor} (a {@code RouteGraph.Kind} name), or blank when no step was recorded for it or it was taken before kinds were kept. */
@@ -239,14 +226,7 @@ public record RunModifierState(
     public RunModifierState withArena(int floor, ResourceLocation tower) {
         List<String> next = new ArrayList<>(arenas);
         next.add(floor + "=" + tower);
-        return new RunModifierState(accumulated, lockedIn, draft, relics, accumulatedFloors, relicFloors, routeSteps, next, routeKinds, riskChosen, riskOffered);
-    }
-
-    /** The same state having settled a challenge draft: {@code chosen} risk above a minor card taken, of {@code offered} at most. */
-    public RunModifierState withRisk(int chosen, int offered) {
-        if (chosen < 0 || offered < chosen) throw new IllegalArgumentException("risk chosen " + chosen + " of " + offered);
-        return new RunModifierState(accumulated, lockedIn, draft, relics, accumulatedFloors, relicFloors, routeSteps, arenas, routeKinds,
-                riskChosen + chosen, riskOffered + offered);
+        return new RunModifierState(accumulated, lockedIn, draft, relics, accumulatedFloors, relicFloors, routeSteps, next, routeKinds);
     }
 
     /** Whether there is room for another relic. */
@@ -269,10 +249,6 @@ public record RunModifierState(
             for (String arena : arenas) places.add(StringTag.valueOf(arena));
             tag.put("arenas", places);
         }
-        if (riskOffered > 0) {
-            tag.putInt("risk_chosen", riskChosen);
-            tag.putInt("risk_offered", riskOffered);
-        }
         return tag;
     }
 
@@ -288,9 +264,7 @@ public record RunModifierState(
                 readFloors(tag, "relic_floors"),
                 readFloors(tag, "route"),
                 readArenas(tag),
-                readStrings(tag, "route_kinds"),
-                Math.max(0, Math.min(tag.getInt("risk_chosen"), tag.getInt("risk_offered"))),
-                Math.max(0, tag.getInt("risk_offered")));
+                readStrings(tag, "route_kinds"));
     }
 
     private static List<String> readArenas(CompoundTag tag) {

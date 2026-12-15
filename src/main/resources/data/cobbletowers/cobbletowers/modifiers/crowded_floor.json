@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 3,
+  "revision": 2,
   "type": "custom",
   "display_name": "Crowded Floor",
   "risk": "severe",
@@ -11,12 +11,7 @@
       {
         "op": "enrage",
         "side": "foe",
-        "every": 3
-      },
-      {
-        "op": "damage",
-        "side": "foe",
-        "percent": 115
+        "every": 4
       }
     ]
   }
