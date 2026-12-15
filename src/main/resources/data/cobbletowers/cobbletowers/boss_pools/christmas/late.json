@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "entries": [
     {
-      "definition": "cobbleraids:baxcalibur",
+      "definition": "cobbleraids:christmas_beartic",
       "weight": 100
     },
     {
-      "definition": "cobbleraids:chienpao",
+      "definition": "cobbleraids:christmas_weavile",
       "weight": 90
     },
     {
-      "definition": "cobbleraids:articuno",
+      "definition": "cobbleraids:christmas_lapras",
       "weight": 90
     },
     {
@@ -23,7 +23,7 @@
       "weight": 80
     },
     {
-      "definition": "cobbleraids:kyurem",
+      "definition": "cobbleraids:christmas_avalugg",
       "weight": 70,
       "level_offset": 1
     }

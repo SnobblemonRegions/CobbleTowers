@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "entries": [
     {
       "definition": "cobbleraids:christmas_delibird",
@@ -27,7 +27,7 @@
       "weight": 70
     },
     {
-      "definition": "cobbleraids:glastrier",
+      "definition": "cobbleraids:christmas_mamoswine",
       "weight": 60
     }
   ]

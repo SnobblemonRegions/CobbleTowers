@@ -19,7 +19,7 @@ class ChristmasStarTest {
     private static final long START = Instant.parse("2026-12-24T05:00:00Z").toEpochMilli();
     private static final long END = Instant.parse("2026-12-27T05:00:00Z").toEpochMilli();
     private static final MilestoneDefinition CHAMPION = new MilestoneDefinition(ResourceLocation.fromNamespaceAndPath("cobbletowers", "christmas/champion_10"),
-            10, MilestoneKind.CHAMPION, Optional.of(ResourceLocation.fromNamespaceAndPath("cobbleraids", "christmas_calyrex")), true, new JsonArray(),
+            10, MilestoneKind.CHAMPION, Optional.of(ResourceLocation.fromNamespaceAndPath("cobbleraids", "christmas_articuno")), true, new JsonArray(),
             List.of(new MilestoneDefinition.Seasonal(ResourceLocation.fromNamespaceAndPath("cobbleraids", "christmas_snorlax"), new TowerWindow(START, END))));
 
     @Test

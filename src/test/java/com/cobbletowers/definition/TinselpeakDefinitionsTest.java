@@ -36,16 +36,16 @@ class TinselpeakDefinitionsTest {
     }
 
     @Test
-    @DisplayName("the champion is Calyrex except 24 to 26 Dec Eastern, when Santa Snorlax takes the floor")
+    @DisplayName("the champion is Articuno except 24 to 26 Dec Eastern, when Santa Snorlax takes the floor")
     void christmasDayChampion() {
         MilestoneDefinition champion = MilestoneDefinition.fromJson(id("christmas/champion_10"), shipped("milestones/christmas/champion_10.json"));
-        ResourceLocation calyrex = ResourceLocation.parse("cobbleraids:christmas_calyrex");
+        ResourceLocation articuno = ResourceLocation.parse("cobbleraids:christmas_articuno");
         ResourceLocation snorlax = ResourceLocation.parse("cobbleraids:christmas_snorlax");
-        assertEquals(Optional.of(calyrex), champion.raidDefinitionAt(at("2026-12-24T04:59:59Z")), "23 Dec, 11:59 PM Eastern");
+        assertEquals(Optional.of(articuno), champion.raidDefinitionAt(at("2026-12-24T04:59:59Z")), "23 Dec, 11:59 PM Eastern");
         assertEquals(Optional.of(snorlax), champion.raidDefinitionAt(at("2026-12-24T05:00:00Z")), "24 Dec, midnight Eastern");
         assertEquals(Optional.of(snorlax), champion.raidDefinitionAt(at("2026-12-27T04:59:59Z")), "26 Dec, 11:59 PM Eastern");
-        assertEquals(Optional.of(calyrex), champion.raidDefinitionAt(at("2026-12-27T05:00:00Z")), "27 Dec, midnight Eastern");
-        assertEquals(calyrex, champion.raidDefinitionId().orElseThrow(), "the milestone's own boss is unchanged");
+        assertEquals(Optional.of(articuno), champion.raidDefinitionAt(at("2026-12-27T05:00:00Z")), "27 Dec, midnight Eastern");
+        assertEquals(articuno, champion.raidDefinitionId().orElseThrow(), "the milestone's own boss is unchanged");
     }
 
     @Test
