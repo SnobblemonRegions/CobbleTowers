@@ -109,6 +109,11 @@ public final class TowerCues {
         live(player, Tracker.NONE, Arrow.NONE, false);
     }
 
+    /** Whether anyone has a tracker or an arrow up. */
+    public static boolean anyShowing() {
+        return !LIVE.isEmpty();
+    }
+
     /** Whether the player has a tracker or an arrow up. */
     public static boolean showing(UUID player) {
         return LIVE.containsKey(player);

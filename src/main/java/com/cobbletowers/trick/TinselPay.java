@@ -127,13 +127,13 @@ public final class TinselPay {
     public static final String CHRISTMAS_STAR = "e" + TinselRules.EVENT_YEAR + ":title_christmas_star";
 
     /**
-     * Awards the Christmas Star to every member still in the run when a cycle's champion falls while its seasonal stand-in (Santa Snorlax, 24 to 26
-     * Dec Eastern) holds the floor. Once per player: the cosmetics store keeps what is owned, so a second clear says nothing.
+     * Awards the Christmas Star to every member still in the run when the champion beaten is its seasonal stand-in (Santa Snorlax, who holds the
+     * floor 24 to 26 Dec Eastern). Once per player: the cosmetics store keeps what is owned, so a second clear says nothing.
      */
     public static void christmasStar(MinecraftServer server, PersistedRun run, TowerDefinition tower, int floorIndex,
-                                     com.cobbletowers.definition.MilestoneDefinition milestone) {
+                                     com.cobbletowers.definition.MilestoneDefinition milestone, net.minecraft.resources.ResourceLocation beaten) {
         long now = System.currentTimeMillis();
-        if (!earnsStar(pays(run, tower, now), tower.contentFloor(floorIndex) == tower.floorCount(), milestone, now)) return;
+        if (!earnsStar(pays(run, tower, now), tower.contentFloor(floorIndex) == tower.floorCount(), milestone, beaten)) return;
         for (PersistedParticipant participant : run.participants()) {
             if (!participant.state().isInRun()) continue;
             com.cobbletowers.season.CosmeticsService.award(server, participant.playerId(), java.util.Set.of(CHRISTMAS_STAR));
@@ -141,10 +141,11 @@ public final class TinselPay {
         TowerLog.info("Run {} beat the Christmas Day champion on floor {}: the Christmas Star", run.runId(), floorIndex);
     }
 
-    /** Pure: a paying Tinselpeak run, at its champion's floor, while a seasonal stand-in holds it. */
-    static boolean earnsStar(boolean pays, boolean championFloor, com.cobbletowers.definition.MilestoneDefinition milestone, long now) {
+    /** Pure: a paying Tinselpeak run, at its champion's floor, where the boss beaten was a seasonal stand-in. */
+    static boolean earnsStar(boolean pays, boolean championFloor, com.cobbletowers.definition.MilestoneDefinition milestone,
+                             net.minecraft.resources.ResourceLocation beaten) {
         return pays && championFloor && milestone != null
-                && milestone.seasonal().stream().anyMatch(entry -> entry.window().contains(now));
+                && milestone.seasonal().stream().anyMatch(entry -> entry.raidDefinition().equals(beaten));
     }
 
     /** The Records Hall line for a player who climbed Tinselpeak to a champion this event year, if they did. */

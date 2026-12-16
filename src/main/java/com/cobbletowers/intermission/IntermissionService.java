@@ -47,7 +47,9 @@ public final class IntermissionService {
 
     public static void install() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (ROUNDS.isEmpty()) return;
+            // With no round left the cues still tick while any of them is up: the last run's tracker and merchant beacon come down
+            // after its round is already gone.
+            if (ROUNDS.isEmpty() && !IntermissionCues.anythingUp()) return;
             try {
                 tick(server, System.currentTimeMillis());
             } catch (RuntimeException ex) {
@@ -110,7 +112,7 @@ public final class IntermissionService {
         if (run.isEmpty()) return "You are not at an intermission.";
         if (value && run.get().modifiers().hasOpenDraft()) return "Vote on the modifier before you ready up.";
         if (value && com.cobbletowers.echo.EchoDuels.active(server, run.get().runId())) {
-            return "Finish the Echo Duel before you ready up.";
+            return "Finish " + com.cobbletowers.trick.TrickOrTreatService.exhibitionName(run.get()) + " before you ready up.";
         }
         IntermissionRound round = ROUNDS.computeIfAbsent(run.get().runId(), id -> new IntermissionRound());
         round.setReady(player.getUUID(), value);
@@ -121,7 +123,7 @@ public final class IntermissionService {
     public static String cashOut(MinecraftServer server, ServerPlayer player, boolean value) {
         Optional<PersistedRun> run = intermissionRunOf(player);
         if (run.isEmpty()) return "You can only cash out at an intermission.";
-        if (com.cobbletowers.echo.EchoDuels.active(server, run.get().runId())) return "Finish the Echo Duel first.";
+        if (com.cobbletowers.echo.EchoDuels.active(server, run.get().runId())) return "Finish " + com.cobbletowers.trick.TrickOrTreatService.exhibitionName(run.get()) + " first.";
         IntermissionRound round = ROUNDS.computeIfAbsent(run.get().runId(), id -> new IntermissionRound());
         round.voteCashOut(player.getUUID(), value);
         return afterChange(server, run.get().runId(), value ? "You voted to cash out." : "You voted to keep going.");

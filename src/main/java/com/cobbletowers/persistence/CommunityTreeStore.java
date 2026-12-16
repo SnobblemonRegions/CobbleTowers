@@ -20,6 +20,7 @@ public final class CommunityTreeStore extends TowerStore {
 
     private int ornaments;
     private int announced;
+    private boolean christmasGiven;
     private final Map<UUID, String> lastDay = new LinkedHashMap<>();
     private final Set<UUID> gifted = new LinkedHashSet<>();
 
@@ -53,6 +54,18 @@ public final class CommunityTreeStore extends TowerStore {
         if (gifted.add(player)) setDirty();
     }
 
+    /** Whether the Christmas boxes have been given out at least once. */
+    public boolean christmasGiven() {
+        return christmasGiven;
+    }
+
+    public void markChristmasGiven() {
+        if (!christmasGiven) {
+            christmasGiven = true;
+            setDirty();
+        }
+    }
+
     public int announced() {
         return announced;
     }
@@ -68,6 +81,7 @@ public final class CommunityTreeStore extends TowerStore {
         CommunityTreeStore store = new CommunityTreeStore();
         store.ornaments = tag.getInt("ornaments");
         store.announced = tag.getInt("announced");
+        store.christmasGiven = tag.getBoolean("christmas_given");
         ListTag days = tag.getList("days", Tag.TAG_COMPOUND);
         for (int i = 0; i < days.size(); i++) {
             CompoundTag item = days.getCompound(i);
@@ -88,6 +102,7 @@ public final class CommunityTreeStore extends TowerStore {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("ornaments", ornaments);
         tag.putInt("announced", announced);
+        tag.putBoolean("christmas_given", christmasGiven);
         ListTag days = new ListTag();
         for (Map.Entry<UUID, String> e : lastDay.entrySet()) {
             CompoundTag item = new CompoundTag();
