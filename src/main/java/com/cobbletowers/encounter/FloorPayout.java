@@ -67,7 +67,7 @@ final class FloorPayout {
             if (tower.contentFloor(binding.floorIndex()) == tower.floorCount()) {
                 com.cobbletowers.trick.TinselPay.gift(server, run, tower, binding.floorIndex());
                 content.milestoneAt(run.towerId(), binding.floorIndex()).ifPresent(milestone ->
-                        com.cobbletowers.trick.TinselPay.christmasStar(server, run, tower, binding.floorIndex(), milestone));
+                        com.cobbletowers.trick.TinselPay.christmasStar(server, run, tower, binding.floorIndex(), milestone, binding.definition()));
             }
         }
         if (tower != null && tower.contentFloor(binding.floorIndex()) == tower.floorCount() && AscensionLibRewards.supportsCompletion()) {

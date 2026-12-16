@@ -13,7 +13,7 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
-/** The Christmas Star: only for the champion's floor of a paying Tinselpeak run while Santa Snorlax holds it. */
+/** The Christmas Star: only for beating Santa Snorlax on the champion's floor of a paying Tinselpeak run. */
 class ChristmasStarTest {
 
     private static final long START = Instant.parse("2026-12-24T05:00:00Z").toEpochMilli();
@@ -22,18 +22,19 @@ class ChristmasStarTest {
             10, MilestoneKind.CHAMPION, Optional.of(ResourceLocation.fromNamespaceAndPath("cobbleraids", "christmas_articuno")), true, new JsonArray(),
             List.of(new MilestoneDefinition.Seasonal(ResourceLocation.fromNamespaceAndPath("cobbleraids", "christmas_snorlax"), new TowerWindow(START, END))));
 
+    private static final ResourceLocation SNORLAX = ResourceLocation.fromNamespaceAndPath("cobbleraids", "christmas_snorlax");
+    private static final ResourceLocation ARTICUNO = ResourceLocation.fromNamespaceAndPath("cobbleraids", "christmas_articuno");
+
     @Test
-    void earnedOnChristmasDayAtTheChampion() {
-        assertTrue(TinselPay.earnsStar(true, true, CHAMPION, START + 1));
-        assertTrue(TinselPay.earnsStar(true, true, CHAMPION, END - 1));
+    void earnedByBeatingSantaSnorlaxAtTheChampionFloor() {
+        assertTrue(TinselPay.earnsStar(true, true, CHAMPION, SNORLAX));
     }
 
     @Test
-    void notBeforeOrAfterNorAtAnotherFloorNorOutsideAPayingRun() {
-        assertFalse(TinselPay.earnsStar(true, true, CHAMPION, START - 1));
-        assertFalse(TinselPay.earnsStar(true, true, CHAMPION, END));
-        assertFalse(TinselPay.earnsStar(true, false, CHAMPION, START + 1));
-        assertFalse(TinselPay.earnsStar(false, true, CHAMPION, START + 1));
-        assertFalse(TinselPay.earnsStar(true, true, null, START + 1));
+    void notForTheUsualChampionNorAtAnotherFloorNorOutsideAPayingRun() {
+        assertFalse(TinselPay.earnsStar(true, true, CHAMPION, ARTICUNO));
+        assertFalse(TinselPay.earnsStar(true, false, CHAMPION, SNORLAX));
+        assertFalse(TinselPay.earnsStar(false, true, CHAMPION, SNORLAX));
+        assertFalse(TinselPay.earnsStar(true, true, null, SNORLAX));
     }
 }

@@ -17,6 +17,8 @@ public final class RouteText {
         return switch (room) {
             case POOL -> "Mystic Pool";
             case ECHO_DUEL -> "Echo Duel";
+            case PRESENT_PILE -> "Present Pile";
+            case TRICK_OR_TREAT -> "Trick or Treat";
             default -> room.name().charAt(0) + room.name().substring(1).toLowerCase(java.util.Locale.ROOT);
         };
     }

@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -141,7 +142,27 @@ public final class CommunityTree {
         due = tick + EVERY;
         CommunityTreeStore store = CommunityTreeStore.get(server, TinselRules.EVENT_YEAR);
         tree.show(store.ornaments());
-        if (TrialService.today().equals(CommunityTreeRules.CHRISTMAS_DAY)) christmas(server, store);
+    }
+
+    /**
+     * The Christmas boxes run on the server's own tick, not the hub's: the hub only ticks while someone stands in it, so a quiet hub on the
+     * 25th would have given nobody a box.
+     */
+    public static void install() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % EVERY == 0) christmasPass(server);
+        });
+    }
+
+    /** Gives the boxes through Christmas Day; a server that was down that whole day gives them once, later in the event. */
+    private static void christmasPass(MinecraftServer server) {
+        if (!open(System.currentTimeMillis())) return;
+        var today = TrialService.today();
+        if (today.isBefore(CommunityTreeRules.CHRISTMAS_DAY)) return;
+        CommunityTreeStore store = CommunityTreeStore.get(server, TinselRules.EVENT_YEAR);
+        if (store.christmasGiven() && !today.equals(CommunityTreeRules.CHRISTMAS_DAY)) return;
+        christmas(server, store);
+        store.markChristmasGiven();
     }
 
     /** Christmas Day: a Gift Box for everyone who hung an ornament and has not had theirs; held in the reward queue for anyone offline. */

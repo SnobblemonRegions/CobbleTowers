@@ -351,6 +351,11 @@ public final class TrickOrTreatService {
         resolve(server, runId, playerId, false);
     }
 
+    /** What the exhibition holding this run is called: the room's ambush during one of ours, else the Echo Duel. */
+    public static String exhibitionName(PersistedRun run) {
+        return FIGHTS.containsKey(run.runId()) ? roomOf(run).ambush() : "the Echo Duel";
+    }
+
     /** Whether a mimic fight is under way for this run. */
     public static boolean fighting(UUID runId) {
         return FIGHTS.containsKey(runId);

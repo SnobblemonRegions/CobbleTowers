@@ -202,7 +202,7 @@ public final class TowerPresence {
                 RunTransitionService.apply(server, run.runId(), com.cobbletowers.api.tower.RunEvent.RECOVERY_ABANDONED, now);
         if (!(outcome instanceof RunTransitionService.Move)) return;
         TowerLog.info("Ended parked run {} ({})", run.runId(), cause);
-        String why = "restart".equals(cause) ? "was interrupted by a server restart" : "broke on the server's side";
+        String why = "restart".equals(cause) ? "was interrupted by a server restart" : "was cut short on the server's side";
         for (var participant : run.participants()) {
             ServerPlayer online = server.getPlayerList().getPlayer(participant.playerId());
             if (online != null) {
