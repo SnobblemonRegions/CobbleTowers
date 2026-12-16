@@ -11,6 +11,7 @@ import com.cobbletowers.encounter.TowerEncounters;
 import com.cobbletowers.persistence.PersistedParticipant;
 import com.cobbletowers.modifier.DraftService;
 import com.cobbletowers.persistence.PersistedRun;
+import com.cobbletowers.trick.TrickOrTreatService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -119,6 +120,7 @@ public final class TowerPresence {
 
         long now = System.currentTimeMillis();
         DISCONNECTED_AT.put(playerId, now);
+        TrickOrTreatService.noteDisconnect(run.get().runId(), playerId);
         ParticipantService.update(server, run.get().runId(), playerId, ParticipantState::disconnected, now);
         TowerEncounters.dropPlayer(server, run.get().runId(), playerId, "disconnected", now);
         // Their vote is not awaited while they are gone, and whoever stays may already have voted.
@@ -136,6 +138,7 @@ public final class TowerPresence {
         if (player == null) return;
         UUID playerId = player.getUUID();
         Long since = DISCONNECTED_AT.remove(playerId);
+        TrickOrTreatService.takeMissed(playerId).ifPresent(line -> player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line)));
         closeParkedRuns(server, player);
         RunExitService.onLogin(server, player);
         Optional<PersistedRun> found = ParticipantService.runOf(playerId);
