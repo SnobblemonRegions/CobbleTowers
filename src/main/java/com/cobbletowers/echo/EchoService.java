@@ -121,7 +121,7 @@ public final class EchoService {
                 EchoDuels.begin(run.runId(), player.getUUID(), pick.get().echo().id());
                 echoes.recordFaced(pick.get().echo().id());
                 player.sendSystemMessage(Component.literal("Echo Duel: " + pick.get().echo().name() + "'s "
-                        + EchoPolicy.speciesOf(pick.get().properties()) + " steps up. A safe exhibition: your party is not touched."));
+                        + EchoPolicy.speciesOf(pick.get().properties()) + " steps up. A safe exhibition: your party is not touched, and there is no running from it."));
                 started++;
             }
         }
