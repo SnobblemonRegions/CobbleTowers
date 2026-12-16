@@ -121,6 +121,8 @@ public final class TowerPresence {
         DISCONNECTED_AT.put(playerId, now);
         ParticipantService.update(server, run.get().runId(), playerId, ParticipantState::disconnected, now);
         TowerEncounters.dropPlayer(server, run.get().runId(), playerId, "disconnected", now);
+        // Their vote is not awaited while they are gone, and whoever stays may already have voted.
+        guarded("settle the draft after a disconnect", () -> DraftService.settleIfEverybodyVoted(server, run.get().runId(), now));
         TowerLog.info("Player {} left run {} mid-floor; their place is held for {} minute(s)",
                 player.getGameProfile().getName(), run.get().runId(),
                 ParticipantService.RECONNECT_WINDOW_MILLIS / 60_000);
@@ -160,6 +162,7 @@ public final class TowerPresence {
         }
         if (!floorInProgress) {
             com.cobbletowers.spectator.SpectatorPresentation.stopSpectating(player);
+            rejoinParty(server, run, player);
             TowerLog.info("Player {} rejoined run {}{}, which is between floors",
                     player.getGameProfile().getName(), run.runId(), late ? " after their window closed" : "");
             return;
@@ -168,6 +171,21 @@ public final class TowerPresence {
                 TowerEncounters.sendToSpectatorAnchor(server, current, player));
         TowerLog.info("Player {} rejoined run {}{} as a spectator until the next intermission",
                 player.getGameProfile().getName(), run.runId(), late ? " after their window closed" : "");
+    }
+
+    /**
+     * The team may have climbed while this player was away, and only its own floor has the pedestals and the stair; their vote is awaited
+     * again the moment they are back. Stands them beside a teammate. Alone, they are already where they were.
+     */
+    private static void rejoinParty(MinecraftServer server, PersistedRun run, ServerPlayer player) {
+        var tower = com.cobbletowers.instance.TowerDimension.level(server);
+        for (var participant : run.participants()) {
+            if (participant.playerId().equals(player.getUUID()) || !participant.state().canFight()) continue;
+            ServerPlayer mate = server.getPlayerList().getPlayer(participant.playerId());
+            if (mate == null || mate.serverLevel() != tower) continue;
+            player.teleportTo(tower, mate.getX(), mate.getY(), mate.getZ(), mate.getYRot(), mate.getXRot());
+            return;
+        }
     }
 
     /** A run parked by a restart cannot be resumed (its floor is gone), so it ends for whoever comes back. */
