@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:empoleon",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_empoleon_nutcracker"
+      ],
+      "model": "cobblemon:empoleon_nutcracker.geo",
+      "texture": "cobblemon:textures/pokemon/0395_empoleon/empoleon_nutcracker.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0395_empoleon/empoleon_nutcracker_glow.png"
+        }
+      ]
+    }
+  ]
+}

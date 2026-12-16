@@ -1,0 +1,13 @@
+{
+  "species": "cobblemon:beartic",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_beartic_santa"
+      ],
+      "model": "cobblemon:beartic_santa.geo",
+      "texture": "cobblemon:textures/pokemon/0614_beartic/beartic_santa.png"
+    }
+  ]
+}

@@ -60,6 +60,28 @@ def paint(px, glowpx, c, u, v, rnd):
             for xx in range(fw):
                 put(fx + xx, fy + yy, t, xx + yy if c.get("diagonal") else xx)
 
+def write_geo(spec, height, path):
+    """The model Blockbench would export: the base model plus the spec's bones. The spec is in Blockbench's frame, where X runs the other way
+    to the Bedrock file, so X positions and the X and Y turns are negated here."""
+    model = json.load(open(BASE / "bedrock/pokemon/models" / spec["folder"] / spec["model"]))
+    geo = model["minecraft:geometry"][0]
+    geo["description"].update(identifier=f"geometry.{spec['name']}", texture_height=height * 2)
+    known = {b["name"] for b in geo["bones"]}
+    for b in spec["bones"]:
+        if b["parent"] not in known and b["parent"] != "root":
+            raise SystemExit(f"{spec['name']}: no bone {b['parent']} to hang {b['name']} on")
+        bone = {"name": b["name"], "parent": b["parent"], "pivot": [-b["pivot"][0], b["pivot"][1], b["pivot"][2]]}
+        if any(b["rotation"]):
+            bone["rotation"] = [-b["rotation"][0], -b["rotation"][1], b["rotation"][2]]
+        if bone["parent"] == "root" and "root" not in known:
+            del bone["parent"]
+        bone["cubes"] = [{"origin": [round(-c["to"][0], 2), c["from"][1], c["from"][2]],
+                          "size": [round(c["to"][i] - c["from"][i], 2) for i in range(3)], "uv": c["uv"],
+                          **({"inflate": c["inflate"]} if "inflate" in c else {})} for c in b["cubes"]]
+        geo["bones"].append(bone)
+        known.add(b["name"])
+    Path(path).write_text(json.dumps(model, indent=1) + "\n", encoding="utf-8")
+
 def build(spec, out):
     out.mkdir(parents=True, exist_ok=True)
     tex = Image.open(BASE / "textures/pokemon" / spec["folder"] / spec["texture"]).convert("RGBA")
@@ -96,8 +118,14 @@ def build(spec, out):
                     if x + 1 < u + iw and bp[x + 1, y][3]: gp[x + 1, y] = (150, 210, 255, 255)
     name = spec["name"]
     big.save(out / f"{name}.png")
-    has_glow = any(c.get("glow") for c in cubes) or bool(spec.get("sparkle"))
+    lit = spec.get("emissive_base")                                   # a base that glows by itself: keep it under the new cubes' light
+    if lit:
+        under = Image.new("RGBA", (W, H * 2), (0, 0, 0, 0))
+        under.paste(Image.open(BASE / "textures/pokemon" / spec["folder"] / lit).convert("RGBA"))
+        under.alpha_composite(glow); glow = under
+    has_glow = any(c.get("glow") for c in cubes) or bool(spec.get("sparkle")) or bool(lit)
     if has_glow: glow.save(out / f"{name}_glow.png")
+    write_geo(spec, H, out / f"{name}.geo.json")
     geo = (BASE / "bedrock/pokemon/models" / spec["folder"] / spec["model"]).as_posix()
     bones_js = json.dumps([{k: b[k] for k in ("name", "parent", "pivot", "rotation")} | {"cubes": [{k: c[k] for k in ("name", "from", "to", "uv")} for c in b["cubes"]]} for b in spec["bones"]])
     (out / "build.js").write_text(f"""const fs = require('fs');
@@ -124,7 +152,8 @@ return {{missing, groups: Group.all.length, cubes: Cube.all.length, w: Project.t
     tex_id = f"cobblemon:textures/pokemon/{spec['folder']}/{name}.png"
     variation = {"aspects": [spec["aspect"]], "model": f"cobblemon:{name}.geo", "texture": tex_id}
     if has_glow:
-        variation["layers"] = [{"name": "festive_glow", "emissive": True, "texture": f"cobblemon:textures/pokemon/{spec['folder']}/{name}_glow.png"}]
+        variation["layers"] = [{"name": spec.get("glow_layer", "festive_glow"), "emissive": True,
+                                "texture": f"cobblemon:textures/pokemon/{spec['folder']}/{name}_glow.png"}]
     variations = [variation] + [dict(variation, aspects=[spec["aspect"], extra]) for extra in spec.get("also_with", [])]
     (out / f"{name}.json").write_text(json.dumps({"species": spec["species"], "order": 100, "variations": variations}, indent=2) + "\n", encoding="utf-8")
     print(f"{name}: {len(cubes)} cubes, texture {W}x{H * 2}, glow {has_glow}")

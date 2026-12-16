@@ -36,7 +36,8 @@
   ],
   "traits": {
     "aspects": [
-      ]
+      "snobble_beartic_santa"
+    ]
   },
   "rewards": {
     "choices": {
