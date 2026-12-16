@@ -2,7 +2,7 @@
   "floor": 10,
   "kind": "champion",
   "banks_rewards": true,
-  "raid_definition": "cobbleraids:christmas_calyrex",
+  "raid_definition": "cobbleraids:christmas_articuno",
   "seasonal": [
     {
       "raid_definition": "cobbleraids:christmas_snorlax",

@@ -1,7 +1,7 @@
 {
-  "species": "cobblemon:calyrex",
-  "level": 100,
-  "base_health": 3500,
+  "species": "cobblemon:beartic",
+  "level": 50,
+  "base_health": 1100,
   "spawn": {
     "enabled": false,
     "weight": 1,
@@ -29,20 +29,19 @@
   "time_limit_seconds": 900,
   "allow_flee": false,
   "moves": [
-    "glaciallance",
-    "highhorsepower",
-    "closecombat",
+    "iciclecrash",
+    "superpower",
+    "aquajet",
     "swordsdance"
   ],
   "traits": {
     "aspects": [
-      "ice-rider"
-    ]
+      ]
   },
   "rewards": {
     "choices": {
       "all": {}
     }
   },
-  "rarity_tier": "legendary"
+  "rarity_tier": "powerhouse"
 }
