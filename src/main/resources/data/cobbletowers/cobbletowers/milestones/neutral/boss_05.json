@@ -1,6 +1,6 @@
 {
   "floor": 5,
   "kind": "boss",
-  "raid_definition": "cobbleraids:cobalion",
+  "raid_definition": "cobbleraids:registeel",
   "banks_rewards": true
 }
