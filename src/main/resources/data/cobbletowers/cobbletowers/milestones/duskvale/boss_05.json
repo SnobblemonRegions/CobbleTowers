@@ -1,6 +1,6 @@
 {
   "floor": 5,
   "kind": "boss",
-  "raid_definition": "cobbleraids:necrozma",
+  "raid_definition": "cobbleraids:duskvale_dusknoir",
   "banks_rewards": true
 }
