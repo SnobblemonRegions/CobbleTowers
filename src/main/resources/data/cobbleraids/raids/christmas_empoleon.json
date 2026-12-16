@@ -1,0 +1,49 @@
+{
+  "species": "cobblemon:empoleon",
+  "level": 25,
+  "base_health": 550,
+  "spawn": {
+    "enabled": false,
+    "weight": 5,
+    "dimensions": [
+      "minecraft:overworld"
+    ],
+    "biome_tags": [
+      "cobbleraids:raid_types/water",
+      "cobbleraids:raid_types/steel"
+    ],
+    "times": [
+      "all_day"
+    ],
+    "cooldown_seconds": 1800,
+    "despawn_seconds": 600,
+    "max_concurrent": 1
+  },
+  "recruitment": {
+    "duration_seconds": 20,
+    "radius": 10.0,
+    "max_players": 4
+  },
+  "scaling": {
+    "health_per_extra_player": 0.65
+  },
+  "time_limit_seconds": 900,
+  "allow_flee": false,
+  "moves": [
+    "surf",
+    "flashcannon",
+    "icebeam",
+    "roost"
+  ],
+  "traits": {
+    "aspects": [
+      "snobble_empoleon_nutcracker"
+    ]
+  },
+  "rewards": {
+    "choices": {
+      "all": {}
+    }
+  },
+  "rarity_tier": "starter"
+}

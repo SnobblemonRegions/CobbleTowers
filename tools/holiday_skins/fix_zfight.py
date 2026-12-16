@@ -58,6 +58,21 @@ def bb_cube(bb, ref):
     return find(bb["outliner"])[int(i)]
 
 
+def settle(geo, added, grown):
+    """Settles the added cubes one at a time: each grows until it is clear of the base model and of the cubes settled before it. Growing both
+    cubes of a pair by the same step would leave them flush for ever."""
+    later = [f"{b['name']}#{i}" for b in geo["minecraft:geometry"][0]["bones"] if b["name"] in added for i in range(len(b.get("cubes", [])))]
+    while later:
+        ref = later.pop(0)
+        unsettled = set(later)
+        c = cube(geo, ref)
+        for _ in range(12):
+            against = [f for f in zfight_check.fights(geo, GAP, only=ref) if (f[1] if f[0] == ref else f[0]) not in unsettled]
+            if not against:
+                break
+            c["inflate"] = grown[ref] = round(c.get("inflate", 0) + STEP, 3)
+
+
 def main():
     check = "--check" in sys.argv
     dirty = 0
@@ -67,18 +82,8 @@ def main():
         bb_path = ROOT / "tools/holiday_skins" / f"{name}.bbmodel"
         bb = json.load(open(bb_path, encoding="utf-8")) if bb_path.exists() else None
         grown = {}
-        for rnd in range(10):
-            found = fights(geo, added)
-            if not found or check:
-                break
-            for a, b, *rest in found:
-                # grow the added cube; when both are added, the later one (the detail laid on the other)
-                ref = b if b.split("#")[0] in added else a
-                if ref in grown and grown[ref][1] == rnd:       # one step a round, however many faces it fights
-                    continue
-                c = cube(geo, ref)
-                c["inflate"] = round(c.get("inflate", 0) + STEP, 3)
-                grown[ref] = (c["inflate"], rnd)
+        if not check and fights(geo, added):
+            settle(geo, added, grown)
         left = fights(geo, added)
         print(f"{name}: {'fights left ' + str(len(left)) if left else 'clean'}" + (f", grew {len(grown)} cubes" if grown else ""))
         for f in left:
@@ -87,7 +92,7 @@ def main():
         if grown and not check:
             Path(path).write_text(json.dumps(geo, indent=2) + "\n", encoding="utf-8")
             if bb is not None:
-                for ref, (inf, _) in grown.items():
+                for ref, inf in grown.items():
                     bb_cube(bb, ref)["inflate"] = inf
                 bb_path.write_text(json.dumps(bb), encoding="utf-8")
     sys.exit(1 if dirty and check else 0)
