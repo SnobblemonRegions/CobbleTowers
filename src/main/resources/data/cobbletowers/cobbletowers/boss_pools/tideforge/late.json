@@ -5,6 +5,6 @@
     { "definition": "cobbleraids:primarina", "weight": 100, "level_offset": 2 },
     { "definition": "cobbleraids:inteleon", "weight": 100, "level_offset": 2 },
     { "definition": "cobbleraids:swampert", "weight": 80, "level_offset": 3 },
-    { "definition": "cobbleraids:suicune", "weight": 80, "level_offset": 3 }
+    { "definition": "cobbleraids:tideforge_milotic", "weight": 80, "level_offset": 3 }
   ]
 }

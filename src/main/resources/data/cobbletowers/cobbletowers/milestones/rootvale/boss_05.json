@@ -1,6 +1,6 @@
 {
   "floor": 5,
   "kind": "boss",
-  "raid_definition": "cobbleraids:tapubulu",
+  "raid_definition": "cobbleraids:xerneas",
   "banks_rewards": true
 }

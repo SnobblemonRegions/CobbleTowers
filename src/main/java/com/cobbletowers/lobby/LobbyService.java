@@ -82,10 +82,16 @@ public final class LobbyService {
         Optional<TowerLobby> found = lobbyOf(id);
         if (found.isEmpty()) return;
         TowerLobby lobby = found.get();
+        boolean counting = lobby.counting();
         lobby.remove(id);
         RentalDraftService.clear(id);
         ServerPlayer gone = server.getPlayerList().getPlayer(id);
-        broadcast(server, lobby, (gone == null ? "A player" : name(gone)) + " left the team.");
+        broadcast(server, lobby, leftLine(gone == null ? "A player" : name(gone), counting));
+    }
+
+    /** Someone leaving stops the countdown, so the line says so: otherwise the ticking just ceases. */
+    private static String leftLine(String who, boolean counting) {
+        return who + " left the team." + (counting ? " The start countdown was cancelled." : "");
     }
 
     /** Memory hygiene at shutdown, like {@code TowerRuns.onServerStopped}. */
@@ -213,10 +219,11 @@ public final class LobbyService {
             dissolve(server, lobby, name(player) + " ended the team.");
             return "You ended the team.";
         }
+        boolean counting = lobby.counting();
         lobby.remove(player.getUUID());
         RentalDraftService.clear(player.getUUID());
         sendState(server, player, null, "");
-        broadcast(server, lobby, name(player) + " left the team.");
+        broadcast(server, lobby, leftLine(name(player), counting));
         return "You left the team.";
     }
 

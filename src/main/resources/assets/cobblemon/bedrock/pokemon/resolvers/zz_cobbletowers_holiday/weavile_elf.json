@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:weavile",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_weavile_elf"
+      ],
+      "model": "cobblemon:weavile_elf.geo",
+      "texture": "cobblemon:textures/pokemon/0461_weavile/weavile_elf.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0461_weavile/weavile_elf_glow.png"
+        }
+      ]
+    }
+  ]
+}

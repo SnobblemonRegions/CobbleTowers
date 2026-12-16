@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:lapras",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_lapras_sleigh"
+      ],
+      "model": "cobblemon:lapras_sleigh.geo",
+      "texture": "cobblemon:textures/pokemon/0131_lapras/lapras_sleigh.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0131_lapras/lapras_sleigh_glow.png"
+        }
+      ]
+    }
+  ]
+}

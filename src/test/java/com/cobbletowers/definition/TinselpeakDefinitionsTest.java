@@ -10,9 +10,12 @@ import com.google.gson.JsonParser;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -88,6 +91,47 @@ class TinselpeakDefinitionsTest {
         ModifierEffects rain = new ModifierEffects(0, 100, 100, List.of(), true, true, Optional.of("raindance"), Optional.empty(), 0);
         assertEquals(Optional.of("raindance"), rain.withFloorWeather(Optional.of("snow")).weather());
         assertTrue(ModifierEffects.NONE.withFloorWeather(Optional.of("snow")).changesBattleRules(), "so the adapter sends it to CobbleRaids");
+    }
+
+    private static JsonObject resource(String path) {
+        var stream = Objects.requireNonNull(TinselpeakDefinitionsTest.class.getResourceAsStream(path), path);
+        return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
+    @Test
+    @DisplayName("every Tinselpeak boss names a holiday skin whose model and textures are in the jar")
+    void everyBossIsDressed() {
+        Set<String> bosses = new TreeSet<>();
+        for (String pool : List.of("early", "late")) {
+            shipped("boss_pools/christmas/" + pool + ".json").getAsJsonArray("entries")
+                    .forEach(e -> bosses.add(e.getAsJsonObject().get("definition").getAsString()));
+        }
+        MilestoneDefinition champion = MilestoneDefinition.fromJson(id("christmas/champion_10"), shipped("milestones/christmas/champion_10.json"));
+        MilestoneDefinition mid = MilestoneDefinition.fromJson(id("christmas/boss_05"), shipped("milestones/christmas/boss_05.json"));
+        for (String day : List.of("2026-12-20T12:00:00Z", "2026-12-25T12:00:00Z")) {
+            champion.raidDefinitionAt(at(day)).ifPresent(r -> bosses.add(r.toString()));
+            mid.raidDefinitionAt(at(day)).ifPresent(r -> bosses.add(r.toString()));
+        }
+
+        for (String boss : bosses) {
+            String name = boss.substring(boss.indexOf(':') + 1);
+            JsonObject raid = resource("/data/cobbleraids/raids/" + name + ".json");
+            String skin = null;
+            for (var aspect : raid.getAsJsonObject("traits").getAsJsonArray("aspects")) {
+                if (aspect.getAsString().startsWith("snobble_")) skin = aspect.getAsString().substring("snobble_".length());
+            }
+            assertTrue(skin != null, boss + " wears no holiday skin");
+            // The ribbon's files carry the Alolan form in their name.
+            String file = skin.equals("ninetales_ribbon") ? "ninetales_alolan_ribbon" : skin;
+            JsonObject resolver = resource("/assets/cobblemon/bedrock/pokemon/resolvers/zz_cobbletowers_holiday/" + file + ".json");
+            JsonObject look = resolver.getAsJsonArray("variations").get(0).getAsJsonObject();
+            assertEquals(raid.get("species").getAsString(), resolver.get("species").getAsString(), boss);
+            List<String> textures = new ArrayList<>(List.of(look.get("texture").getAsString()));
+            if (look.has("layers")) look.getAsJsonArray("layers").forEach(l -> textures.add(l.getAsJsonObject().get("texture").getAsString()));
+            for (String texture : textures) {
+                assertTrue(getClass().getResource("/assets/cobblemon/" + texture.substring(texture.indexOf(':') + 1)) != null, texture);
+            }
+        }
     }
 
     @Test

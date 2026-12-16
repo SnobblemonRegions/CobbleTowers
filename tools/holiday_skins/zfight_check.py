@@ -125,13 +125,14 @@ def ccw(poly):
     return poly if s > 0 else poly[::-1]
 
 
-def fights(model, gap):
+def fights(model, gap, only=None):
+    """only: a "bone#index" to report just the pairs that involve that cube."""
     fs = faces(model)
     found = []
     for i in range(len(fs)):
         ni, qi = fs[i][2], fs[i][3]
         for j in range(i + 1, len(fs)):
-            if fs[i][0] == fs[j][0]:
+            if fs[i][0] == fs[j][0] or (only and only != fs[i][0] and only != fs[j][0]):
                 continue
             nj, qj = fs[j][2], fs[j][3]
             dot = sum(a * b for a, b in zip(ni, nj))

@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:mamoswine",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_mamoswine_santa"
+      ],
+      "model": "cobblemon:mamoswine_santa.geo",
+      "texture": "cobblemon:textures/pokemon/0473_mamoswine/mamoswine_santa.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0473_mamoswine/mamoswine_santa_glow.png"
+        }
+      ]
+    }
+  ]
+}

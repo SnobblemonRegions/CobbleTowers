@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:regice",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_regice_lights"
+      ],
+      "model": "cobblemon:regice_lights.geo",
+      "texture": "cobblemon:textures/pokemon/0378_regice/regice_lights.png",
+      "layers": [
+        {
+          "name": "emissive",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0378_regice/regice_lights_glow.png"
+        }
+      ]
+    }
+  ]
+}

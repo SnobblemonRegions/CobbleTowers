@@ -1,0 +1,20 @@
+{
+  "species": "cobblemon:articuno",
+  "order": 100,
+  "variations": [
+    {
+      "aspects": [
+        "snobble_articuno_festive"
+      ],
+      "model": "cobblemon:articuno_festive.geo",
+      "texture": "cobblemon:textures/pokemon/0144_articuno/articuno_festive.png",
+      "layers": [
+        {
+          "name": "festive_glow",
+          "emissive": true,
+          "texture": "cobblemon:textures/pokemon/0144_articuno/articuno_festive_glow.png"
+        }
+      ]
+    }
+  ]
+}
