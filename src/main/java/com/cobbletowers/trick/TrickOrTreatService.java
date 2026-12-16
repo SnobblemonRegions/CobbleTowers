@@ -72,6 +72,8 @@ public final class TrickOrTreatService {
     private static final Map<UUID, Active> BY_VAULT = new HashMap<>();
     private static final Map<UUID, Active> BY_RUN = new HashMap<>();
     private static final Map<UUID, Fight> FIGHTS = new HashMap<>();
+    /** What to tell a fighter who dropped out of an ambush, at their next login: they see nothing as their connection closes. */
+    private static final Map<UUID, String> MISSED = new HashMap<>();
     /** The closed vault standing in a room while its party votes, by run; clicking it casts the vote to open it. */
     private static final Map<UUID, UUID> SHOWN = new HashMap<>();
     /**
@@ -311,7 +313,8 @@ public final class TrickOrTreatService {
                 EchoDuels.begin(run.runId(), player.getUUID(), EchoDuels.MIMIC);
                 fight.waiting.add(player.getUUID());
                 player.sendSystemMessage(Component.literal(trapLine(roomOf(run)) + ", and it has already taken "
-                        + (relic.isPresent() ? "a relic and " : "") + TrickRules.LOSS_CUT_PERCENT + "% of the final loot. Beat it to win them back."));
+                        + (relic.isPresent() ? "a relic and " : "") + TrickRules.LOSS_CUT_PERCENT
+                        + "% of the final loot. Beat it to win them back. There is no running from this one."));
             }
         }
         TowerLog.info("Run {} mimic on floor {}: {} fighter(s), relic taken {}, loot cut now {}%", run.runId(), floor, fight.waiting.size(),
@@ -349,6 +352,20 @@ public final class TrickOrTreatService {
         Fight fight = FIGHTS.get(runId);
         if (fight == null || !fight.waiting.contains(playerId)) return;
         resolve(server, runId, playerId, false);
+    }
+
+    /** Called as a player disconnects, before their fight is settled as lost, so the loss can be told to them when they are back. */
+    public static void noteDisconnect(UUID runId, UUID playerId) {
+        Fight fight = FIGHTS.get(runId);
+        if (fight == null || !fight.waiting.contains(playerId)) return;
+        String who = TowerRuns.get(runId).map(TrickOrTreatService::roomOf).orElse(EventRoom.HOLLOWS_EVE).ambush();
+        MISSED.put(playerId, "You disconnected during " + who + ", so it counted as a loss: "
+                + (fight.relicTaken.isPresent() ? "the relic it took and " : "") + TrickRules.LOSS_CUT_PERCENT + "% of the final loot stay lost.");
+    }
+
+    /** The notice left by {@link #noteDisconnect}, once. */
+    public static Optional<String> takeMissed(UUID playerId) {
+        return Optional.ofNullable(MISSED.remove(playerId));
     }
 
     /** What the exhibition holding this run is called: the room's ambush during one of ours, else the Echo Duel. */
@@ -491,6 +508,7 @@ public final class TrickOrTreatService {
         BY_VAULT.clear();
         BY_RUN.clear();
         FIGHTS.clear();
+        MISSED.clear();
         HauntedRare.clear();
     }
 
