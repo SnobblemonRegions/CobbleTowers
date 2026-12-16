@@ -242,7 +242,8 @@ public final class RewardBankService {
             for (UUID playerId : participants) {
                 ServerPlayer online = server.getPlayerList().getPlayer(playerId);
                 if (online != null) online.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "The mimic's grin costs you: this payout is " + trickCut + "% smaller."));
+                        (com.cobbletowers.trick.TrickOrTreatService.roomOf(run) == com.cobbletowers.trick.EventRoom.TINSELPEAK
+                                ? "The snowball ambush costs you" : "The mimic's grin costs you") + ": this payout is " + trickCut + "% smaller."));
             }
         }
 

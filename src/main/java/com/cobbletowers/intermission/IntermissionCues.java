@@ -50,6 +50,11 @@ public final class IntermissionCues {
 
     private IntermissionCues() {}
 
+    /** Whether a tracker, an arrow or a beacon is still up somewhere and may need taking down. */
+    static boolean anythingUp() {
+        return TowerCues.anyShowing() || !BEACONS.isEmpty();
+    }
+
     static void tick(MinecraftServer server, long now) {
         if (++ticks % EVERY != 0) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -87,7 +92,7 @@ public final class IntermissionCues {
         List<Row> rows = new ArrayList<>();
         Optional<PersistedDraft> draft = run.modifiers().draft();
         String kind = run.modifiers().routeKindAtFloor(run.floorIndex());
-        if (com.cobbletowers.echo.EchoDuels.active(server, run.runId())) rows.add(new Row("do", "Finish the Echo Duel"));
+        if (com.cobbletowers.echo.EchoDuels.active(server, run.runId())) rows.add(new Row("do", "Finish " + com.cobbletowers.trick.TrickOrTreatService.exhibitionName(run)));
         int ascend = CycleEnd.nextAscension(run);
         if (run.modifiers().hasOpenDraft() && ascend > 0) {
             // the top hall has no stairs (owner, 4 Dec 2026: a player at floor 100 looked for one): the vote itself takes the team up

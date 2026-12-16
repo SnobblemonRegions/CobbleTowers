@@ -59,10 +59,11 @@ class RentalDraftTest {
         List<RentalSetDefinition> all = pool();
         assertTrue(all.size() >= 100, "a wide pool: " + all.size());
         assertEquals(all.size(), all.stream().map(RentalSetDefinition::species).distinct().count(), "one set per species");
-        // Types stay evenly spread: every one of the eighteen leads at least six sets.
+        // Types stay evenly spread: every one of the eighteen leads at least six sets. Flying is the exception: only four
+        // Flying-first Pokemon have a Cobblemon model, and a set for one without a model draws as a grey placeholder.
         for (String type : RentalSetDefinition.TYPE_NAMES) {
             long n = all.stream().filter(set -> set.types().get(0).equals(type)).count();
-            assertTrue(n >= 6, type + " leads only " + n + " set(s)");
+            assertTrue(n >= (type.equals("flying") ? 4 : 6), type + " leads only " + n + " set(s)");
         }
         for (Rarity rarity : List.of(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY)) {
             long n = all.stream().filter(set -> set.rarity() == rarity).count();
@@ -153,7 +154,7 @@ class RentalDraftTest {
         assertEquals(RentalDraw.draw(pool, 42, true), RentalDraw.draw(pool, 42, true));
         // A golden value over the shipped rental sets: adding or renaming a set reshuffles every seed, so update it with the pool.
         Pack first = RentalDraw.draw(pool, 42, true).packs().get(0);
-        assertEquals(List.of("blissey", "clefable", "vaporeon", "volcarona", "hariyama"), first.cards().stream().map(c -> c.id().getPath()).toList());
+        assertEquals(List.of("flamigo", "gengar", "sylveon", "dragapult", "tauros"), first.cards().stream().map(c -> c.id().getPath()).toList());
         assertEquals(List.of(Rarity.COMMON, Rarity.COMMON, Rarity.EPIC, Rarity.COMMON, Rarity.UNCOMMON), first.tiers());
         assertNotEquals(RentalDraw.draw(pool, 42, true), RentalDraw.draw(pool, 43, true));
     }
