@@ -17,6 +17,9 @@ import net.minecraft.server.level.ServerPlayer;
  * The title a party sees as it arrives on floor 1: how aware the bosses are of the party's merit, which is the experience band
  * {@link RunExperience} pitches floors 1 to 5 at. The numbers come from {@link TowerLevelPolicy}, so the words cannot drift from the
  * difficulty. Shown on the run's first floor only, never on a later cycle's floor 1 (the ramp does not apply there).
+ *
+ * <p>The game draws a title at four times text size and a subtitle at twice, so only the band name is short enough to be the title: the
+ * sentence goes under it and the level detail in chat, where the battle's own buttons cannot cover it for good.
  */
 public final class MeritTitle {
 
@@ -54,15 +57,16 @@ public final class MeritTitle {
         for (ServerPlayer player : fighters) ids.add(player.getUUID());
         Experience experience = RunExperience.of(server, run, ids);
         Words words = words(experience, run.options().entryThreat() > 0);
-        Component title = Component.literal(words.title()).setStyle(Style.EMPTY.withColor(GOLD).withBold(true));
-        Component subtitle = Component.empty()
-                .append(Component.literal(words.band() + " ").setStyle(Style.EMPTY.withColor(0xFFFFFF)))
-                .append(Component.literal(words.pips()).setStyle(Style.EMPTY.withColor(PIPS)))
-                .append(Component.literal("  ·  " + words.detail()).setStyle(Style.EMPTY.withColor(GREY)));
+        Component title = Component.empty()
+                .append(Component.literal(words.band() + " ").setStyle(Style.EMPTY.withColor(0xFFFFFF).withBold(true)))
+                .append(Component.literal(words.pips()).setStyle(Style.EMPTY.withColor(PIPS)));
+        Component subtitle = Component.literal(words.title()).setStyle(Style.EMPTY.withColor(GOLD));
+        Component detail = Component.literal(words.band() + ": " + words.detail() + ".").setStyle(Style.EMPTY.withColor(GREY));
         for (ServerPlayer player : fighters) {
             player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
             player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
             player.connection.send(new ClientboundSetTitleTextPacket(title));
+            player.sendSystemMessage(detail);
         }
     }
 }

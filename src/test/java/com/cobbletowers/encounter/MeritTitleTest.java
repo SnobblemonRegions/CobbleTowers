@@ -4,6 +4,7 @@ import static com.cobbletowers.encounter.TowerLevelPolicy.Experience.LEARNING;
 import static com.cobbletowers.encounter.TowerLevelPolicy.Experience.NEWCOMER;
 import static com.cobbletowers.encounter.TowerLevelPolicy.Experience.VETERAN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +29,19 @@ class MeritTitleTest {
         assertEquals("floor 1 starts 14 levels under your party", MeritTitle.words(NEWCOMER, false).detail());
         assertEquals("floor 1 starts 10 levels under your party", MeritTitle.words(LEARNING, false).detail());
         assertEquals("floor 1 starts 5 levels under your party", MeritTitle.words(VETERAN, false).detail());
+    }
+
+    @Test
+    void eachLineIsShortEnoughForItsTextSize() {
+        for (var experience : TowerLevelPolicy.Experience.values()) {
+            for (boolean threat : new boolean[] {false, true}) {
+                var words = MeritTitle.words(experience, threat);
+                // drawn at 4x, 2x and 1x: longer lines run off both sides of the screen
+                assertTrue((words.band() + " " + words.pips()).length() <= 12, words.band());
+                assertTrue(words.title().length() <= 30, words.title());
+                assertTrue(words.detail().length() <= 45, words.detail());
+            }
+        }
     }
 
     @Test
