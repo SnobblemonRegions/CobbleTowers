@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
@@ -20,7 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
  * difficulty. Shown on the run's first floor only, never on a later cycle's floor 1 (the ramp does not apply there).
  *
  * <p>The game draws a title at four times text size and a subtitle at twice, so only the band name is short enough to be the title: the
- * sentence goes under it and the level detail above the hotbar.
+ * sentence goes under it and the level detail in chat, where the battle's own buttons cannot cover it for good.
  */
 public final class MeritTitle {
 
@@ -62,14 +61,12 @@ public final class MeritTitle {
                 .append(Component.literal(words.band() + " ").setStyle(Style.EMPTY.withColor(0xFFFFFF).withBold(true)))
                 .append(Component.literal(words.pips()).setStyle(Style.EMPTY.withColor(PIPS)));
         Component subtitle = Component.literal(words.title()).setStyle(Style.EMPTY.withColor(GOLD));
-        String detail = words.detail();
-        Component actionBar = Component.literal(Character.toUpperCase(detail.charAt(0)) + detail.substring(1))
-                .setStyle(Style.EMPTY.withColor(GREY));
+        Component detail = Component.literal(words.band() + ": " + words.detail() + ".").setStyle(Style.EMPTY.withColor(GREY));
         for (ServerPlayer player : fighters) {
             player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
             player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
             player.connection.send(new ClientboundSetTitleTextPacket(title));
-            player.connection.send(new ClientboundSetActionBarTextPacket(actionBar));
+            player.sendSystemMessage(detail);
         }
     }
 }
