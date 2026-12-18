@@ -1,0 +1,743 @@
+{
+ "note": "Written by tools/tower_gen/hub_decor.py.",
+ "tower": "cobbletowers:christmas",
+ "pieces": [
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    136.5,
+    55.6,
+    125.5
+   ],
+   "turn": 240.255,
+   "scale": 6.0467,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    136.5,
+    55.6,
+    125.5
+   ],
+   "turn": 240.255,
+   "scale": 6.0467,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    125.5,
+    55.6,
+    136.5
+   ],
+   "turn": 209.745,
+   "scale": 6.0467,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    125.5,
+    55.6,
+    136.5
+   ],
+   "turn": 209.745,
+   "scale": 6.0467,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    110.5,
+    55.6,
+    140.5
+   ],
+   "turn": 180.0,
+   "scale": 6.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    110.5,
+    55.6,
+    140.5
+   ],
+   "turn": 180.0,
+   "scale": 6.0,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    95.5,
+    55.6,
+    136.5
+   ],
+   "turn": 150.255,
+   "scale": 6.0467,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    95.5,
+    55.6,
+    136.5
+   ],
+   "turn": 150.255,
+   "scale": 6.0467,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    84.5,
+    55.6,
+    125.5
+   ],
+   "turn": 119.745,
+   "scale": 6.0467,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    84.5,
+    55.6,
+    125.5
+   ],
+   "turn": 119.745,
+   "scale": 6.0467,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    80.5,
+    55.6,
+    110.5
+   ],
+   "turn": 90.0,
+   "scale": 6.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    80.5,
+    55.6,
+    110.5
+   ],
+   "turn": 90.0,
+   "scale": 6.0,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    84.5,
+    55.6,
+    95.5
+   ],
+   "turn": 60.255,
+   "scale": 6.0467,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    84.5,
+    55.6,
+    95.5
+   ],
+   "turn": 60.255,
+   "scale": 6.0467,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    95.5,
+    55.6,
+    84.5
+   ],
+   "turn": 29.745,
+   "scale": 6.0467,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    95.5,
+    55.6,
+    84.5
+   ],
+   "turn": 29.745,
+   "scale": 6.0467,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    110.5,
+    55.6,
+    80.5
+   ],
+   "turn": 0.0,
+   "scale": 6.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    110.5,
+    55.6,
+    80.5
+   ],
+   "turn": 0.0,
+   "scale": 6.0,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    125.5,
+    55.6,
+    84.5
+   ],
+   "turn": 330.255,
+   "scale": 6.0467,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    125.5,
+    55.6,
+    84.5
+   ],
+   "turn": 330.255,
+   "scale": 6.0467,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    136.5,
+    55.6,
+    95.5
+   ],
+   "turn": 299.745,
+   "scale": 6.0467,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    136.5,
+    55.6,
+    95.5
+   ],
+   "turn": 299.745,
+   "scale": 6.0467,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/garland",
+   "at": [
+    140.5,
+    55.6,
+    110.5
+   ],
+   "turn": 270.0,
+   "scale": 6.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/garland_lights",
+   "at": [
+    140.5,
+    55.6,
+    110.5
+   ],
+   "turn": 270.0,
+   "scale": 6.0,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/wreath",
+   "at": [
+    110.5,
+    71.5,
+    72.5
+   ],
+   "turn": 0.0,
+   "scale": 6.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/wreath_lights",
+   "at": [
+    110.5,
+    71.5,
+    72.5
+   ],
+   "turn": 0.0,
+   "scale": 6.0,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/wreath",
+   "at": [
+    148.5,
+    71.5,
+    110.5
+   ],
+   "turn": 270.0,
+   "scale": 6.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/wreath_lights",
+   "at": [
+    148.5,
+    71.5,
+    110.5
+   ],
+   "turn": 270.0,
+   "scale": 6.0,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/wreath",
+   "at": [
+    110.5,
+    71.5,
+    148.5
+   ],
+   "turn": 180.0,
+   "scale": 6.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/wreath_lights",
+   "at": [
+    110.5,
+    71.5,
+    148.5
+   ],
+   "turn": 180.0,
+   "scale": 6.0,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/wreath",
+   "at": [
+    72.5,
+    71.5,
+    110.5
+   ],
+   "turn": 90.0,
+   "scale": 6.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/wreath_lights",
+   "at": [
+    72.5,
+    71.5,
+    110.5
+   ],
+   "turn": 90.0,
+   "scale": 6.0,
+   "lit": true
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    106.0,
+    49.7,
+    97.5
+   ],
+   "turn": 90.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    115.0,
+    49.7,
+    97.5
+   ],
+   "turn": 270.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    106.0,
+    49.7,
+    93.5
+   ],
+   "turn": 90.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    115.0,
+    49.7,
+    93.5
+   ],
+   "turn": 270.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    106.0,
+    49.7,
+    89.5
+   ],
+   "turn": 90.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    115.0,
+    49.7,
+    89.5
+   ],
+   "turn": 270.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    123.5,
+    49.7,
+    106.0
+   ],
+   "turn": 0.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    123.5,
+    49.7,
+    115.0
+   ],
+   "turn": 180.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    127.5,
+    49.7,
+    106.0
+   ],
+   "turn": 0.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    127.5,
+    49.7,
+    115.0
+   ],
+   "turn": 180.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    131.5,
+    49.7,
+    106.0
+   ],
+   "turn": 0.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    131.5,
+    49.7,
+    115.0
+   ],
+   "turn": 180.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    115.0,
+    49.7,
+    123.5
+   ],
+   "turn": 270.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    106.0,
+    49.7,
+    123.5
+   ],
+   "turn": 90.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    115.0,
+    49.7,
+    133.5
+   ],
+   "turn": 270.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    106.0,
+    49.7,
+    133.5
+   ],
+   "turn": 90.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    97.5,
+    49.7,
+    115.0
+   ],
+   "turn": 180.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    97.5,
+    49.7,
+    106.0
+   ],
+   "turn": 0.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    93.5,
+    49.7,
+    115.0
+   ],
+   "turn": 180.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    93.5,
+    49.7,
+    106.0
+   ],
+   "turn": 0.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    89.5,
+    49.7,
+    115.0
+   ],
+   "turn": 180.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/cane",
+   "at": [
+    89.5,
+    49.7,
+    106.0
+   ],
+   "turn": 0.0,
+   "scale": 2.4,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/gifts_0",
+   "at": [
+    119.1,
+    48.8,
+    110.5
+   ],
+   "turn": 90.0,
+   "scale": 2.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/gifts_1",
+   "at": [
+    116.581,
+    48.8,
+    116.581
+   ],
+   "turn": 45.0,
+   "scale": 2.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/gifts_0",
+   "at": [
+    104.419,
+    48.8,
+    116.581
+   ],
+   "turn": 315.0,
+   "scale": 2.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/gifts_1",
+   "at": [
+    101.9,
+    48.8,
+    110.5
+   ],
+   "turn": 270.0,
+   "scale": 2.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/gifts_0",
+   "at": [
+    104.419,
+    48.8,
+    104.419
+   ],
+   "turn": 225.0,
+   "scale": 2.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/gifts_1",
+   "at": [
+    110.5,
+    48.8,
+    101.9
+   ],
+   "turn": 180.0,
+   "scale": 2.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/gifts_0",
+   "at": [
+    116.581,
+    48.8,
+    104.419
+   ],
+   "turn": 135.0,
+   "scale": 2.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/snowman_red",
+   "at": [
+    93.176,
+    49.9,
+    127.824
+   ],
+   "turn": 135.0,
+   "scale": 3.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/snowman_green",
+   "at": [
+    93.176,
+    49.9,
+    93.176
+   ],
+   "turn": 45.0,
+   "scale": 3.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/snowman_blue",
+   "at": [
+    127.824,
+    49.9,
+    93.176
+   ],
+   "turn": 315.0,
+   "scale": 3.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/sleigh",
+   "at": [
+    123.458,
+    49.5,
+    124.396
+   ],
+   "turn": 313.0,
+   "scale": 4.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/reindeer",
+   "at": [
+    119.66,
+    49.8,
+    126.775
+   ],
+   "turn": 313.0,
+   "scale": 3.0,
+   "lit": false
+  },
+  {
+   "model": "hub_decor/reindeer",
+   "at": [
+    120.82,
+    49.8,
+    128.018
+   ],
+   "turn": 313.0,
+   "scale": 3.0,
+   "lit": false
+  }
+ ]
+}
