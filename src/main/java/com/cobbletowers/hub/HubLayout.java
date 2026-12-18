@@ -131,6 +131,15 @@ public record HubLayout(ResourceLocation structure, int sizeX, int sizeY, int si
     public record Portal(ResourceLocation tower, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Spot back, Spot host, int color,
                          java.util.Optional<Gate> gate) {
 
+        /** How far from a gate's set-down spot a party member still goes in with the leader, where the gate has no altar. */
+        static final double DOOR_REACH = 8.0;
+
+        /** Whether a position, in the structure's coordinates, is before this portal's door: within reach of its set-down spot. */
+        public boolean atDoor(double x, double y, double z) {
+            double dx = x - (back.x() + 0.5), dz = z - (back.z() + 0.5);
+            return dx * dx + dz * dz <= DOOR_REACH * DOOR_REACH && Math.abs(y - back.y()) <= 3;
+        }
+
         /** Whether a block position, in the structure's coordinates, is inside the portal. */
         public boolean contains(int x, int y, int z) {
             return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;

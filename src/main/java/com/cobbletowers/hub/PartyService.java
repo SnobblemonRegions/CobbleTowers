@@ -462,10 +462,12 @@ public final class PartyService {
         List<UUID> team = new ArrayList<>();
         for (UUID id : party.members()) {
             ServerPlayer member = server.getPlayerList().getPlayer(id);
-            if (id.equals(player.getUUID()) || (member != null && member.level() == hub.level() && ready(id, portal))) team.add(id);
+            if (id.equals(player.getUUID()) || (member != null && goesIn(hub, portal, member))) team.add(id);
         }
+        boolean altar = portal.gate().isPresent();
         if (team.size() < 2 && party.size() > 1) {
-            bar(player, "Nobody else is ready yet: each member steps on the altar's ring first.");
+            bar(player, altar ? "Nobody else is ready yet: each member steps on the altar's ring first."
+                    : "Nobody else is at the arch yet: bring your party up to it, then walk in.");
             return;
         }
         int ascension = pick(server, hub, portal, party).best() ? LobbyService.maxAscension(server, portal.tower(), team) : 0;
@@ -494,7 +496,8 @@ public final class PartyService {
         for (UUID id : party.members()) {
             if (team.contains(id)) continue;
             ServerPlayer member = server.getPlayerList().getPlayer(id);
-            if (member != null) member.sendSystemMessage(Component.literal("Your party is going into " + tower + " without you: you were not on the altar's ring."));
+            if (member != null) member.sendSystemMessage(Component.literal("Your party is going into " + tower + " without you: you were not "
+                    + (altar ? "on the altar's ring." : "at the arch.")));
         }
     }
 
@@ -508,7 +511,12 @@ public final class PartyService {
         if (party.isEmpty() || hold == null || hold.party() != party.get()) return Optional.empty();
         Party p = party.get();
         int ready = 0;
-        for (UUID id : p.members()) if (tower.equals(READY.get(id))) ready++;
+        Optional<Hub> at = hub(server);
+        Optional<HubLayout.Portal> gate = at.flatMap(h -> HubPortals.gates(h.layout()).stream().filter(g -> g.tower().equals(tower)).findFirst());
+        for (UUID id : p.members()) {
+            ServerPlayer member = server.getPlayerList().getPlayer(id);
+            if (member != null && gate.isPresent() && goesIn(at.get(), gate.get(), member)) ready++;
+        }
         StringBuilder line = new StringBuilder("Your party: ").append(GateAltar.MODE_NAMES.getOrDefault(p.mode(), p.mode()));
         if (AscensionLibScouting.threatEnabled()) line.append("  ·  ").append(p.threat() == 0 ? "no Threat" : "Threat " + LobbyService.threatNumeral(p.threat()));
         long best = VOTES.getOrDefault(p, Map.of()).values().stream().filter(Boolean::booleanValue).count();
@@ -549,6 +557,18 @@ public final class PartyService {
     /** Ready for this gate: stepped on its altar's ring and still at the gate. */
     private static boolean ready(UUID id, HubLayout.Portal portal) {
         return portal.tower().equals(READY.get(id));
+    }
+
+    /**
+     * Whether a party member goes in when the leader walks into this portal. A gate with an altar takes those who stepped on its ring. An
+     * event's arch has no altar, and the warp pad before it readies nobody, so it takes whoever of the party stands before it, pad or not
+     * (18 Dec 2026: a party could not enter Tinselpeak from where the portal sets them down).
+     */
+    private static boolean goesIn(Hub hub, HubLayout.Portal portal, ServerPlayer member) {
+        if (member.level() != hub.level()) return false;
+        if (portal.gate().isPresent()) return ready(member.getUUID(), portal);
+        BlockPos origin = hub.origin();
+        return portal.atDoor(member.getX() - origin.getX(), member.getY() - origin.getY(), member.getZ() - origin.getZ());
     }
 
     /** Keeps the ready list: on the ring makes ready; leaving the gate, the party or the server clears it. */
@@ -1014,7 +1034,7 @@ public final class PartyService {
             String state;
             if (inRun(id)) state = "run";
             else if (member == null || member.level() != hub.level()) state = "away";
-            else if (portal != null && ready(id, portal)) {
+            else if (portal != null && goesIn(hub, portal, member)) {
                 state = "gate";
                 here++;
             } else state = "hub";
