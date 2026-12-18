@@ -141,6 +141,7 @@ public final class PartyService {
         TrophyModels.bootstrap();                           // and the Records Hall trophy cases' too
         CommunityTreeModels.bootstrap();
         EventArches.bootstrap();                            // and the event gates' arches
+        EventDecor.bootstrap();                             // and the plaza's Tinselpeak dressing
         SeasonChestModels.bootstrap();                      // and its Season Chest's
         DraftModels.bootstrap();                            // and the Rental Draft's cards at the gates
         UseEntityCallback.EVENT.register(PartyService::onUseEntity);
@@ -193,6 +194,7 @@ public final class PartyService {
         RecordsHall.clear();
         CommunityTree.clear();
         EventArches.clear();
+        EventDecor.clear();
         GateDrafts.clear();
     }
 
@@ -742,6 +744,7 @@ public final class PartyService {
         RecordsHall.tick(server, hub);
         CommunityTree.tick(server, hub);                    // Tinselpeak's tree in the fountain's place, in its window only
         EventArches.tick(server, hub);                      // and its Gingerbread Arch in front of it
+        EventDecor.tick(server, hub);                       // and the garlands, wreaths and the rest of the dressing
         gates(server, hub, now);
         GateDrafts.end();
         hud(server, hub);
