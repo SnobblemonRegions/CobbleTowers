@@ -117,6 +117,9 @@ public final class LobbyService {
             return towerName(towerId) + " is not open right now.";
         }
         if (inRun(player.getUUID())) return "You are already in a tower run.";
+        // Said here as well as at the start, so nobody drafts a team for a tower they cannot enter.
+        Optional<String> locked = com.cobbletowers.economy.EntryGate.problemFor(player);
+        if (locked.isPresent()) return locked.get();
 
         Optional<TowerLobby> existing = lobbyOf(player.getUUID());
         if (existing.isPresent() && !existing.get().host().equals(player.getUUID())) {
@@ -168,6 +171,8 @@ public final class LobbyService {
         TowerLobby lobby = BY_HOST.get(hostId);
         if (lobby == null) return "That team no longer exists.";
         if (inRun(player.getUUID())) return "You are already in a tower run.";
+        Optional<String> locked = com.cobbletowers.economy.EntryGate.problemFor(player);
+        if (locked.isPresent()) return locked.get();
         TowerLobby.Result result = lobby.accept(player.getUUID(), System.currentTimeMillis());
         if (result != TowerLobby.Result.OK) return "That invite has lapsed.";
         broadcast(server, lobby, name(player) + " joined the team.");
@@ -494,6 +499,10 @@ public final class LobbyService {
             if (member == null) return "A party member is not online.";
             if (inRun(id)) return name(member) + " is already in a tower run.";
             if (lobbyOf(id).isPresent()) return name(member) + " is in a team from the Tower Hall; /tower leave it first.";
+            // Before the countdown, not only at the launch: the tutorial counts a player as sent in once the countdown starts.
+            Optional<String> locked = team.size() == 1 ? com.cobbletowers.economy.EntryGate.problemFor(member)
+                    : com.cobbletowers.economy.EntryGate.problemNaming(member, name(member));
+            if (locked.isPresent()) return locked.get();
         }
         return null;
     }
