@@ -323,6 +323,7 @@ public final class RewardDelivery {
                     reward.label().isEmpty() ? reward.item() : reward.label(), reward.item());
             return -1;
         }
+        com.cobbletowers.economy.CharterTooltip.refresh(built.get());
         int remaining = reward.amount();
         int left = 0;
         while (remaining > 0) {
