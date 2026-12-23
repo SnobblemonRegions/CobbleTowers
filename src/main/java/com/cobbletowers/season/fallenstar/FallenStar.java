@@ -4,6 +4,7 @@ import com.cobbletowers.ServerState;
 import com.cobbletowers.TowerLog;
 import com.cobbletowers.hub.HubLayout;
 import com.cobbletowers.hub.HubStore;
+import com.cobbletowers.runtime.TowerRuns;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,6 +35,7 @@ public final class FallenStar {
     private static SeasonDay day = SeasonDay.NONE;
     private static final Map<UUID, Seen> SEEN = new HashMap<>();
     private static final Map<UUID, HubComet> COMETS = new HashMap<>();
+    private static final ClimbWatch CLIMBS = new ClimbWatch();
     private static LampHall hall;
     private static HubWeather weather = new HubWeather();
     private static boolean dark;                            // the lamps' blocks have been put out since the season went off
@@ -82,6 +84,7 @@ public final class FallenStar {
         weather = new HubWeather();
         COMETS.clear();
         SEEN.clear();
+        CLIMBS.reset();
         day = SeasonDay.NONE;
         dark = hallBroken = weatherBroken = cometBroken = false;
         server = null;
@@ -182,8 +185,22 @@ public final class FallenStar {
         return g != null && p.serverLevel() == g.level && g.area.contains(p.position());
     }
 
+    /** Tells the guide who went into a tower and who came out. Followed with the season off too, so that switching it on says nothing old. */
+    private static void climbs(MinecraftServer s, boolean on) {
+        if (!CLIMBS.begun()) {
+            List<UUID> climbing = new ArrayList<>();
+            for (var run : TowerRuns.all()) if (!run.isRetired()) run.participants().forEach(p -> climbing.add(p.playerId()));
+            CLIMBS.begin(climbing);
+        }
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) {
+            ClimbWatch.Change change = CLIMBS.see(p.getUUID(), TowerRuns.forPlayer(p.getUUID()).filter(run -> !run.isRetired()).isPresent());
+            if (on && change != ClimbWatch.Change.NONE) SeasonBridge.fact(p, change == ClimbWatch.Change.ENTERED ? "tower.enter" : "tower.leave");
+        }
+    }
+
     private static void look(MinecraftServer s, long tick, boolean news) {
         boolean on = SeasonBridge.enabled();
+        climbs(s, on);
         Ground observatory = observatory(s);
         if (!on) {
             if (drawn() > 0 || !SEEN.isEmpty()) clear();

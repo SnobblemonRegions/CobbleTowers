@@ -11,13 +11,14 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The season's other mods, found by reflection once: AscensionLib holds the season's truth, SnobblemonServer tells its story. A missing side means
- * "do nothing", and a side that throws is logged once and not asked again.
+ * "do nothing", a side that does not fit is logged once, and a side that throws is logged once and not asked again.
  */
 public final class SeasonBridge {
 
     private static final String SEASON = "com.ascensionlib.season.AscensionSeason";
     private static final String STORY = "net.snobblemon.server.season.story.StoryPlayer";
     private static final String SCREENS = "net.snobblemon.server.season.screens.SeasonScreens";
+    private static final String FACTS = "net.snobblemon.server.season.SeasonFacts";
     private static final Map<String, Method> FOUND = new HashMap<>();
 
     private SeasonBridge() {}
@@ -63,6 +64,11 @@ public final class SeasonBridge {
         call("snobblemon_server", STORY, "lamp", new Class<?>[] {ServerPlayer.class, int.class}, player, lamp);
     }
 
+    /** Something this player did, for the guide's steps and hints. */
+    public static void fact(ServerPlayer player, String fact) {
+        call("snobblemon_server", FACTS, "post", new Class<?>[] {ServerPlayer.class, String.class, String.class}, player, fact, "{}");
+    }
+
     private static synchronized Method find(String mod, String owner, String name, Class<?>[] types) {
         String key = owner + "#" + name;
         if (FOUND.containsKey(key)) return FOUND.get(key);
@@ -70,8 +76,11 @@ public final class SeasonBridge {
         if (FabricLoader.getInstance().isModLoaded(mod)) {
             try {
                 method = Class.forName(owner).getMethod(name, types);
+            } catch (ClassNotFoundException older) {
+                // that mod from before the season: nothing to ask
             } catch (ReflectiveOperationException | LinkageError ex) {
-                // an older version of that mod, from before the season: nothing to ask
+                TowerLog.error("{} is here but does not fit this CobbleTowers: {} is missing or different, so the season goes on without it ({})",
+                        mod, key, ex.toString());
             }
         }
         FOUND.put(key, method);

@@ -135,4 +135,19 @@ class FallenStarRulesTest {
         assertEquals(64, CometLook.distance(6));
         assertEquals(32, CometLook.distance(2));
     }
+
+    @Test
+    void goingIntoATowerAndComingOutAreEachSaidOnce() {
+        ClimbWatch w = new ClimbWatch();
+        UUID saved = UUID.randomUUID(), fresh = UUID.randomUUID();
+        w.begin(List.of(saved));
+        assertEquals(ClimbWatch.Change.NONE, w.see(saved, true));
+        assertEquals(ClimbWatch.Change.LEFT, w.see(saved, false));
+        assertEquals(ClimbWatch.Change.NONE, w.see(fresh, false));
+        assertEquals(ClimbWatch.Change.ENTERED, w.see(fresh, true));
+        w.begin(List.of());
+        assertEquals(ClimbWatch.Change.NONE, w.see(fresh, true));
+        assertEquals(ClimbWatch.Change.LEFT, w.see(fresh, false));
+        assertEquals(ClimbWatch.Change.ENTERED, w.see(fresh, true));
+    }
 }
