@@ -218,10 +218,10 @@ for x, h, s in ((-13, 7, 1.2), (-9.4, 12, 1.5), (-5, 5, 1), (-1.4, 10, 1.4), (3,
 m.save("icicles")
 # the clock on the turret: a dial in a brass rim; its hands are models of their own that turn round their middle
 m = Model()
-for w, h in ((23.9, 9.9), (9.8, 23.8), (21, 15), (15.2, 20.9), (18.4, 18.3)):
-    m.box(-w, -h, -2, w, h, -.4 + (w + h) / 400, "brass")
-for w, h in ((20.6, 9), (9.1, 20.5), (18, 13.6), (13.7, 17.9), (16, 15.9)):
-    m.box(-w, -h, -.3, w, h, .4 + (w + h) / 400, "parch")
+for k, (w, h) in enumerate(((23.9, 9.9), (9.8, 23.8), (21, 15), (15.2, 20.9), (18.4, 18.3))):
+    m.box(-w, -h, -2 - k * .06, w, h, -.4 + k * .06, "brass")
+for k, (w, h) in enumerate(((20.6, 9), (9.1, 20.5), (18, 13.6), (13.7, 17.9), (16, 15.9))):
+    m.box(-w, -h, -.7 - k * .06, w, h, .4 + k * .06, "parch")
 for k in range(12):
     a = math.radians(k * 30); x, y = math.sin(a) * 16.6, math.cos(a) * 16.6; s = 1.5 if k % 3 == 0 else .8
     m.box(x - s, y - s, .3, x + s, y + s, .9 + k * .002, "ink")
