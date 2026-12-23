@@ -1,0 +1,1 @@
+{"textures":{"t":"cobbletowers:item/fallen_star/comet_spark","particle":"cobbletowers:item/fallen_star/comet_spark"},"elements":[{"from":[0,0,8],"to":[16,16,8],"faces":{"south":{"uv":[0,0,16,16],"texture":"#t"}}}]}
