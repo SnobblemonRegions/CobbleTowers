@@ -37,9 +37,12 @@ public final class CommandRules {
     /**
      * Commands that share their first word with harmless ones, so the word alone cannot be listed: matched by their first three words. CobbleRaids'
      * World Boss {@code warp} and {@code return} both teleport the player (return to world spawn when it has nowhere else to send them), which
-     * is a way out of the tower that the {@code tp}/{@code spawn} entries above exist to stop.
+     * is a way out of the tower that the {@code tp}/{@code spawn} entries above exist to stop. So is {@code ride}, and {@code /cr} is
+     * CobbleRaids' own short name for {@code /cobbleraids}.
      */
-    static final Set<String> DENIED_PHRASES = Set.of("cobbleraids worldboss warp", "cobbleraids worldboss return");
+    static final Set<String> DENIED_PHRASES = Set.of(
+            "cobbleraids worldboss warp", "cobbleraids worldboss return", "cobbleraids worldboss ride",
+            "cr worldboss warp", "cr worldboss return", "cr worldboss ride");
 
     private CommandRules() {}
 

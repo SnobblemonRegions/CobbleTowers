@@ -44,11 +44,12 @@ class CommandRulesTest {
     @DisplayName("the World Boss warp and return are blocked, the rest of /cobbleraids is not")
     void theWorldBossWarpAndReturnAreBlockedButTheRestOfTheCommandIsNot() {
         for (String line : new String[] {"cobbleraids worldboss warp", "/cobbleraids worldboss return", "/CobbleRaids:cobbleraids worldboss warp",
-                "cobbleraids:cobbleraids worldboss return", "  /cobbleraids   worldboss   return  ", "cobbleraids worldboss warp now"}) {
+                "cobbleraids:cobbleraids worldboss return", "  /cobbleraids   worldboss   return  ", "cobbleraids worldboss warp now",
+                "cobbleraids worldboss ride", "cr worldboss warp", "/cr worldboss return", "cobbleraids:cr worldboss ride"}) {
             assertTrue(CommandRules.isBlocked(line, DEFAULTS), line + " should be blocked");
         }
         for (String line : new String[] {"cobbleraids leave", "cobbleraids worldboss status", "cobbleraids worldboss join", "cobbleraids worldboss me",
-                "cobbleraids worldboss", "cobbleraids"}) {
+                "cobbleraids worldboss", "cobbleraids", "cr leave", "cr worldboss join"}) {
             assertFalse(CommandRules.isBlocked(line, DEFAULTS), line + " should work (it is the way to fight, or to leave a raid)");
         }
     }
