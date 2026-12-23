@@ -15,7 +15,7 @@ final class HubComet extends Showpiece {
 
     /** Over the Observatory as seen from the warp pad: north west, high enough to clear the roofs. */
     private static final double TURN = Math.toRadians(-147), HEIGHT = Math.toRadians(40);
-    private static final double BEAM_TURN = Math.toRadians(60), BEAM_HEIGHT = Math.toRadians(27);
+    private static final double BEAM_TURN = Math.toRadians(60), BEAM_HEIGHT = Math.toRadians(6);
     static final int STEP = 5;
 
     private final ServerPlayer player;
@@ -46,7 +46,8 @@ final class HubComet extends Showpiece {
             far = d;
         }
         if (withBeam && beam == null) {
-            beam = hang("beam", BEAM_TURN, BEAM_HEIGHT, d, 34);
+            beam = hang("beam", BEAM_TURN, BEAM_HEIGHT, d, 55);
+            turn(beam, beamTurn(ticks));
             beam.setInterpolationDuration(20);
         } else if (!withBeam && beam != null) {
             removeElement(beam);
@@ -73,6 +74,11 @@ final class HubComet extends Showpiece {
         return new Quaternionf().rotateY((float) (turn + Math.PI)).rotateX((float) height);
     }
 
+    /** It stands behind the hub's wall like the light of a far tower and leans slowly from side to side, once a minute. */
+    private static Quaternionf beamTurn(int ticks) {
+        return facing(BEAM_TURN, BEAM_HEIGHT).rotateZ((float) (Math.PI / 2 + 0.45 * Math.sin(ticks / 1200.0 * Math.PI * 2)));
+    }
+
     int count() {
         return getElements().size();
     }
@@ -81,7 +87,7 @@ final class HubComet extends Showpiece {
     void go() {
         ticks += STEP;
         if (beam != null && ticks % 20 == 0) {
-            turn(beam, facing(BEAM_TURN, BEAM_HEIGHT).rotateY((float) (Math.sin(ticks / 1200.0 * Math.PI * 2) * 0.7)).rotateZ(0.12f));
+turn(beam, beamTurn(ticks));
             beam.startInterpolation();
         }
         tick();

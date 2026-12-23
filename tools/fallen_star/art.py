@@ -384,14 +384,14 @@ comet_png("comet_spark", 9, 1.0, 0)
 comet_png("comet_tail", 34, 1.0, 104)
 comet_png("comet_big", 56, .85, 112)
 comet_png("comet_day", 56, .35, 112, day=True)
-# the far beam of week 7: light that thins out toward its ends, on two crossed sheets
-yy, xx = np.mgrid[0:16, 0:128]
-a = np.clip(1 - np.abs(yy - 7.5) / 8, 0, 1) ** 1.3 * (1 - xx / 128) ** 1.2; a = np.floor(a * 9) / 9 * .62
-im = np.zeros((16, 128, 4)); im[..., :3] = (255, 240, 190); im[..., 3] = np.where(a < .1, 0, a) * 255
+# the far beam of week 7: it opens as it goes out and thins to nothing, on two crossed sheets
+yy, xx = np.mgrid[0:32, 0:128]
+half = 2.5 + xx / 128 * 13
+a = np.clip(1 - (np.abs(yy - 15.5) / half) ** 2, 0, 1) * np.clip(1 - xx / 128, 0, 1) ** .7 * .27
+im = np.zeros((32, 128, 4)); im[..., :3] = (255, 243, 205); im[..., 3] = np.where(a < .02, 0, a) * 255
 Image.fromarray(im.astype(np.uint8)).save(TEX / "beam.png")
 m = Model()
-both = {"uv": [0, 0, 16, 16], "texture": "#t"}
-m.put([0, -1.2, 0], [24, 1.2, 0], {"south": both, "north": {"uv": [16, 0, 0, 16], "texture": "#t"}})
-m.put([0, 0, -1.2], [24, 0, 1.2], {"up": both, "down": both})
+m.put([0, -2.4, 0], [24, 2.4, 0], {"south": {"uv": [0, 0, 16, 16], "texture": "#t"}, "north": {"uv": [16, 0, 0, 16], "texture": "#t"}})
+m.put([0, 0, -2.4], [24, 0, 2.4], {k: {"uv": [0, 0, 16, 16], "texture": "#t"} for k in ("up", "down")})
 m.save("beam", "beam")
 print("models", len(list(MODELS.glob("*.json"))), "textures", len(list(TEX.glob("*.png"))), sum(p.stat().st_size for p in TEX.glob("*.png")) // 1024, "KB")
