@@ -51,6 +51,7 @@ public final class SeasonBridge {
     /** Tamsin talks; when the story has nothing to say she opens the journal. */
     public static void tamsin(ServerPlayer player) {
         if (Boolean.TRUE.equals(call("snobblemon_server", STORY, "tamsin", new Class<?>[] {ServerPlayer.class}, player))) return;
+        if (Boolean.TRUE.equals(call("snobblemon_server", STORY, "busy", new Class<?>[] {ServerPlayer.class}, player))) return;   // mid talk
         call("snobblemon_server", SCREENS, "openJournal", new Class<?>[] {ServerPlayer.class, String.class}, player, "story");
     }
 

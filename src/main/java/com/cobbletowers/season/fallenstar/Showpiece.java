@@ -101,16 +101,25 @@ class Showpiece extends ElementHolder {
         return Component.literal(text).withStyle(s -> s.withColor(colour));
     }
 
+    /** One click a player every half second, however fast they press. */
     void click(Vec3 offset, float width, float height, Consumer<ServerPlayer> then) {
+        java.util.Map<UUID, Integer> last = new java.util.HashMap<>();
+        Consumer<ServerPlayer> once = player -> {
+            int tick = player.server.getTickCount();
+            Integer before = last.get(player.getUUID());
+            if (before != null && tick - before < 10) return;
+            last.put(player.getUUID(), tick);
+            then.accept(player);
+        };
         InteractionElement e = new InteractionElement(new VirtualElement.InteractionHandler() {
             @Override
             public void interact(ServerPlayer player, InteractionHand hand) {
-                if (hand == InteractionHand.MAIN_HAND) then.accept(player);
+                if (hand == InteractionHand.MAIN_HAND) once.accept(player);
             }
 
             @Override
             public void attack(ServerPlayer player) {
-                then.accept(player);
+                once.accept(player);
             }
         });
         e.setSize(width, height);

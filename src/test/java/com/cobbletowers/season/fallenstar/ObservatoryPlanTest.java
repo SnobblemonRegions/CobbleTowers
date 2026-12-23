@@ -118,4 +118,19 @@ class ObservatoryPlanTest {
         assertEquals("mine", back.data(1).getString("CustomName"));
         assertEquals(null, back.data(0));
     }
+
+    /** A name or property the game does not know would silently become air. */
+    @Test
+    void theGameKnowsEveryBlock() throws IOException {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        BlockPlan p = design();
+        for (CompoundTag saved : p.palette()) {
+            var state = net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), saved);
+            assertEquals(saved.getString("Name"), net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+            CompoundTag want = saved.getCompound("Properties"), got = net.minecraft.nbt.NbtUtils.writeBlockState(state).getCompound("Properties");
+            for (String key : want.getAllKeys()) assertEquals(want.getString(key), got.getString(key), saved.toString());
+        }
+        for (HubPlan.Lamp lamp : PLAN.lamps()) assertEquals(12, LampBlocks.of(lamp).stream().map(LampBlocks.Swap::at).distinct().count());
+    }
 }
