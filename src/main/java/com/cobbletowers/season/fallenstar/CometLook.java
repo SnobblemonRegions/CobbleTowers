@@ -40,4 +40,9 @@ public enum CometLook {
         if (!night) return HIDDEN;
         return day.week() >= 3 ? TAIL : STAR;
     }
+
+    /** Displays are drawn only over chunks the player has, so the picture hangs inside them and its size makes up for the distance. */
+    public static double distance(int chunks) {
+        return Math.clamp(chunks * 16 - 32, 32, 96);
+    }
 }

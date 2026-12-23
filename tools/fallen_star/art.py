@@ -350,7 +350,6 @@ m = Model(); limb(m, (-8, 12, -2), (-4, 24, 2), (40, 16), pivot=SHR)
 m.save("tamsin_arm_right", "tamsin")
 m = Model(); limb(m, (4, 12, -2), (8, 24, 2), (32, 48), pivot=SHL)
 m.save("tamsin_arm_left", "tamsin")
-Model().box(-6, -1, -1, 6, 1, 1, "parch").box(-1, -1.2, -1.2, 1, 1.2, 1.2, "red").save("tamsin_map")
 
 # ---- the comet: star, glow and tail in ONE picture, so nothing sorts or fights ----------------------------------------------------------------------
 import comet  # noqa: E402
