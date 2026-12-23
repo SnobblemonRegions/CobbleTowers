@@ -337,8 +337,7 @@ def yaw(x, z, tx, tz):
 
 def spots(w, info, lo):
     eye = info["piv"] + info["D"] * -14.8 + .5
-    cx, _, cz = P(3 + 5.45, 18.5)                                         # on the turret's face toward the plaza, between its two gold bands
-    clock = (cx, Y + 15.0, cz)
+    clock = (83.0, Y + 15.0, 62.75)                                       # on the turret's south face, over the way to the door, before its gold bands
     r = lambda p: [round(float(v), 3) for v in p]
     mid = lambda x, y, z: r((x + .5, y, z + .5))
     lamps = []
@@ -358,7 +357,7 @@ def spots(w, info, lo):
             "centre": [CX, Y, CZ], "door": mid(*rp(12, 0)), "tamsin": mid(round(tx), Y, round(tz)), "tamsin_yaw": yaw(tx, tz, dx, dz),
             "atlas": [round(ax), Y, round(az)], "telescope": mid(round(ex), Y, round(ez)), "eyepiece": r(eye), "bench": mid(bx + 1, Y + 13, bz + 1),
             "crater": mid(GX, Y, GZ + 6), "crater_middle": mid(GX, Y - 2, GZ), "board": r((hx + .5, Y + 5.2, hz + .5)),
-            "board_yaw": yaw(hx, hz, CX, CZ), "clock": r((clock[0] + .5, clock[1], clock[2] + .5)), "clock_yaw": -45.0, "lamps": lamps}
+            "board_yaw": yaw(hx, hz, CX, CZ), "clock": r((clock[0] + .5, clock[1], clock[2] + .5)), "clock_yaw": 0.0, "lamps": lamps}
 
 
 def looks(w, info):
@@ -375,8 +374,9 @@ def looks(w, info):
         y = level(x, z)
         return y is not None and all(level(x + a, z + b) == y and w.name(x + a, y + 1, z + b) in spare and w.name(x + a, y + 2, z + b) in spare
                                      for a in (-1, 0, 1) for b in (-1, 0, 1))
+    open_sky = lambda x, z: all((n := w.name(x, y, z)) in spare or n.endswith("leaves") for y in range(level(x, z) + 1, w.a.shape[1]))
     free = [(x, z) for x in range(30, 191) for z in range(30, 191) if 30 < math.hypot(x - 110, z - 110) < 76 and math.hypot(x - GX, z - GZ) > 9
-            and all(math.hypot(x - a, z - b) > 7 for a, b in keep) and flat(x, z)]
+            and all(math.hypot(x - a, z - b) > 7 for a, b in keep) and flat(x, z) and open_sky(x, z)]
     rnd.shuffle(free)
     got = []
 

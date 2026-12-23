@@ -13,9 +13,9 @@ import org.joml.Vector3f;
  */
 final class HubComet extends Showpiece {
 
-    /** Over the Observatory as seen from the warp pad: north west, a third of the way up. */
-    private static final double TURN = Math.toRadians(-135), HEIGHT = Math.toRadians(36);
-    private static final double BEAM_TURN = Math.toRadians(60), BEAM_HEIGHT = Math.toRadians(11);
+    /** Over the Observatory as seen from the warp pad: north west, high enough to clear the roofs. */
+    private static final double TURN = Math.toRadians(-147), HEIGHT = Math.toRadians(40);
+    private static final double BEAM_TURN = Math.toRadians(60), BEAM_HEIGHT = Math.toRadians(27);
     static final int STEP = 5;
 
     private final ServerPlayer player;
