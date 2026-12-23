@@ -360,6 +360,16 @@ def spots(w, info, lo):
             "board_yaw": yaw(hx, hz, CX, CZ), "clock": r((clock[0] + .5, clock[1], clock[2] + .5)), "clock_yaw": 0.0, "lamps": lamps}
 
 
+def lanterns(w):
+    """One lantern of the hub's own by each tower's gate, for chapter 4: low enough to click, with room to stand under it."""
+    out = {}
+    for tower, (x, z) in {"neutral": (100, 80), "tideforge": (142, 102), "duskvale": (120, 140), "rootvale": (78, 118)}.items():
+        assert w.name(x, Y + 4, z) == "lantern", tower
+        assert all(w.name(x, Y + k, z) == "air" for k in range(4)) and w.name(x, Y - 1, z) != "air", tower
+        out[tower] = [x, Y + 4, z]
+    return out
+
+
 def looks(w, info):
     """Where the weekly looks stand: glowing mushrooms and snow drifts on open garden ground, icicles under the Observatory's gold band."""
     import random
@@ -427,7 +437,7 @@ if __name__ == "__main__":
     print("Tinselpeak's displays inside the plot", hit)
     if not args.check:
         lo, size, n = write(w, NBT)
-        SPOTS.write_text(json.dumps({**spots(w, info, lo), "looks": looks(w, info)}, indent=1) + "\n", encoding="utf8", newline="\n")
+        SPOTS.write_text(json.dumps({**spots(w, info, lo), "lanterns": lanterns(w), "looks": looks(w, info)}, indent=1) + "\n", encoding="utf8", newline="\n")
         print("wrote", NBT, NBT.stat().st_size, "bytes,", n, "cells, at", lo, "size", size)
         import pickle
         pickle.dump((w.a, w.names), open("cache/observatory.pkl", "wb"))     # for the pictures

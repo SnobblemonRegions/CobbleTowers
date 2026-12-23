@@ -14,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 /**
- * {@code /cobbletowers observatory dryrun | place [force] | undo [force] | status | reload}, for operators. {@code force} is asked for when something
+ * {@code /cobbletowers observatory dryrun | place [force] | undo [force] | status | lanterns | reload}, for operators. {@code force} is asked for when something
  * that is not the hub's own would be replaced, or lost on the way back.
  */
 final class ObservatoryCommand {
@@ -34,6 +34,14 @@ final class ObservatoryCommand {
                 .then(Commands.literal("undo").executes(c -> run(c, s -> undo(s, false)))
                         .then(Commands.literal("force").executes(c -> run(c, s -> undo(s, true)))))
                 .then(Commands.literal("status").executes(c -> run(c, ObservatoryCommand::status)))
+                .then(Commands.literal("lanterns").executes(c -> run(c, s -> {
+                    String lines = FallenStar.lanternLines(s.getServer());
+                    if (lines == null) throw new IOException("The Tower Hub has not been built here.");
+                    TowerLog.info("For config/ascensionlib-season.json: {}", lines);
+                    s.sendSuccess(() -> Component.literal("For config/ascensionlib-season.json (click to copy, also in the log): " + lines).withStyle(st -> st.withClickEvent(
+                            new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.COPY_TO_CLIPBOARD, lines))), false);
+                    return 1;
+                })))
                 .then(Commands.literal("reload").executes(c -> run(c, s -> {
                     FallenStar.reload();
                     say(s, "Read again: " + FallenStar.config());

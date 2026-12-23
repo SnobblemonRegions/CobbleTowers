@@ -97,6 +97,18 @@ public final class FallenStar {
         SEEN.clear();
     }
 
+    /** The four gate lanterns as the lines AscensionLib's config wants, or null without a hub. */
+    static String lanternLines(MinecraftServer s) {
+        Ground hub = hub(s);
+        if (hub == null) return null;
+        List<String> out = new ArrayList<>();
+        HubPlan.load().lanterns().forEach((tower, l) -> {
+            BlockPos at = hub.corner.offset(l[0], l[1], l[2]);
+            out.add("{\"id\":\"" + tower + "\",\"dimension\":\"" + hub.level.dimension().location() + "\",\"x\":" + at.getX() + ",\"y\":" + at.getY() + ",\"z\":" + at.getZ() + "}");
+        });
+        return "\"lanterns\": [" + String.join(", ", out) + "]";
+    }
+
     static int drawn() {
         return (hall == null ? 0 : hall.count()) + weather.count() + COMETS.values().stream().mapToInt(HubComet::count).sum();
     }
@@ -253,9 +265,16 @@ public final class FallenStar {
 
     public static double[] place(String id) {
         try {
-            Ground at = server == null ? null : observatory(server);
-            if (at == null || id == null) return null;
+            if (server == null || id == null) return null;
             HubPlan plan = HubPlan.load();
+            Ground at = observatory(server);
+            if (id.startsWith("lantern_")) {                 // these hang in the hub whether or not the Observatory stands
+                Ground hub = hub(server);
+                int[] l = plan.lanterns().get(id.substring("lantern_".length()));
+                if (hub == null || l == null || at != null && at.level != hub.level) return null;
+                return new double[] {hub.corner.getX() + l[0] + 0.5, hub.corner.getY() + l[1] - 4, hub.corner.getZ() + l[2] + 0.5};
+            }
+            if (at == null) return null;
             double[] p = switch (id) {
                 case "observatory" -> plan.door();
                 case "tamsin" -> plan.tamsin();
@@ -275,6 +294,7 @@ public final class FallenStar {
     public static String placeWorld() {
         try {
             Ground at = server == null ? null : observatory(server);
+            if (at == null && server != null) at = hub(server);
             return at == null ? null : at.level.dimension().location().toString();
         } catch (RuntimeException ex) {
             TowerLog.errorOnce("season-world", "Could not say which world the Observatory is in", ex);

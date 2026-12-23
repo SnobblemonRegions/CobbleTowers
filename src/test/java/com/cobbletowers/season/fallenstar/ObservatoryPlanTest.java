@@ -65,6 +65,17 @@ class ObservatoryPlanTest {
     }
 
     @Test
+    void everyGateHasItsLanternInTheHubItself() throws IOException {
+        BlockPlan hub = BlockPlan.read(ObservatoryPlanTest.class.getResourceAsStream("/data/cobbletowers/structure/tower_hub.nbt"));
+        java.util.Set<List<Integer>> lanterns = new java.util.HashSet<>();
+        for (int i = 0; i < hub.count(); i++) {
+            if (hub.palette().get(hub.state(i)).getString("Name").equals("minecraft:lantern")) lanterns.add(List.of(hub.x(i), hub.y(i), hub.z(i)));
+        }
+        assertEquals(java.util.Set.of("neutral", "tideforge", "duskvale", "rootvale"), PLAN.lanterns().keySet());
+        PLAN.lanterns().forEach((tower, l) -> assertTrue(lanterns.contains(List.of(l[0], l[1], l[2])), tower));
+    }
+
+    @Test
     void everyModelIsInTheJar() {
         for (String name : StarModels.names()) assertNotNull(HubPlan.class.getResource("/assets/cobbletowers/models/fallen_star/" + name + ".json"), name);
         for (var list : List.of(PLAN.mushrooms(), PLAN.drifts(), PLAN.icicles())) for (var p : list) assertTrue(StarModels.names().contains(p.model()), p.model());

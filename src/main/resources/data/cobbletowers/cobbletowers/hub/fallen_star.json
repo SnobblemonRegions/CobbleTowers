@@ -220,6 +220,28 @@
    "plaque_yaw": 65.0
   }
  ],
+ "lanterns": {
+  "neutral": [
+   100,
+   52,
+   80
+  ],
+  "tideforge": [
+   142,
+   52,
+   102
+  ],
+  "duskvale": [
+   120,
+   52,
+   140
+  ],
+  "rootvale": [
+   78,
+   52,
+   118
+  ]
+ },
  "looks": {
   "mushrooms": [
    {
