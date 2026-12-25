@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -45,12 +44,12 @@ final class Stage {
     private Set<Integer> heard = new HashSet<>();
     private long ticks, spent, longest;
 
-    Stage(ServerLevel level, BlockPos corner, AABB hub) {
+    /** @param dimmer the hub's light; it outlives the stage, see {@link HubDimmer#release} */
+    Stage(ServerLevel level, BlockPos corner, HubDimmer dimmer) {
         this.level = level;
         this.corner = corner;
         this.props = new StageProps(level, corner);
-        double[] c = HubPlan.load().centre();
-        this.dimmer = new HubDimmer(level, hub, HubWeather.place(corner, new double[] {c[0] + 0.5, c[1], c[2] + 0.5}));
+        this.dimmer = dimmer;
     }
 
     boolean of(ServerLevel other, BlockPos at) {
@@ -195,12 +194,12 @@ final class Stage {
 
     /** Whether anything still has to go back to what it was. */
     boolean busy() {
-        return dimmer.busy() || rockets.any();
+        return rockets.any();
     }
 
-    /** Takes everything down at once and gives the light back. */
+    /** Takes everything down at once; the light comes back on its own. */
     void destroy() {
-        dimmer.clear();
+        dimmer.release();
         rockets.clear();
         props.destroy();
         skies.values().forEach(StageSky::destroy);

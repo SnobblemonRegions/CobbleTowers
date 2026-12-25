@@ -24,12 +24,13 @@ import net.minecraft.world.phys.Vec3;
  */
 final class HubDimmer {
 
-    private static final int CHUNKS_A_TICK = 1, WORK_A_TICK = 2;
+    private static final int CHUNKS_A_TICK = 1, BACK_A_TICK = 2, WORK_A_TICK = 2;
 
     private final ServerLevel level;
     private final Vec3 middle;
     private final List<ChunkPos> chunks = new ArrayList<>();
     private final Map<Long, ClientboundLightUpdatePacket> dimmed = new HashMap<>();
+    private final Map<Long, ClientboundLightUpdatePacket> trueLight = new HashMap<>();      // of this tick, for everybody who gets it back
     private final Map<UUID, Told> told = new HashMap<>();
     private double lights = 1;
 
@@ -74,6 +75,7 @@ final class HubDimmer {
 
     void tick() {
         int work = WORK_A_TICK;
+        trueLight.clear();
         for (Iterator<Told> it = told.values().iterator(); it.hasNext();) {
             Told t = it.next();
             if (t.player.hasDisconnected() || t.player.serverLevel() != level) {
@@ -88,9 +90,9 @@ final class HubDimmer {
                     t.dark.remove(key);
                     continue;
                 }
-                if (sent >= CHUNKS_A_TICK || t.dark.contains(key) != t.leaving) continue;
+                if (sent >= (t.leaving ? BACK_A_TICK : CHUNKS_A_TICK) || t.dark.contains(key) != t.leaving) continue;
                 if (t.leaving) {
-                    t.player.connection.send(bright(c));
+                    t.player.connection.send(trueLight.computeIfAbsent(key, k -> bright(c)));
                     t.dark.remove(key);
                 } else {
                     ClientboundLightUpdatePacket packet = dimmed.get(key);
@@ -109,15 +111,9 @@ final class HubDimmer {
         }
     }
 
-    /** Everybody's true light at once: for a stop in the middle of a show. */
-    void clear() {
-        Map<Long, ClientboundLightUpdatePacket> once = new HashMap<>();
-        for (Told t : told.values()) {
-            if (t.player.hasDisconnected() || t.player.serverLevel() != level) continue;
-            for (ChunkPos c : chunks) if (t.dark.contains(c.toLong()) && t.player.getChunkTrackingView().contains(c)) t.player.connection.send(once.computeIfAbsent(c.toLong(), k -> bright(c)));
-        }
-        told.clear();
-        dimmed.clear();
+    /** The stage is gone, in the middle of a show perhaps: everybody gets the true light back over the next seconds. Whoever has this ticks it until then. */
+    void release() {
+        show(1, List.of());
     }
 
     private ClientboundLightUpdatePacket bright(ChunkPos c) {

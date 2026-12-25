@@ -2,6 +2,7 @@ package com.cobbletowers.season.fallenstar;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** What the treats decide, without the game: whom the fire may heal, and when the hub's hour of fireworks strikes. */
@@ -12,6 +13,12 @@ final class TreatRules {
     static final int HEAL_EVERY = 1200, WARM = 40;
     static final double NEAR = 6;
 
+    /** Snowballs from the pile, for one player in an hour: enough to play, too few to store. */
+    static final int SNOW = 64, SNOW_HOUR = 72_000;
+
+    private record Snow(int since, int taken) {}
+
+    private final Map<UUID, Snow> snow = new HashMap<>();
     private final Map<UUID, Integer> healed = new HashMap<>(), came = new HashMap<>();
     private long hour = -1;
 
@@ -33,6 +40,28 @@ final class TreatRules {
 
     void gone(UUID player) {
         came.remove(player);
+    }
+
+    /** Whoever left the hub has to warm up again when they come back. */
+    void keep(Set<UUID> here) {
+        came.keySet().retainAll(here);
+    }
+
+    /** How many of the wanted snowballs somebody may still have; their hour begins with the first one. */
+    int snowballs(UUID player, int want, int tick) {
+        snow.values().removeIf(s -> tick - s.since >= SNOW_HOUR);
+        Snow s = snow.get(player);
+        return Math.clamp(SNOW - (s == null ? 0 : s.taken), 0, Math.max(0, want));
+    }
+
+    void took(UUID player, int count, int tick) {
+        if (count > 0) snow.merge(player, new Snow(tick, count), (a, b) -> new Snow(a.since, a.taken + b.taken));
+    }
+
+    /** Minutes until there are snowballs again, at least one. */
+    int snowIn(UUID player, int tick) {
+        Snow s = snow.get(player);
+        return s == null ? 1 : Math.max(1, (SNOW_HOUR - (tick - s.since) + 1199) / 1200);
     }
 
     /** True once at each full hour, never for the hour it was first asked in. */

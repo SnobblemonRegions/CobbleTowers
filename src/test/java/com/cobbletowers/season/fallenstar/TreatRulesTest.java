@@ -85,4 +85,33 @@ class TreatRulesTest {
             assertTrue(ends, name + ": the game cuts empty columns off a letter's end, and it would hang beside its place");
         }
     }
+
+    @Test
+    void warpingAwayAndBackDoesNotKeepSomebodyWarm() {
+        TreatRules rules = new TreatRules();
+        java.util.UUID a = new java.util.UUID(0, 1);
+        assertFalse(rules.mayHeal(a, 1, true, 100));
+        rules.keep(java.util.Set.of(a));
+        assertTrue(rules.mayHeal(a, 1, true, 100 + TreatRules.WARM));
+        rules.keep(java.util.Set.of());
+        assertFalse(rules.mayHeal(a, 1, true, 5000), "they have to warm up again");
+    }
+
+    @Test
+    void sixtyFourSnowballsInAnHour() {
+        TreatRules rules = new TreatRules();
+        java.util.UUID a = new java.util.UUID(0, 1), b = new java.util.UUID(0, 2);
+        int got = 0;
+        for (int tick = 1000; tick < 1000 + 72_000; tick += 100) {
+            int may = rules.snowballs(a, 16, tick);
+            rules.took(a, may, tick);
+            got += may;
+        }
+        assertEquals(TreatRules.SNOW, got);
+        assertEquals(0, rules.snowballs(a, 16, 1000 + 71_999));
+        assertEquals(1, rules.snowIn(a, 1000 + 71_999));
+        assertEquals(60, rules.snowIn(a, 1000));
+        assertEquals(16, rules.snowballs(b, 16, 2000), "each has their own");
+        assertEquals(16, rules.snowballs(a, 16, 1000 + 72_000), "a new hour");
+    }
 }

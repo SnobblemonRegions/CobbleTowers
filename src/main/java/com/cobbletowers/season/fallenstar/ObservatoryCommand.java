@@ -37,6 +37,10 @@ final class ObservatoryCommand {
                             new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.COPY_TO_CLIPBOARD, lines))), false);
                     return 1;
                 })))
+                .then(Commands.literal("keepers").executes(c -> run(c, s -> keepers(s, java.util.List.of(1, 2, 3, 4, 5, 6))))
+                        .then(Commands.literal("stop").executes(c -> run(c, s -> keepers(s, java.util.List.of()))))
+                        .then(Commands.argument("lamp", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 6))
+                                .executes(c -> run(c, s -> keepers(s, java.util.List.of(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "lamp")))))))
                 .then(Commands.literal("reload").executes(c -> run(c, s -> {
                     FallenStar.reload();
                     say(s, "Read again: " + FallenStar.config());
@@ -54,6 +58,13 @@ final class ObservatoryCommand {
             context.getSource().sendFailure(Component.literal("That failed; the log says why."));
         }
         return 0;
+    }
+
+    private static int keepers(CommandSourceStack source, java.util.List<Integer> who) throws IOException {
+        String no = FallenStar.askPass(who);
+        if (no != null) throw new IOException(no);
+        say(source, who.isEmpty() ? "They are gone." : "Look up from the hub, over the Observatory: " + who.size() + " pass by, " + KeeperPass.PASS / 1000 + " seconds each. Lit or not does not matter here.");
+        return 1;
     }
 
     private static void say(CommandSourceStack source, String text) {

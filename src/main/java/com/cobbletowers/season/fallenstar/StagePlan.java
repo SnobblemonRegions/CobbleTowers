@@ -184,6 +184,11 @@ final class StagePlan {
         return show.beat() == FinaleShow.Beat.DOORS || show.beat() == FinaleShow.Beat.GATHER || show.beat() == FinaleShow.Beat.KEEPERS;
     }
 
+    /** Whether this one of many moves in this tick, when each moves once in so many ticks. */
+    static boolean turn(int i, int tick, int every) {
+        return Math.floorMod(tick - i, every) == 0;
+    }
+
     /** How far the paper lanterns have risen, 0 to 1. */
     static double lift(FinaleShow show, long now) {
         double p = show.part(now);

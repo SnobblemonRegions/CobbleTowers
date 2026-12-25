@@ -7,6 +7,7 @@ import com.cobbletowers.battle.cobblemon.PartyStorage;
 import com.cobbletowers.runtime.TowerRuns;
 import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
@@ -19,6 +20,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -38,7 +43,8 @@ import org.joml.Vector3f;
  */
 public final class Treats {
 
-    private static final int SNOWBALLS = 16, PILE_EVERY = 100, STARS_A_TICK = 3;
+    private static final int SNOWBALLS = 16, PILE_EVERY = 100, BURSTS_A_TICK = 4;
+    private static final double STAR_SEEN = 16, PUFF_SEEN = 32;
     private static final Vector3f GOLD = new Vector3f(1f, 0.84f, 0.36f);
 
     /** Where snowballs burst now; null while they do not. Read in the snowball's own tick, on the server thread. */
@@ -65,6 +71,9 @@ public final class Treats {
     void show(ServerLevel level, BlockPos corner, AABB hub, IntPredicate on, boolean night, boolean show, boolean heals, List<ServerPlayer> here, Predicate<UUID> calm) {
         HubPlan.Treats at = HubPlan.load().treats();
         boolean snow = on.test(TreatRules.SNOWBALL), burn = on.test(TreatRules.BONFIRE) || show, shine = on.test(TreatRules.BEAM) && night && !show;
+        Set<UUID> ids = new HashSet<>();
+        here.forEach(p -> ids.add(p.getUUID()));
+        rules.keep(ids);
         truce = snow ? level : null;
         truceIn = hub;
         calmly = calm;
@@ -144,7 +153,15 @@ public final class Treats {
         }
         piled.values().removeIf(t -> tick - t >= PILE_EVERY);
         piled.put(player.getUUID(), tick);
-        if (!player.getInventory().add(new ItemStack(Items.SNOWBALL, SNOWBALLS - have))) {
+        int may = rules.snowballs(player.getUUID(), SNOWBALLS - have, tick);
+        if (may <= 0) {
+            player.displayClientMessage(Component.literal("That was a lot of snow! Come back in " + rules.snowIn(player.getUUID(), tick) + " min."), true);
+            return;
+        }
+        ItemStack snow = new ItemStack(Items.SNOWBALL, may);
+        player.getInventory().add(snow);                      // what does not fit stays in the stack
+        rules.took(player.getUUID(), may - snow.getCount(), tick);
+        if (snow.getCount() == may) {
             player.displayClientMessage(Component.literal("Your inventory is full."), true);
             return;
         }
@@ -163,30 +180,47 @@ public final class Treats {
         return true;
     }
 
-    /** A star drawn in gold dust across the way it flew, and a puff of sparks. When many burst at once only the first few are whole stars. */
+    /** A star drawn in gold dust across the way it flew, and a puff of sparks. One whole star a tick, for those near it, in one packet; of many
+     * bursts at once the rest are puffs, or nothing. */
     private static void stars(ServerLevel level, Vec3 at, Vec3 way) {
         int tick = level.getServer().getTickCount();
         if (tick != burstTick) {
             burstTick = tick;
             bursts = 0;
         }
-        boolean whole = bursts++ < STARS_A_TICK;
-        if (bursts > STARS_A_TICK * 4) return;
+        boolean whole = bursts++ == 0;
+        if (bursts > BURSTS_A_TICK) return;
         Vec3 back = way.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : way.normalize().scale(-1);
         Vec3 right = back.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 up = right.cross(back).normalize(), c = at.add(back.scale(0.35));
-        DustParticleOptions gold = new DustParticleOptions(GOLD, 1.3f);
+        ClientboundLevelParticlesPacket few = puff(c, 3), puff = puff(c, 9);
+        ClientboundBundlePacket star = null;
         for (ServerPlayer p : level.players()) {
-            if (p.distanceToSqr(at) > 40 * 40) continue;
-            boolean calm = calmly.test(p.getUUID());
-            level.sendParticles(p, ParticleTypes.FIREWORK, false, c.x, c.y, c.z, calm ? 3 : 9, 0.1, 0.1, 0.1, 0.07);
-            if (whole && !calm) for (double[] q : TreatRules.star(0.75)) {
-                Vec3 v = c.add(right.scale(q[0])).add(up.scale(q[1]));
-                level.sendParticles(p, gold, false, v.x, v.y, v.z, 1, 0, 0, 0, 0);
+            double far = p.distanceToSqr(at);
+            if (far > PUFF_SEEN * PUFF_SEEN) continue;
+            if (calmly.test(p.getUUID())) {
+                p.connection.send(few);
+            } else if (whole && far <= STAR_SEEN * STAR_SEEN) {
+                if (star == null) {
+                    DustParticleOptions gold = new DustParticleOptions(GOLD, 1.3f);
+                    List<Packet<? super ClientGamePacketListener>> all = new ArrayList<>(List.of(puff));
+                    for (double[] q : TreatRules.star(0.75)) {
+                        Vec3 v = c.add(right.scale(q[0])).add(up.scale(q[1]));
+                        all.add(new ClientboundLevelParticlesPacket(gold, false, v.x, v.y, v.z, 0, 0, 0, 0, 1));
+                    }
+                    star = new ClientboundBundlePacket(all);
+                }
+                p.connection.send(star);
+            } else {
+                p.connection.send(puff);
             }
         }
         if (whole) level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.2f + level.random.nextFloat() * 0.6f);
+    }
+
+    private static ClientboundLevelParticlesPacket puff(Vec3 c, int count) {
+        return new ClientboundLevelParticlesPacket(ParticleTypes.FIREWORK, false, c.x, c.y, c.z, 0.1f, 0.1f, 0.1f, 0.07f, count);
     }
 
     // ---- the fire --------------------------------------------------------------------------------------------------------------------------------

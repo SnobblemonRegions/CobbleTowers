@@ -127,4 +127,20 @@ class StagePlanTest {
         assertEquals(0, StagePlan.dim(0, 0.34, 60));
         for (int l = 1; l < 16; l++) assertEquals(l, StagePlan.dim(l, 1, 60));
     }
+
+    @Test
+    void theLanternsTakeTurns() {
+        for (int every : new int[] {10, 40}) {
+            int[] moved = new int[28];
+            for (int tick = 0; tick < every; tick++) {
+                int now = 0;
+                for (int i = 0; i < 28; i++) if (StagePlan.turn(i, tick, every)) {
+                    now++;
+                    moved[i]++;
+                }
+                assertTrue(now <= 3, now + " in one tick");
+            }
+            for (int m : moved) assertEquals(1, m);
+        }
+    }
 }

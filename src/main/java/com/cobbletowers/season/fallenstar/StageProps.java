@@ -68,10 +68,10 @@ final class StageProps {
         }
     }
 
-    /** Every {@link #STEP} ticks. */
+    /** Every tick; the lanterns take turns in it, the rest moves every {@link #STEP} ticks. */
     void go(FinaleShow show, long now, int tick) {
-        if (tick % STEP != 0) return;
         if (lanterns != null) lanterns.lift(StagePlan.lift(show, now), tick);
+        if (tick % STEP != 0) return;
         if (beams != null) beams.shine(show, now);
         if (star != null) star.come(Math.max(0, StagePlan.homeStar(show, now)), tick);
     }
@@ -111,35 +111,29 @@ final class StageProps {
                 all.add(e);
             }
             this.middle = middle;
-            place(lift, 0);
+            for (int i = 0; i < all.size(); i++) place(i, lift, 0);
             all.forEach(e -> e.setTeleportDuration(STEP));
             attach(level, middle);
         }
 
-        private void place(double lift, int tick) {
-            for (int i = 0; i < all.size(); i++) {
-                double own = Math.min(1, lift * (0.85 + 0.3 * ((i * 37 % 28) / 28.0))), up = own * own * (2 - own) * HIGH, wide = 0.15 + 4 * own;
-                double t = tick / 20.0 * 0.5 + i * 2.1;
-                // it turns to whoever looks, so only its height may be a translation; the drift is a real move
-                Vec3 home = at(plan.treats().paper().get(i)).subtract(middle).add(0, 1.6, 0);
-                all.get(i).setOffset(home.add(Math.sin(t) * wide, up + Math.sin(t * 1.7) * 0.12, Math.cos(t * 0.8) * wide));
-                all.get(i).setTextOpacity(opacity(1 - StagePlan.ease(0.85, 1, lift)));
-            }
+        private void place(int i, double lift, int tick) {
+            double own = Math.min(1, lift * (0.85 + 0.3 * ((i * 37 % 28) / 28.0))), up = own * own * (2 - own) * HIGH, wide = 0.15 + 4 * own;
+            double t = tick / 20.0 * 0.5 + i * 2.1;
+            // it turns to whoever looks, so only its height may be a translation; the drift is a real move
+            Vec3 home = at(plan.treats().paper().get(i)).subtract(middle).add(0, 1.6, 0);
+            all.get(i).setOffset(home.add(Math.sin(t) * wide, up + Math.sin(t * 1.7) * 0.12, Math.cos(t * 0.8) * wide));
+            all.get(i).setTextOpacity(opacity(1 - StagePlan.ease(0.85, 1, lift)));
         }
 
+        /** Two or three of them each tick, so that a full hub never gets all of them at once. */
         void lift(double lift, int tick) {
-            if (lift <= 0) {                                  // half an hour of waiting: a slow breath every second look, no more
-                if (tick % BREATH != 0) return;
-                for (int i = 0; i < all.size(); i++) {
-                    all.get(i).setInterpolationDuration(BREATH);
-                    all.get(i).setTranslation(new Vector3f(0, (tick / BREATH + i) % 2 * 0.16f, 0));
-                    all.get(i).startInterpolation();
-                }
-                return;
-            }
-            place(lift, tick);
-            for (TextDisplayElement e : all) {
-                e.setInterpolationDuration(STEP);
+            boolean waits = lift <= 0;                        // half an hour of it: only a slow breath
+            for (int i = 0; i < all.size(); i++) {
+                if (!StagePlan.turn(i, tick, waits ? BREATH : STEP)) continue;
+                TextDisplayElement e = all.get(i);
+                e.setInterpolationDuration(waits ? BREATH : STEP);
+                if (waits) e.setTranslation(new Vector3f(0, (tick / BREATH + i) % 2 * 0.16f, 0));
+                else place(i, lift, tick);
                 e.startInterpolation();
             }
         }

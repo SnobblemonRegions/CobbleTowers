@@ -46,11 +46,15 @@ public final class FallenStar {
     private static FinaleShow show = FinaleShow.NONE;
     private static Sparks sparks = new Sparks();
     private static Stage stage;
+    private static HubDimmer dimmer;                        // stays after the stage until everybody has the light back
+    private static KeeperPass pass = KeeperPass.NONE, asked = KeeperPass.NONE;      // the evening's, or the one staff asked for
+    private static final Map<UUID, StageSky> PASSES = new HashMap<>();
     private static List<ServerPlayer> hereNow = List.of();      // who was in the hub at the last look
     private static boolean dark;                            // the lamps' blocks have been put out since the season went off
     private static final Part HALL = new Part("the lamps", FallenStar::dropHall), WEATHER = new Part("the hub's looks", FallenStar::dropWeather),
             COMET = new Part("the comet", FallenStar::dropComets), CLIMB = new Part("the word about climbs", () -> { }), TREATS = new Part("the lamps' treats", FallenStar::dropTreats),
-            SPARKS = new Part("the finale's sparks", FallenStar::dropSparks), STAGE = new Part("the finale's stage", FallenStar::dropStage), HUB = new Part("the hub", FallenStar::clear);
+            SPARKS = new Part("the finale's sparks", FallenStar::dropSparks), STAGE = new Part("the finale's stage", FallenStar::dropStage),
+            LIGHT = new Part("the hub's dimmed light", () -> dimmer = null), PASS = new Part("the Keepers' evening", FallenStar::dropPasses), HUB = new Part("the hub", FallenStar::clear);
     /** Asked for one look: with a hundred players in the hub everybody still has a turn in {@link #ASK} ticks. */
     private static final int ASKS = 20, REVIEW = 600;
     private static Map<UUID, Object> audience = Map.of();   // who sees what; the pieces only some may see are gone through when it changes
@@ -105,6 +109,9 @@ public final class FallenStar {
         show = FinaleShow.NONE;
         sparks = new Sparks();
         stage = null;
+        dimmer = null;
+        pass = asked = KeeperPass.NONE;
+        PASSES.clear();
         hereNow = List.of();
         HubSky.forget();
         SEEN.clear();
@@ -112,7 +119,7 @@ public final class FallenStar {
         day = SeasonDay.NONE;
         dark = false;
         audience = Map.of();
-        for (Part p : List.of(HALL, WEATHER, COMET, CLIMB, TREATS, SPARKS, STAGE, HUB)) p.reset();
+        for (Part p : List.of(HALL, WEATHER, COMET, CLIMB, TREATS, SPARKS, STAGE, LIGHT, PASS, HUB)) p.reset();
         server = null;
     }
 
@@ -124,6 +131,7 @@ public final class FallenStar {
         TREATS.takeDown();
         SPARKS.takeDown();
         STAGE.takeDown();
+        PASS.takeDown();
         show = FinaleShow.NONE;
         hereNow = List.of();
         SEEN.clear();
@@ -163,6 +171,13 @@ public final class FallenStar {
         if (old != null) old.destroy();
     }
 
+    private static void dropPasses() {
+        List<StageSky> old = List.copyOf(PASSES.values());
+        PASSES.clear();
+        pass = asked = KeeperPass.NONE;
+        old.forEach(StageSky::destroy);
+    }
+
     private static void dropComets() {
         List<HubComet> old = List.copyOf(COMETS.values());
         COMETS.clear();
@@ -182,7 +197,7 @@ public final class FallenStar {
     }
 
     static int drawn() {
-        return (hall == null ? 0 : hall.count()) + weather.count() + treats.count() + sparks.count() + (stage == null ? 0 : stage.count()) + COMETS.values().stream().mapToInt(HubComet::count).sum();
+        return (hall == null ? 0 : hall.count()) + weather.count() + treats.count() + sparks.count() + (stage == null ? 0 : stage.count()) + PASSES.values().stream().mapToInt(StageSky::count).sum() + COMETS.values().stream().mapToInt(HubComet::count).sum();
     }
 
     private static void tick(MinecraftServer s) {
@@ -207,6 +222,18 @@ public final class FallenStar {
             if (show.beat() != FinaleShow.Beat.ROUND && sparks.any()) SPARKS.takeDown();
         }
         if (stage != null) STAGE.run(() -> stage.tick(show, (int) tick));
+        else if (dimmer != null) LIGHT.run(() -> {
+            dimmer.tick();
+            if (!dimmer.busy()) dimmer = null;
+        });
+        if (!PASSES.isEmpty()) PASS.run(() -> {
+            StagePlan.Sky sky = null;
+            for (StageSky p : PASSES.values()) {
+                if ((tick + p.player.getId()) % StageSky.STEP != 0 || p.player.hasDisconnected()) continue;
+                if (sky == null) sky = new StagePlan.Sky(null, 0, List.of(), List.of(), pass.at(System.currentTimeMillis()));
+                p.go(sky, 0, false, null, 0, calm(p.player.getUUID()));
+            }
+        });
         if (sparks.any() && tick % Sparks.STEP == 0) SPARKS.run(() -> sparks.tick(FallenStar::calm));
         if (HubSky.any() && tick % HubSky.STEP == 0) TREATS.run(HubSky::tick);
         if (treatsAt != null && treats.busy()) TREATS.run(() -> treats.tick(treatsIn, treatsAt));
@@ -302,11 +329,13 @@ public final class FallenStar {
         boolean review = tick % REVIEW < LOOK || !now.equals(audience);
         audience = now;
         hereNow = List.copyOf(here);
+        pass = passing();
         TREATS.run(() -> treats(hub, observatory, here));
         STAGE.run(() -> stage(hub, observatory, here));
         if (show.beat() == FinaleShow.Beat.ROUND && hub != null) SPARKS.run(() -> sparks.show(hub.level, hub.corner, observatory != null && observatory.level == hub.level, here));
         else if (sparks.any()) SPARKS.takeDown();
         COMET.run(() -> comets(here));
+        PASS.run(() -> passes(here));                       // after the comet, which hangs behind them
         if (here.isEmpty()) return;                         // nobody to show it to; what is drawn waits, and goes with its chunks
         HALL.run(() -> hall(s, observatory, here, review));
         WEATHER.run(() -> {
@@ -319,7 +348,7 @@ public final class FallenStar {
     private static void hall(MinecraftServer s, Ground at, List<ServerPlayer> here, boolean review) {
         if (hall != null && (at == null || hall.lost())) dropHall();
         if (at == null || SEEN.isEmpty() || !LampHall.loaded(at.level, at.corner)) return;
-        List<SeasonView.Lamp> lamps = java.util.Collections.max(SEEN.values(), java.util.Comparator.comparingLong(Seen::asked)).view.lamps();
+        List<SeasonView.Lamp> lamps = lamps();
         if (lamps.isEmpty()) return;
         if (hall == null) hall = new LampHall(at.level, at.corner, (id, n) -> SEEN.containsKey(id) && SEEN.get(id).view.metKeeper(n));
         long now = System.currentTimeMillis();
@@ -333,18 +362,57 @@ public final class FallenStar {
         if (here.stream().anyMatch(p -> p.serverLevel() == at.level && p.blockPosition().closerThan(middle, 22))) hall.light(due.owed().get(0));
     }
 
-    /** The stage stands while a show runs, and a moment longer until everybody has the hub's light back. */
+    /** The lamps as somebody in the hub was last told about them. */
+    private static List<SeasonView.Lamp> lamps() {
+        return SEEN.isEmpty() ? List.of() : java.util.Collections.max(SEEN.values(), java.util.Comparator.comparingLong(Seen::asked)).view.lamps();
+    }
+
+    private static KeeperPass passing() {
+        long now = System.currentTimeMillis();
+        if (!config.stage() || show.on() || PASS.broken()) return asked = KeeperPass.NONE;
+        if (asked.on(now)) return asked;
+        return KeeperPass.evening(day, lamps().stream().filter(SeasonView.Lamp::lit).map(SeasonView.Lamp::n).toList(), now);
+    }
+
+    /** Staff want to see the Keepers' evening now. Null when it runs, else why not. */
+    static String askPass(List<Integer> who) {
+        if (server == null || !SeasonBridge.enabled()) return "The season is off.";
+        if (!config.stage() || PASS.broken()) return "The stage is switched off.";
+        if (show.on()) return "The finale is running.";
+        asked = KeeperPass.once(who, System.currentTimeMillis() + 2000);
+        if (who.isEmpty()) asked = KeeperPass.NONE;
+        return null;
+    }
+
+    private static void passes(List<ServerPlayer> here) {
+        boolean on = pass.on(System.currentTimeMillis());
+        PASSES.values().removeIf(p -> {
+            if (on && p.of(p.player) && here.contains(p.player)) return false;
+            p.destroy();
+            return true;
+        });
+        if (on) for (ServerPlayer p : here) {
+            // their sky turns to night first
+            if (!PASSES.containsKey(p.getUUID()) && night(HubSky.seen(p), p.serverLevel())) PASSES.put(p.getUUID(), new StageSky(p));
+        }
+    }
+
+    /** The stage stands while a show runs, and a moment longer until its last rockets are gone. */
     private static void stage(Ground hub, Ground observatory, List<ServerPlayer> here) {
         if (stage != null && (hub == null || !stage.of(hub.level, hub.corner) || !show.on() && !stage.busy())) dropStage();
         if (hub == null || stage == null && !show.on()) return;
-        if (stage == null) stage = new Stage(hub.level, hub.corner, hub.area);
+        if (stage == null) {
+            double[] c = HubPlan.load().centre();
+            if (dimmer == null || !dimmer.of(hub.level)) dimmer = new HubDimmer(hub.level, hub.area, HubWeather.place(hub.corner, new double[] {c[0] + 0.5, c[1], c[2] + 0.5}));
+            stage = new Stage(hub.level, hub.corner, dimmer);
+        }
         stage.show(show, observatory != null && observatory.level == hub.level && observatory.corner.equals(hub.corner), here, FallenStar::calm);
     }
 
     private static void treats(Ground hub, Ground observatory, List<ServerPlayer> here) {
         boolean[] on = new boolean[7];
         for (int n = TreatRules.SNOWBALL; n <= TreatRules.GOLDEN; n++) on[n] = ready(n, hub, observatory) && SeasonBridge.treat(n);
-        boolean dark = show.dark() && !STAGE.broken();
+        boolean dark = show.dark() && !STAGE.broken() || pass.on(System.currentTimeMillis());
         Set<UUID> own = new HashSet<>();
         if (dark || on[TreatRules.GOLDEN]) for (ServerPlayer p : here) {
             HubSky.want(p, dark ? SkyClock.MIDNIGHT : SkyClock.SUNSET);
