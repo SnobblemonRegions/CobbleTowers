@@ -2,7 +2,7 @@ package com.cobbletowers.season.fallenstar;
 
 /**
  * How the comet over the hub looks. The model names are files of {@code tools/fallen_star/art.py}; the scale is for a picture 96 blocks away.
- * LARGE, CAUGHT and SHATTERED belong to the finale: they are named here so that the finale has its places ready, and nothing chooses them yet.
+ * The finale's star is drawn by {@link StageSky}, which takes over where this one hangs.
  */
 public enum CometLook {
     HIDDEN("", 0),
@@ -13,10 +13,7 @@ public enum CometLook {
     /** From week 8, at night. */
     BIG("comet_big", 30),
     /** From week 8, by day: the same comet, pale. */
-    DAY("comet_day", 30),
-    LARGE("comet_big", 75),
-    CAUGHT("comet_big", 75),
-    SHATTERED("comet_spark", 40);
+    DAY("comet_day", 30);
 
     private final String model;
     private final float scale;

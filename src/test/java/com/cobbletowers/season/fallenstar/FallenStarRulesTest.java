@@ -77,11 +77,6 @@ class FallenStarRulesTest {
         assertEquals(CometLook.TAIL, CometLook.of(week(3), true));
         assertEquals(CometLook.DAY, CometLook.of(week(8), false));
         assertEquals(CometLook.BIG, CometLook.of(week(12), true));
-        for (int w = 1; w <= 12; w++) {
-            for (boolean night : new boolean[] {true, false}) {
-                assertFalse(Set.of(CometLook.LARGE, CometLook.CAUGHT, CometLook.SHATTERED).contains(CometLook.of(week(w), night)), "the finale's looks wait");
-            }
-        }
     }
 
     @Test

@@ -40,8 +40,15 @@ public final class StarModels {
         };
     }
 
+    /** The light of each lamp and its Keeper, as {@code art.py} draws them. */
+    static final int[] HUES = {0xC9A2FF, 0xA6E4FF, 0xFFAE5C, 0xFFEEB0, 0xFFD35E, 0xA9B8FF};
+
     static Component letter(String name) {
-        return Component.literal(String.valueOf((char) (0xE000 + LETTERS.indexOf(name)))).withStyle(s -> s.withFont(FONT).withColor(0xFFFFFF));
+        return letter(name, 0xFFFFFF);
+    }
+
+    static Component letter(String name, int tint) {
+        return Component.literal(String.valueOf((char) (0xE000 + LETTERS.indexOf(name)))).withStyle(s -> s.withFont(FONT).withColor(tint));
     }
 
     static List<String> names() {
