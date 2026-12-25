@@ -117,7 +117,7 @@ public final class RentalPartyService {
             cards.add(new PartyJournalEntry.LentCard(team.ids().get(i), team.sets().get(i).id().toString(), team.god().get(i)));
         }
         store.put(new PartyJournalEntry(player.getUUID(), runId, plan.originals(), team.ids(), cards));
-        store.checkpoint(server);
+        store.checkpointNow(server);
 
         try {
             if (!plan.originals().isEmpty()) {

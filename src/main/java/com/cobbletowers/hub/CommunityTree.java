@@ -150,7 +150,12 @@ public final class CommunityTree {
      */
     public static void install() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (server.getTickCount() % EVERY == 0) christmasPass(server);
+            if (server.getTickCount() % EVERY != 0) return;
+            try {
+                christmasPass(server);
+            } catch (RuntimeException ex) {
+                com.cobbletowers.TowerLog.errorOnce("christmas-pass", "The Christmas boxes could not be given", ex);
+            }
         });
     }
 

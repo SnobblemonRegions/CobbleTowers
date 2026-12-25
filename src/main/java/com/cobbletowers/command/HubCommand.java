@@ -43,6 +43,10 @@ public final class HubCommand {
 
     private static int build(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
+        if (com.cobbletowers.season.fallenstar.ObservatoryStore.get(source.getServer()).stage() != com.cobbletowers.season.fallenstar.ObservatoryStore.Stage.NONE) {
+            source.sendFailure(Component.literal("The Observatory stands. Take it away first: /cobbletowers observatory undo"));
+            return 0;
+        }
         ServerLevel level = source.getLevel();
         HubLayout layout = HubLayout.load();
         BlockPos stand = BlockPos.containing(source.getPosition());

@@ -93,7 +93,7 @@ public final class PartyJournalService {
 
         // The whole safety argument: written and flushed before a single Pokemon moves.
         store.put(new PartyJournalEntry(player.getUUID(), runId, plan.originals()));
-        store.checkpoint(server);
+        store.checkpointNow(server);
 
         Map<UUID, Slot> from = new HashMap<>();
         for (Original original : plan.originals()) from.put(original.pokemon(), original.slot());

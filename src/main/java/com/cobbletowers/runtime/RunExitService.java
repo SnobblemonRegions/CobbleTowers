@@ -28,7 +28,7 @@ import net.minecraft.world.level.Level;
  */
 public final class RunExitService {
 
-    private static final int SWEEP_EVERY_TICKS = 20;
+    private static final int SWEEP_EVERY_TICKS = 20, PRUNE_EVERY_TICKS = 72_000;
     private static int ticks;
 
     /** Operators in creative or spectator whose own run ended; they go home like anyone else. In memory only. */
@@ -43,6 +43,13 @@ public final class RunExitService {
                 sweep(server, System.currentTimeMillis());
             } catch (RuntimeException ex) {
                 TowerLog.error("The tower exit sweep failed", ex);
+            }
+            if (ticks % PRUNE_EVERY_TICKS == 0) {
+                try {
+                    TowerRuns.prune(server, System.currentTimeMillis());
+                } catch (RuntimeException ex) {
+                    TowerLog.error("Old tower runs could not be retired", ex);
+                }
             }
         });
     }
