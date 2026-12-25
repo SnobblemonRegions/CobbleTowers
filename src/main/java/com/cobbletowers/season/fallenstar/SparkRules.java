@@ -3,15 +3,16 @@ package com.cobbletowers.season.fallenstar;
 import java.util.List;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
+import net.minecraft.world.phys.Vec3;
 
-/** The rules of the sparks: where the next one falls, when one is picked up, and which lamp takes it. Without the game, in blocks. */
+/** The rules of the sparks: where the next one falls, when one is picked up, and which lamp takes it. In blocks. */
 final class SparkRules {
 
     /** So many lie about for each player; the next one falls a little later. */
     static final int LYING = 3, FALL = 26, NEXT = 30;
     /** AscensionLib may say "too soon"; the spark is kept and offered again. */
     static final int AGAIN = 10;
-    private static final double TAKE = 1.7, GIVE = 3.6;
+    private static final double TAKE = 1.7, GIVE = 5;
 
     private SparkRules() {}
 
@@ -35,12 +36,31 @@ final class SparkRules {
         return Math.hypot(spark[0] - x, spark[2] - z) <= TAKE && Math.abs(spark[1] - y) < 2.5;
     }
 
-    /** The lamp somebody stands at, counted from its foot, or -1. */
+    /** The nearest lamp within reach of somebody, counted from its foot, or -1. */
     static int lamp(List<double[]> lamps, double x, double y, double z) {
+        int best = -1;
+        double least = GIVE;
         for (int i = 0; i < lamps.size(); i++) {
             double[] l = lamps.get(i);
-            if (Math.hypot(l[0] - x, l[2] - z) <= GIVE && Math.abs(l[1] - y) < 3.5) return i;
+            double d = Math.hypot(l[0] - x, l[2] - z);
+            if (d <= least && Math.abs(l[1] - y) < 3.5) {
+                least = d;
+                best = i;
+            }
         }
-        return -1;
+        return best;
+    }
+
+    /** How fast somebody runs, in blocks a tick, smoothed; a jump up is left out, and a warp is no speed. */
+    static Vec3 speed(Vec3 before, Vec3 now) {
+        double fast = Math.hypot(now.x, now.z);
+        if (fast > 1.2) return Vec3.ZERO;
+        if (fast < 0.01) return Vec3.ZERO;                    // who stands has it at once where it belongs
+        return new Vec3((before.x + now.x) / 2, 0, (before.z + now.z) / 2);
+    }
+
+    /** For how many ticks to look ahead. @param own what the drawing itself takes @param latency there and back, in thousandths of a second */
+    static double lead(int own, int latency) {
+        return own + Math.clamp(latency, 0, 250) / 50.0;
     }
 }

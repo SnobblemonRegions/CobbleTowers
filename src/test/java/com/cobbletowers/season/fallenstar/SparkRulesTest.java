@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class SparkRulesTest {
@@ -49,6 +50,24 @@ class SparkRulesTest {
         assertEquals(1, SparkRules.lamp(lamps, 17.5, 48, 1));
         assertEquals(-1, SparkRules.lamp(lamps, 10, 48, 0));
         assertEquals(-1, SparkRules.lamp(lamps, 0, 61, 0), "from the roof walk");
+    }
+
+    @Test
+    void theMoonLampTakesASparkFromRightBeforeIt() {
+        assertEquals(0, SparkRules.lamp(List.of(new double[] {-886.5, 3, -2432.5}), -883.5, 3, -2434.5));
+        assertEquals(1, SparkRules.lamp(List.of(new double[] {4, 0, 0}, new double[] {-2, 0, 0}), 0, 0, 0), "the nearer of two");
+    }
+
+    @Test
+    void aCarriedSparkIsSentAheadOfARunnerOnly() {
+        Vec3 run = new Vec3(0.28, 0.4, 0), v = Vec3.ZERO;
+        for (int i = 0; i < 12; i++) v = SparkRules.speed(v, run);
+        assertEquals(0.28, v.x, 0.001);
+        assertEquals(0, v.y, "a jump is not followed ahead");
+        assertEquals(Vec3.ZERO, SparkRules.speed(v, Vec3.ZERO), "back at once when they stop");
+        assertEquals(Vec3.ZERO, SparkRules.speed(v, new Vec3(40, 0, 3)), "a warp");
+        assertEquals(7, SparkRules.lead(5, 100));
+        assertEquals(10, SparkRules.lead(5, 9000), "a bad line does not throw it away");
     }
 
     @Test

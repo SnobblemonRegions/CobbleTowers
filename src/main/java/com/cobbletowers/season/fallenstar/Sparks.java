@@ -1,7 +1,6 @@
 package com.cobbletowers.season.fallenstar;
 
 import com.cobbletowers.battle.cobblemon.PartyStorage;
-import eu.pb4.polymer.virtualentity.api.VirtualEntityUtils;
 import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -101,7 +100,7 @@ final class Sparks {
         private final Vec3 middle;
         private final Map<Integer, Lying> lying = new HashMap<>();
         private final List<TextDisplayElement> marks = new ArrayList<>();
-        private TextDisplayElement carried;
+        private Carried carried;
         private int ticks, nextFall, offer;
 
         /** @param beam a thin ray over it, so that it is found across the plaza */
@@ -182,11 +181,7 @@ final class Sparks {
         }
 
         private void carry() {
-            // it hangs on the player's head and turns with the look of its only viewer, so its place before the right shoulder needs no more packets
-            carried = upright("spark", Vec3.ZERO, 0.62f, 0.62f);
-            carried.setTranslation(new Vector3f(0.55f, -0.5f, -1.1f));
-            carried.ignorePositionUpdates();
-            VirtualEntityUtils.addVirtualPassenger(player, carried.getEntityId());
+            carried = new Carried(player);
             for (double[] l : lamps) {
                 TextDisplayElement m = upright("arrow", from(l).add(0, 6.6, 0), 1.1f, 1.4f);
                 m.setSeeThrough(true);                        // the lamps stand in a hall; the way there shows through its walls
@@ -197,6 +192,7 @@ final class Sparks {
         }
 
         private void hold() {
+            carried.go();
             if (ticks % 20 == 0) for (TextDisplayElement m : marks) {
                 m.setTranslation(new Vector3f(0, ticks % 40 == 0 ? 0 : -0.35f, 0));
                 m.startInterpolation();
@@ -220,10 +216,7 @@ final class Sparks {
         }
 
         private void putDown() {
-            if (carried != null) {
-                VirtualEntityUtils.removeVirtualPassenger(player, carried.getEntityId());
-                removeElement(carried);
-            }
+            if (carried != null) carried.destroy();
             carried = null;
             marks.forEach(this::removeElement);
             marks.clear();
@@ -231,9 +224,43 @@ final class Sparks {
 
         @Override
         public void destroy() {
-            if (carried != null) VirtualEntityUtils.removeVirtualPassenger(player, carried.getEntityId());
+            if (carried != null) carried.destroy();
             carried = null;
             super.destroy();
+        }
+    }
+
+    /**
+     * The spark a player carries. It cannot ride on them: Polymer tells the passengers of a player to everybody but that player. So it goes along with
+     * their eyes, and only its place there is sent. The turn costs nothing: its translation counts from the camera of its only viewer, to the right, a
+     * little down and ahead, so it always floats beside the crosshair and never on it.
+     */
+    private static final class Carried extends Showpiece {
+        private static final int GLIDE = 3;
+        private final ServerPlayer player;
+        private final TextDisplayElement star;
+        private Vec3 last, speed = Vec3.ZERO, ahead = Vec3.ZERO;
+
+        Carried(ServerPlayer player) {
+            super(id -> id.equals(player.getUUID()));
+            this.player = player;
+            last = player.position();
+            star = picture("spark", Vec3.ZERO, new Quaternionf(), 0.6f);
+            star.setBillboardMode(Display.BillboardConstraints.CENTER);
+            star.setTranslation(new Vector3f(0.65f, -0.4f, -1.3f));
+            star.setSeeThrough(true);                         // with the back to a wall it would stand in it
+            star.setTeleportDuration(GLIDE);
+            Eyes.open(this, player, null);
+        }
+
+        /** Every {@link #STEP} ticks. What the server knows is old by the time it is drawn, so whoever runs has it sent a little ahead of them. */
+        void go() {
+            Vec3 now = player.position();
+            speed = SparkRules.speed(speed, now.subtract(last).scale(1.0 / STEP));
+            last = now;
+            Vec3 want = speed.scale(SparkRules.lead(STEP + GLIDE, player.connection.latency()));
+            if (want.distanceToSqr(ahead) > 0.0025 || want.lengthSqr() == 0 && ahead.lengthSqr() > 0) star.setOffset(ahead = want);
+            tick();
         }
     }
 }
