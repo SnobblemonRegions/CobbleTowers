@@ -116,6 +116,18 @@ class Showpiece extends ElementHolder {
         return addElement(t);
     }
 
+    /** The game draws a letter with (nearly) no opacity as a solid one, so the least is a trace that its shader leaves out. */
+    static byte opacity(double alpha) {
+        return (byte) Math.clamp(Math.round(alpha * 255), 8, 255);
+    }
+
+    /** A picture that stands upright and turns to whoever looks. Its translation then counts from the one who looks: x to the right, z towards them. */
+    TextDisplayElement upright(String name, Vec3 offset, float width, float height) {
+        TextDisplayElement t = picture(name, offset, new Quaternionf(), width, height);
+        t.setBillboardMode(Display.BillboardConstraints.VERTICAL);
+        return t;
+    }
+
     static Component lettered(String text, int colour) {
         return Component.literal(text).withStyle(s -> s.withColor(colour));
     }

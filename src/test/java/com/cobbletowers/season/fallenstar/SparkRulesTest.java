@@ -52,14 +52,6 @@ class SparkRulesTest {
     }
 
     @Test
-    void theCarriedSparkFloatsBeforeTheRightShoulder() {
-        double[] south = SparkRules.shoulder(0);                 // looks to +z; the right hand is at -x
-        assertTrue(south[2] > 0.9 && south[0] < -0.4);
-        double[] west = SparkRules.shoulder(90);                 // looks to -x; the right hand is at -z
-        assertTrue(west[0] < -0.9 && west[2] < -0.4);
-    }
-
-    @Test
     void readsTheShowAndNeverThrows() {
         FinaleShow s = FinaleShow.parse("{\"beat\":\"round\",\"round\":2,\"since\":1000,\"endsAt\":5000,\"bar\":0.62,\"lit\":[4,1,2],\"ending\":\"caught\"}");
         assertTrue(s.on() && s.dark() && s.caught());

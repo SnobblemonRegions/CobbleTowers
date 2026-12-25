@@ -43,10 +43,4 @@ final class SparkRules {
         }
         return -1;
     }
-
-    /** Where a carried spark floats, from the top of the player's head: before the right shoulder, as they look. Minecraft's yaw. */
-    static double[] shoulder(float yaw) {
-        double a = Math.toRadians(yaw), fx = -Math.sin(a), fz = Math.cos(a);
-        return new double[] {fx * 1.05 - fz * 0.55, -0.55, fz * 1.05 + fx * 0.55};
-    }
 }

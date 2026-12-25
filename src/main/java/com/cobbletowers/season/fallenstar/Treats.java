@@ -5,9 +5,12 @@ import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.cobbletowers.TowerLog;
 import com.cobbletowers.battle.cobblemon.PartyStorage;
 import com.cobbletowers.runtime.TowerRuns;
+import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.IntPredicate;
@@ -209,43 +212,83 @@ public final class Treats {
         }
     }
 
-    /** Stones, logs and three flames that swell on their own. */
+    /** Stones, logs and smoke; the {@link Flames} are a thing of their own, for they send more. */
     private static final class Fire extends Showpiece {
         private static final float SCALE = 4f;
-        private static final int STEP = 7;
+        private static final int LOOK = 20;
+        private static final double NEAR = 80;
         private final ServerLevel level;
-        private final ItemDisplayElement[] flames = new ItemDisplayElement[3];
+        private final Flames flames;
         private int ticks;
 
         Fire(ServerLevel level, Vec3 at) {
             super(id -> true);
             this.level = level;
-            Vec3 foot = new Vec3(0, SCALE / 2, 0);
-            model("bonfire", foot, new Quaternionf().rotateY(-0.75f), SCALE, OUTDOORS);
-            for (int i = 0; i < 3; i++) {
-                flames[i] = model("bonfire_flame_" + (i + 1), foot, new Quaternionf(), SCALE, FULL);
-                flames[i].setInterpolationDuration(STEP);
-            }
+            model("bonfire", new Vec3(0, SCALE / 2, 0), new Quaternionf().rotateY(-0.75f), SCALE, OUTDOORS);
             attach(level, at);
+            flames = new Flames();
+            flames.attach(level, at);
         }
 
         @Override
         protected void onTick() {
-            if (++ticks % STEP != 0) return;
-            for (int i = 0; i < 3; i++) {
-                double t = ticks / 20.0 * (1.9 + i * 0.7) + i * 2;
-                float tall = (float) (1 + 0.13 * Math.sin(t) + 0.06 * Math.sin(t * 2.7)), wide = (float) (1 + 0.05 * Math.cos(t * 1.3));
-                flames[i].setScale(new Vector3f(SCALE * wide, SCALE * tall, SCALE * wide));
-                flames[i].setTranslation(new Vector3f(0, 6.7f / 16 * SCALE * (tall - 1), 0));       // it grows up from the embers, not from its middle
-                flames[i].startInterpolation();
-            }
+            if (++ticks % LOOK != 0) return;
             Vec3 at = getPos();
-            if (ticks % (STEP * 3) == 0) for (ServerPlayer p : level.players()) {
-                if (p.position().distanceToSqr(at) > 48 * 48) continue;
-                level.sendParticles(p, ParticleTypes.CAMPFIRE_COSY_SMOKE, false, at.x, at.y + 3.4, at.z, 0, 0, 0.05, 0, 1);
-                if (!calmly.test(p.getUUID())) level.sendParticles(p, ParticleTypes.FLAME, false, at.x, at.y + 1.8, at.z, 3, 0.4, 0.6, 0.4, 0.02);
+            flames.near.clear();
+            for (ServerPlayer p : level.players()) {
+                double far = p.position().distanceToSqr(at);
+                if (far < NEAR * NEAR) flames.near.add(p.getUUID());
+                if (far > 48 * 48) continue;
+                level.sendParticles(p, ParticleTypes.CAMPFIRE_COSY_SMOKE, false, at.x, at.y + 4.4, at.z, 0, 0, 0.05, 0, 1);
             }
-            if (ticks % (STEP * 9) == 0) level.playSound(null, at.x, at.y + 1, at.z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 1.4f, 0.9f);
+            flames.review();
+            if (ticks % (LOOK * 3) == 0) level.playSound(null, at.x, at.y + 1, at.z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 1.4f, 0.9f);
+        }
+
+        @Override
+        public void destroy() {
+            flames.destroy();
+            super.destroy();
+        }
+    }
+
+    /**
+     * The flames are drawn, eight frames that run round, as letters of the sky font: they give their own light and turn to whoever looks. One tall fire
+     * and two small ones before it, each at another frame, so three small packets every {@link #FRAME} ticks and only for those near enough.
+     */
+    private static final class Flames extends Showpiece {
+        private static final int FRAME = 3, FRAMES = 8;
+        private static final double FOOT = 0.4;
+        private static final float[][] FIRES = {{0, 3.6f, 4.8f, 0}, {-0.95f, 2.0f, 2.7f, 0.35f}, {1.0f, 1.7f, 2.3f, 0.55f}};      // right, wide, high, nearer
+        private final Set<UUID> near;
+        private final TextDisplayElement[] fires = new TextDisplayElement[FIRES.length];
+        private int ticks;
+
+        Flames() {
+            this(new HashSet<>());
+        }
+
+        private Flames(Set<UUID> near) {
+            super(near::contains);
+            this.near = near;
+            // from far to near, as the sky's pictures
+            picture("glow", new Vec3(0, 0.07, 0), new Quaternionf().rotateX((float) (-Math.PI / 2)), 10);
+            upright("glow", new Vec3(0, 2.6, 0), 8, 8).setTranslation(new Vector3f(0, 0, -0.9f));
+            for (int i = 0; i < FIRES.length; i++) {
+                float[] f = FIRES[i];
+                fires[i] = upright(frame(i), new Vec3(0, FOOT, 0), f[1], f[2]);
+                fires[i].setTranslation(new Vector3f(f[0], f[2] / 2, f[3]));
+            }
+        }
+
+        private String frame(int fire) {
+            return "fire_" + (1 + (ticks / FRAME + fire * 3) % FRAMES);
+        }
+
+        @Override
+        protected void onTick() {
+            if (++ticks % FRAME != 0 || near.isEmpty()) return;
+            for (int i = 0; i < fires.length; i++) fires[i].setText(StarModels.letter(frame(i)));
         }
     }
 

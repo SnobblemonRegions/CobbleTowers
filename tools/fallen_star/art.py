@@ -403,7 +403,7 @@ half = 2.5 + xx / 128 * 13
 a = np.clip(1 - (np.abs(yy - 15.5) / half) ** 2, 0, 1) * np.clip(1 - xx / 128, 0, 1) ** .7 * .27
 picture("beam", np.dstack([np.full(a.shape, 255.), np.full(a.shape, 243.), np.full(a.shape, 205.), np.where(a < .02, 0, a) * 255]))
 # ---- the lamps' treats ------------------------------------------------------------------------------------------------------------------------
-# The Big Bonfire: a ring of stones, crossed logs, embers; its flames are three models that swell and shrink on their own. Drawn at scale 2.4.
+# The Big Bonfire: a ring of stones, crossed logs, embers; its flames are drawn (see fire below), not built. Drawn at scale 4.
 m = Model().round(-8, 6.4, -7.3, "rock").round(-7.3, 4.6, -6.6, "ember")
 for k in range(8):
     a = math.radians(k * 45 + 11); x, z, s = 6.7 * math.cos(a), 6.7 * math.sin(a), 1.35 + .3 * (k % 3 == 0)
@@ -419,79 +419,14 @@ for x, z, t in ((-10.6, 0, "z"), (10.6, 0, "z"), (0, 10.6, "x")):               
     else:
         m.box(x - l, -8, z - 1.3, x + l, -5.6, z + 1.3, "wood").box(x - l + .2, -5.62, z - 1.05, x + l - .2, -5.3, z + 1.05, "moss")
 m.save("bonfire")
-for n, tongues in enumerate((((0, 0, 3.0, 5.5, "flame"), (0, 0, 2.0, 9.5, "flame"), (0, 0, 1.1, 12.5, "hot")),
-                             ((2.7, 1.3, 1.5, 4.0, "ember"), (-2.4, -1.7, 1.4, 5.2, "flame"), (-2.4, -1.7, .7, 7.0, "hot")),
-                             ((1.6, -2.7, 1.4, 5.6, "flame"), (1.6, -2.7, .7, 7.6, "hot"), (-1.8, 2.6, 1.5, 3.8, "ember")))):
-    m = Model()
-    for k, (x, z, r, h, t) in enumerate(tongues):
-        m.box(x - r, -6.7 + .03 * k, z - r, x + r, h - 6, z + r, t, ("y", (22.5, 45, -22.5)[(k + n) % 3], (x, 0, z)))
-    m.save(f"bonfire_flame_{n + 1}")
 # snowballs, ready to take: a heap with round ones on it
 m = Model().round(-8, 6.6, -6.2, "snow").round(-6.2, 4.9, -4.2, "snow")
 for k, (x, y, z, r) in enumerate(((0, -4.3, 0, 2.2), (-3.1, -4.6, 1.8, 1.7), (2.9, -4.6, 1.6, 1.8), (.3, -4.5, -3.2, 1.7), (4.9, -7.6, -4.4, 1.8), (-5.2, -7.6, -3.6, 1.6), (.2, -1.0, .2, 1.7))):
     m.box(x - r, y + .25 * r, z - r * .72, x + r, y + 1.75 * r, z + r * .72, "frost").box(x - r * .72, y, z - r * .7, x + r * .72, y + 2 * r, z + r * .7, "snow")
     m.box(x - r * .7, y + .27 * r, z - r, x + r * .7, y + 1.73 * r, z + r, "snow")
 m.save("snow_pile")
-# a paper lantern: light through paper, two dark hoops, a loop to carry it
-m = Model().round(-6, 3.1, -5, "wood").round(-5, 4.0, -3.2, "sand").round(-3.2, 4.8, 2.6, "hot").round(2.6, 4.0, 4.4, "sand").round(4.4, 3.1, 5.4, "wood")
-m.box(-.35, 5.4, -.35, .35, 7.6, .35, "wood").box(-.3, -9.6, -.3, .3, -6, .3, "red").box(-.8, -10.6, -.8, .8, -9.4, .8, "brass")
-m.save("paper_lantern")
-
 
 # ---- the finale -------------------------------------------------------------------------------------------------------------------------------
-def puffy(name, n, size, warm=0.):
-    """A star of real depth, cut from the drawn one: every step inward from its rim stands a little further out, in front and behind."""
-    im = comet.star(n) if n >= 26 else comet.star(26).resize((n, n), Image.BOX)
-    a = np.asarray(im).astype(float); on = a[..., 3] > 127
-    deep = np.zeros(on.shape, int); left = on.copy()
-    while left.any():
-        deep += left
-        left = left & np.roll(left, 1, 0) & np.roll(left, -1, 0) & np.roll(left, 1, 1) & np.roll(left, -1, 1)
-    out = np.dstack([a[..., :3] * (1 - warm) + np.array([255, 214, 110.]) * warm, np.full(on.shape, 255.)])
-    out[~on, :3] = (176, 92, 24)
-    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(TEX / f"{name}.png")
-    m, p, steps = Model(), size / n, (1, 2, 4)
-    for lay, need in enumerate(steps):
-        z = p * (1.0 + 1.25 * lay)
-        for y in range(n):
-            x = 0
-            while x < n:
-                if deep[y, x] < need:
-                    x += 1; continue
-                e = x
-                while e < n and deep[y, e] >= need:
-                    e += 1
-                u = lambda q: round(q * 16 / n, 4)
-                x0, x1, y1, y0 = -size / 2 + x * p, -size / 2 + e * p, size / 2 - y * p, size / 2 - (y + 1) * p
-                f = {"south": {"uv": [u(x), u(y), u(e), u(y + 1)], "texture": "#t"}, "north": {"uv": [u(e), u(y), u(x), u(y + 1)], "texture": "#t"},
-                     "west": {"uv": [u(x), u(y), u(x + 1), u(y + 1)], "texture": "#t"}, "east": {"uv": [u(e - 1), u(y), u(e), u(y + 1)], "texture": "#t"}}
-                if y == 0 or not (deep[y - 1, x:e] >= need).all():
-                    f["up"] = {"uv": [u(x), u(y), u(e), u(y + 1)], "texture": "#t"}
-                if y == n - 1 or not (deep[y + 1, x:e] >= need).all():
-                    f["down"] = {"uv": [u(x), u(y), u(e), u(y + 1)], "texture": "#t"}
-                m.put([x0, y0, -z], [x1, y1, z], f)
-                x = e
-    m.save(name, name)
-    return len(m.el)
-
-
-print("star boxes", puffy("spark", 13, 14), puffy("star_home", 28, 40, .10))
-# shards of it: two bright splinters
-for n, parts in enumerate((((0, 0, 1.6, -6, 5), (0, 0, .9, 5, 8), (1.6, .4, 1.0, -5.4, 1.4)), ((0, 0, 1.9, -5, 3), (0, 0, 1.0, 3, 6.4), (-1.7, -.3, .9, -4.4, .2)))):
-    m = Model()
-    for k, (x, z, r, lo, hi) in enumerate(parts):
-        m.box(x - r, lo, z - r, x + r, hi, z + r, ("starw", "hot", "lens")[k] if k < 2 else "sand", ("y", 45, (x, 0, z)))
-    m.save(f"shard_{n + 1}")
-# the mark over a lamp while you carry a spark: a gold arrow, drawn on both sides, turning
-m = Model().box(-1.2, 0, -1.2, 1.2, 8, 1.2, "brass")
-for k in range(5):
-    r = 5.0 - k * 1.1
-    m.box(-r, -k * 1.5 - 1.5, -1.2 + .01 * k, r, -k * 1.5, 1.2 - .01 * k, "hot" if k % 2 else "sand")
-m.save("spark_goal")
-
-
-
-
 # the six Keepers in the sky: a huge soft shape, black in the middle, a light edge that is brightest above, and mist where it stands
 KN = 192
 KEEP_SKY = (("mycelune", "#c9a2ff"), ("rimewyrm", "#a6e4ff"), ("anvilox", "#ffae5c"), ("pharolume", "#ffeeb0"), ("chronubis", "#ffd35e"), ("orrowl", "#a9b8ff"))
@@ -535,6 +470,89 @@ yy, xx = np.mgrid[0:32, 0:64]
 a = np.clip(1 - (np.abs(yy - 15.5) / 13) ** 2, 0, 1) ** 1.6 * .5 + np.exp(-((yy - 15.5) / 3.2) ** 2) * .38
 a = a * np.clip(np.minimum(xx + 1, 64 - xx) / 9, 0, 1)
 picture("ray", np.dstack([np.full(a.shape, 255.), np.full(a.shape, 238.), np.full(a.shape, 184.), np.where(a < .02, 0, a) * 255]))
+# ---- drawn light: the fire's eight frames, a soft glow, two splinters of the star, the arrow over a lamp ------------------------------------------
+def tileable(h, w, cell, seed):
+    """Smooth noise that repeats after h rows, so a fire that climbs through it comes back to its first frame."""
+    q = np.random.default_rng(seed); g = q.random((h // cell, w // cell + 2)); yy, xx = np.mgrid[0:h, 0:w] / cell
+    y0, x0 = yy.astype(int), xx.astype(int); fy, fx = yy - y0, xx - x0; fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx); r = h // cell
+    return (g[y0 % r, x0] * (1 - fx) + g[y0 % r, x0 + 1] * fx) * (1 - fy) + (g[(y0 + 1) % r, x0] * (1 - fx) + g[(y0 + 1) % r, x0 + 1] * fx) * fy
+
+
+FW, FH, FRAMES = 48, 64, 8
+big, mid, fine = tileable(64, FW, 16, 5), tileable(64, FW, 8, 9), tileable(64, FW, 4, 14)
+FIRE = [H(c) for c in ("#5a0f14", "#8f1d14", "#c93a12", "#ee6a16", "#ff9a24", "#ffc643", "#ffe884", "#fffbe0")]
+for k in range(FRAMES):
+    yy, xx = np.mgrid[0:FH, 0:FW]
+    up = (FH - 1 - yy) / (FH - 1.)                                       # 0 at the logs, 1 at the top
+    at = lambda n, speed: np.take_along_axis(n, ((yy + k * speed) % 64), 0)
+    n = at(big, 8) * .5 + at(mid, 8) * .32 + at(fine, 16) * .18
+    sway = np.sin(2 * np.pi * (k / FRAMES + up * .9)) * 4.5 * up ** 1.3
+    x = (xx - FW / 2 + .5 - sway) / (FW / 2)
+    lobes = 1.0 * np.exp(-(x / .34) ** 2) + .62 * np.exp(-((x + .46) / .17) ** 2) + .55 * np.exp(-((x - .44) / .19) ** 2)      # one tall tongue and two licks
+    tall = np.clip(lobes, 0, 1.12) * (.66 + .52 * n)
+    heat = (tall - up) * 1.55 + .32 * (n - .5) - .9 * np.clip(np.abs(x) - .72, 0, 1)
+    belly = .46 + .5 * np.sin(np.pi * np.clip((up + .04) / .52, 0, 1)) ** .7                             # narrow at the logs, widest a little above them
+    heat = np.where(up < .24, heat - 1.7 * np.clip(np.abs(x) - belly, 0, 1), heat) - .5 * np.clip(.07 - up, 0, 1) / .07
+    step = np.clip(np.floor(heat * 8.6), -1, 7).astype(int)
+    out = np.zeros((FH, FW, 4))
+    for i, c in enumerate(FIRE):
+        out[step == i] = (*c, (150, 215, 255, 255, 255, 255, 255, 255)[i])
+    q = np.random.default_rng(77)                                        # sparks that climb and die
+    for j in range(9):
+        born, sx, speed = q.integers(0, FRAMES), q.uniform(8, FW - 8), q.uniform(3.2, 5.2)
+        age = (k - born) % FRAMES
+        ey, ex = int(FH * .62 - age * speed - q.uniform(0, 12)), int(sx + math.sin(age * .9 + j) * 2.5)
+        if 0 <= ey < FH - 1 and 0 <= ex < FW and out[ey, ex, 3] == 0:
+            out[ey, ex] = (*(FIRE[6] if age < 2 else FIRE[4] if age < 5 else FIRE[2]), 255)
+    picture(f"fire_{k + 1}", out)
+yy, xx = np.mgrid[0:64, 0:64]; r = np.hypot(xx - 31.5, yy - 31.5) / 31.5
+a = np.clip(1 - r, 0, 1) ** 1.3 * .9
+a = np.floor(a * 14 + np.random.default_rng(3).random((32, 32)).repeat(2, 0).repeat(2, 1) * .7) / 14
+picture("glow", np.dstack([np.full(a.shape, 255.), 168 + 60 * np.clip(1 - r * 1.6, 0, 1), 74 + 110 * np.clip(1 - r * 2, 0, 1), a * 255]))
+
+
+def facets(name, w, h, polys, rim="#7a3410"):
+    """Pixel art from flat facets drawn four times as large; a dark warm rim, a grain, no soft edges."""
+    im = Image.new("RGBA", (w * 4, h * 4)); d = ImageDraw.Draw(im)
+    for pts, c in polys:
+        d.polygon([(x * 4, y * 4) for x, y in pts], fill=c)
+    a = np.asarray(im.resize((w, h), Image.BOX)).astype(float); on = a[..., 3] > 110
+    a[..., :3] = a[..., :3] / np.maximum(a[..., 3:] / 255, .01) * (1 + (np.random.default_rng(6).random((h, w, 1)) - .5) * .12)
+    pad = np.pad(on, 1); edge = on & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    a[edge, :3] = a[edge, :3] * .35 + H(rim) * .65; a[..., 3] = on * 255
+    picture(name, a)
+
+
+L, G, O, D = "#fff6c8", "#ffd95e", "#f2a42e", "#b8651a"
+facets("shard_1", 24, 40, [(((12, 1), (17, 12), (12, 24)), G), (((12, 1), (12, 24), (7, 13)), L), (((7, 13), (12, 24), (10, 39)), O), (((12, 24), (17, 12), (15, 28), (10, 39)), D),
+                           (((18, 18), (22, 26), (18, 36), (15, 28)), O), (((18, 18), (18, 36), (15, 28)), L)])
+facets("shard_2", 24, 40, [(((9, 6), (15, 16), (11, 27)), G), (((9, 6), (11, 27), (4, 18)), L), (((4, 18), (11, 27), (12, 38), (6, 30)), O), (((11, 27), (15, 16), (19, 28), (12, 38)), D),
+                           (((16, 10), (20, 17), (19, 28), (15, 16)), G)])
+facets("arrow", 32, 40, [(((12, 1), (16, 1), (16, 20), (12, 20)), L), (((16, 1), (20, 1), (20, 20), (16, 20)), O), (((2, 18), (16, 18), (16, 39)), G), (((16, 18), (30, 18), (16, 39)), D),
+                         (((5, 19.5), (16, 19.5), (16, 25)), L), (((16, 19.5), (27, 19.5), (16, 25)), O)])
+# a small star to carry: the finale's spark
+s = np.asarray(comet.star(26).resize((18, 18), Image.BOX)).astype(float); on = s[..., 3] > 127
+yy, xx = np.mgrid[0:32, 0:32]; r = np.hypot(xx - 15.5, yy - 15.5)
+out = np.dstack([np.full((32, 32), 255.), np.full((32, 32), 214.), np.full((32, 32), 120.), np.clip(1 - r / 15.5, 0, 1) ** 1.4 * 190])
+reg = out[7:25, 7:25]; pad = np.pad(on, 1); rim = on & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+reg[on] = np.dstack([s[..., :3], np.full((18, 18), 255.)])[on]; reg[rim, :3] = reg[rim, :3] * .45 + H("#9a4a14") * .55
+picture("spark", out)
+# a paper lantern with a flame behind the paper: ribs, two dark hoops, a red tassel, and its own soft light around it
+yy, xx = np.mgrid[0:64, 0:48]; x, y = xx - 23.5, yy - 28.
+half = 13.5 * np.sqrt(np.clip(1 - (y / 21.) ** 2, 0, 1)) ** .8; body = (np.abs(y) <= 15) & (np.abs(x) <= half)
+heat = np.exp(-(x / 8.5) ** 2 - ((y - 5) / 9.5) ** 2); rib = (np.abs((yy + 1) % 5) < 1); side = np.clip(np.abs(x) / np.maximum(half, 1), 0, 1)
+stops = [H(c) for c in ("#7e2c14", "#c4511c", "#ee8a2c", "#ffc05a", "#ffe49a", "#fff8dc")]
+v = np.clip((heat * .95 + .34 - side ** 3 * .34 - rib * .13 + (np.random.default_rng(8).random((64, 48)) - .5) * .07) * 5, 0, 5).round().astype(int)
+d = np.hypot(x / 23.5, y / 28); glow = np.clip(1 - d, 0, 1) ** 1.3 * .55
+out = np.dstack([np.full(d.shape, 255.), np.full(d.shape, 178.), np.full(d.shape, 88.), glow * 255])
+for i, c in enumerate(stops):
+    out[body & (v == i)] = (*c, 255)
+pad = np.pad(body, 1); rim = body & ~(pad[1:-1, :-2] & pad[1:-1, 2:]); out[rim, :3] = H("#a23c16")
+for y0, w in ((-16, 8), (15, 8)):
+    hoop = (np.abs(y - y0 - .5) <= 1) & (np.abs(x) <= w); out[hoop] = (*H("#4a2616"), 255); out[hoop & (y == y0) & (x < 2)] = (*H("#8a5230"), 255)
+out[(np.abs(x) < 1) & (y >= -22) & (y < -16)] = (*H("#5a3018"), 255)
+out[(np.abs(x) < 1) & (y >= 17) & (y < 21)] = (*H("#8c1f1c"), 255); tas = (np.abs(x) < 3) & (y >= 21) & (y < 29); out[tas] = (*H("#c8322a"), 255); out[tas & (xx % 2 == 0)] = (*H("#94201f"), 255)
+picture("lantern", out)
 # the sky font: its letters from U+E000 on, in this order (StarModels.LETTERS), each around the middle of its line
 FONT = RES / "font/fallen_star.json"
 FONT.write_text(json.dumps({"providers": [{"type": "bitmap", "file": f"cobbletowers:item/fallen_star/{n}.png", "ascent": h // 2 - 3, "height": h, "chars": [chr(0xE000 + i)]}

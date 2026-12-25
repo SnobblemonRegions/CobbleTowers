@@ -2,7 +2,7 @@ package com.cobbletowers.season.fallenstar;
 
 import com.cobbletowers.battle.cobblemon.PartyStorage;
 import eu.pb4.polymer.virtualentity.api.VirtualEntityUtils;
-import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
+import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -28,7 +29,6 @@ import org.joml.Vector3f;
 final class Sparks {
 
     static final int STEP = 2;
-    private static final int GOLD = 0xFFD75E;
 
     private final Map<UUID, Bag> bags = new HashMap<>();
     private ServerLevel level;
@@ -100,12 +100,12 @@ final class Sparks {
         private final ServerPlayer player;
         private final Vec3 middle;
         private final Map<Integer, Lying> lying = new HashMap<>();
-        private final List<ItemDisplayElement> marks = new ArrayList<>();
-        private ItemDisplayElement carried;
+        private final List<TextDisplayElement> marks = new ArrayList<>();
+        private TextDisplayElement carried;
         private int ticks, nextFall, offer;
-        private float yaw = Float.NaN;
 
-        private record Lying(ItemDisplayElement star, int since, float turn) {}
+        /** @param beam a thin ray over it, so that it is found across the plaza */
+        private record Lying(TextDisplayElement star, TextDisplayElement beam, int since) {}
 
         Bag(ServerPlayer player) {
             super(id -> id.equals(player.getUUID()));
@@ -130,6 +130,7 @@ final class Sparks {
                     var e = it.next();
                     if (ticks - e.getValue().since < SparkRules.FALL || !SparkRules.takes(places.get(e.getKey()), player.getX(), player.getY(), player.getZ())) continue;
                     removeElement(e.getValue().star);
+                    removeElement(e.getValue().beam);
                     it.remove();
                     nextFall = ticks + SparkRules.NEXT;
                     carry();
@@ -148,16 +149,16 @@ final class Sparks {
         private void fall() {
             int i = SparkRules.next(places, lying.keySet(), player.getX(), player.getZ(), level.random::nextDouble);
             if (i < 0) return;
-            float turn = level.random.nextFloat() * 6;
-            ItemDisplayElement e = model("spark", from(places.get(i)).add(0, 0.75, 0), new Quaternionf().rotateY(turn), 0.8f, FULL);
-            e.setTranslation(new Vector3f(3, 26, -2));
-            e.setViewRange(3f);
-            e.setGlowing(true);
-            e.setGlowColorOverride(GOLD);
-            lying.put(i, new Lying(e, ticks, turn));
+            Vec3 at = from(places.get(i)).add(0, 0.8, 0);
+            TextDisplayElement beam = picture("ray", at.add(0, 3.2, 0), new Quaternionf().rotateZ((float) (Math.PI / 2)), 7, 0.7f);
+            beam.setBillboardMode(Display.BillboardConstraints.VERTICAL);
+            beam.setTextOpacity(opacity(0));
+            TextDisplayElement e = upright("spark", at, 1.6f, 1.6f);
+            e.setTranslation(new Vector3f(0, 26, 0));
+            lying.put(i, new Lying(e, beam, ticks));
         }
 
-        /** Down in one go, then turning slowly on its place. */
+        /** Down in one go, then rocking softly on its place. */
         private void move(Lying l) {
             int age = ticks - l.since;
             if (age == STEP) {
@@ -166,29 +167,29 @@ final class Sparks {
                 l.star.startInterpolation();
             } else if (age >= SparkRules.FALL && (age - SparkRules.FALL) % 20 == 0) {
                 if (age == SparkRules.FALL) {
+                    l.beam.setInterpolationDuration(10);
+                    l.beam.setTextOpacity((byte) 170);
+                    l.beam.startInterpolation();
                     Vec3 at = middle.add(l.star.getOffset());
                     level.sendParticles(player, ParticleTypes.END_ROD, false, at.x, at.y, at.z, 4, 0.2, 0.1, 0.2, 0.03);
                 }
                 int n = (age - SparkRules.FALL) / 20 + 1;
                 l.star.setInterpolationDuration(20);
                 l.star.setTranslation(new Vector3f(0, n % 2 == 0 ? 0 : 0.14f, 0));
-                turn(l.star, new Quaternionf().rotateY(l.turn + n * 1.1f));
+                l.star.setLeftRotation(new Quaternionf().rotateZ(n % 2 == 0 ? 0.12f : -0.12f));
                 l.star.startInterpolation();
             }
         }
 
         private void carry() {
-            carried = model("spark", Vec3.ZERO, new Quaternionf(), 0.36f, FULL);
+            // it hangs on the player's head and turns with the look of its only viewer, so its place before the right shoulder needs no more packets
+            carried = upright("spark", Vec3.ZERO, 0.62f, 0.62f);
+            carried.setTranslation(new Vector3f(0.55f, -0.5f, -1.1f));
             carried.ignorePositionUpdates();
-            carried.setInterpolationDuration(STEP);
-            yaw = Float.NaN;
-            hold();
             VirtualEntityUtils.addVirtualPassenger(player, carried.getEntityId());
             for (double[] l : lamps) {
-                ItemDisplayElement m = model("spark_goal", from(l).add(0, 6.6, 0), new Quaternionf(), 1.5f, FULL);
-                m.setViewRange(3f);
-                m.setGlowing(true);
-                m.setGlowColorOverride(GOLD);
+                TextDisplayElement m = upright("arrow", from(l).add(0, 6.6, 0), 1.1f, 1.4f);
+                m.setSeeThrough(true);                        // the lamps stand in a hall; the way there shows through its walls
                 m.setInterpolationDuration(20);
                 marks.add(m);
             }
@@ -196,17 +197,8 @@ final class Sparks {
         }
 
         private void hold() {
-            float now = player.getYRot();
-            if (Float.isNaN(yaw) || Math.abs(now - yaw) > 0.5f) {
-                yaw = now;
-                double[] s = SparkRules.shoulder(now);
-                carried.setTranslation(new Vector3f((float) s[0], (float) s[1], (float) s[2]));
-                turn(carried, yaw(now));
-                carried.startInterpolation();
-            }
-            if (ticks % 20 == 0) for (ItemDisplayElement m : marks) {
+            if (ticks % 20 == 0) for (TextDisplayElement m : marks) {
                 m.setTranslation(new Vector3f(0, ticks % 40 == 0 ? 0 : -0.35f, 0));
-                turn(m, new Quaternionf().rotateY(ticks / 20 * 1.2f));
                 m.startInterpolation();
             }
         }

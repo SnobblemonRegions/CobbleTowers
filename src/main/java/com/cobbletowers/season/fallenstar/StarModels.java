@@ -20,7 +20,8 @@ public final class StarModels {
 
     /** The pictures of the font {@code cobbletowers:fallen_star}, in the order of its letters from U+E000. {@code art.py} writes the font. */
     static final List<String> LETTERS = List.of("comet_spark", "comet_tail", "comet_big", "comet_day", "beam", "keeper_1", "keeper_2", "keeper_3", "keeper_4",
-            "keeper_5", "keeper_6", "star_calm", "star_point_1", "star_point_2", "star_point_3", "star_point_4", "star_point_5", "ray");
+            "keeper_5", "keeper_6", "star_calm", "star_point_1", "star_point_2", "star_point_3", "star_point_4", "star_point_5", "ray", "fire_1", "fire_2", "fire_3",
+            "fire_4", "fire_5", "fire_6", "fire_7", "fire_8", "glow", "shard_1", "shard_2", "arrow", "spark", "lantern");
     private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath("cobbletowers", "fallen_star");
 
     private StarModels() {}
@@ -30,7 +31,12 @@ public final class StarModels {
         return switch (name) {
             case "beam" -> new int[] {128, 32};
             case "ray" -> new int[] {64, 32};
-            default -> name.startsWith("keeper_") ? new int[] {192, 192} : name.startsWith("star_point_") ? new int[] {64, 64} : new int[] {128, 128};
+            case "glow" -> new int[] {64, 64};
+            case "shard_1", "shard_2" -> new int[] {24, 40};
+            case "arrow" -> new int[] {32, 40};
+            case "spark" -> new int[] {32, 32};
+            case "lantern" -> new int[] {48, 64};
+            default -> name.startsWith("fire_") ? new int[] {48, 64} : name.startsWith("keeper_") ? new int[] {192, 192} : name.startsWith("star_point_") ? new int[] {64, 64} : new int[] {128, 128};
         };
     }
 
@@ -41,7 +47,7 @@ public final class StarModels {
     static List<String> names() {
         List<String> out = new ArrayList<>(List.of("mushrooms_1", "mushrooms_2", "mushrooms_3", "drift_1", "drift_2", "icicles", "clock_dial", "clock_minute",
                 "clock_hour", "board", "plaque_frame", "tamsin_head", "tamsin_body", "tamsin_arm_right", "tamsin_arm_left",
-                "bonfire", "bonfire_flame_1", "bonfire_flame_2", "bonfire_flame_3", "snow_pile", "paper_lantern", "spark", "spark_goal", "star_home", "shard_1", "shard_2"));
+                "bonfire", "snow_pile"));
         for (int n = 1; n <= 6; n++) {
             for (String kind : new String[] {"lamp_%d_dark", "lamp_%d_lit", "plaque_%d_dark", "plaque_%d_lit", "plaque_%d_met"}) out.add(kind.formatted(n));
         }
