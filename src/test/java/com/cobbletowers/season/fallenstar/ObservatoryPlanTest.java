@@ -76,10 +76,13 @@ class ObservatoryPlanTest {
     }
 
     @Test
-    void everyModelIsInTheJar() {
+    void everyModelIsInTheJar() throws IOException {
         for (String name : StarModels.names()) assertNotNull(HubPlan.class.getResource("/assets/cobbletowers/models/fallen_star/" + name + ".json"), name);
         for (var list : List.of(PLAN.mushrooms(), PLAN.drifts(), PLAN.icicles())) for (var p : list) assertTrue(StarModels.names().contains(p.model()), p.model());
-        for (CometLook look : CometLook.values()) assertTrue(look == CometLook.HIDDEN || StarModels.names().contains(look.model()));
+        for (CometLook look : CometLook.values()) assertTrue(look == CometLook.HIDDEN || StarModels.LETTERS.contains(look.model()));
+        String font = new String(HubPlan.class.getResourceAsStream("/assets/cobbletowers/font/fallen_star.json").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        int at = -1;
+        for (String name : StarModels.LETTERS) assertTrue((at = font.indexOf("/" + name + ".png", at + 1)) > 0, name + " is missing in the font, or not in the order of its letter");
     }
 
     /** The pictures of the Keepers may never be in the pack: nothing in it may even carry their names. */

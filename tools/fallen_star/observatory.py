@@ -412,6 +412,52 @@ def looks(w, info):
     return {"mushrooms": shrooms, "drifts": drifts, "icicles": ice}
 
 
+def treats(w, info):
+    """Places of the lamps' treats and of the finale, all on ground a player reaches on foot from the warp pad, with the open sky above it."""
+    import random
+    rnd = random.Random(12)
+    hubj = json.loads((DATA / "cobbletowers/hub/tower_hub.json").read_text(encoding="utf8"))
+    clear = {"air", "light", "cave_air"}
+    hub_mid, pad, door = (110, 110), (hubj["pad"]["x"], hubj["pad"]["z"]), rp(15, 0)
+    shut = [q for p in hubj["portals"] for q in ((p["back"]["x"], p["back"]["z"]), (p["host"]["x"], p["host"]["z"]), (p["altar"]["x"], p["altar"]["z"]))] + [pad]
+    top = np.zeros(w.a.shape[::2], int)
+    empty = np.isin(w.a, [i for i, n in enumerate(w.names) if n.split("[")[0] in clear])
+    for y in range(w.a.shape[1]):
+        top[~empty[:, y, :]] = y
+    k = Walk(w); f0 = [f for f in k.stands(*pad) if abs(f - Y) < 1.1][0]
+    seen = {(x, z) for x, z, f in k.walk((pad[0], pad[1], f0), limit=130) if abs(f - Y) < .01}
+    good = lambda x, z, r: all((x + a, z + b) in seen and top[x + a, z + b] == Y - 1 for a in range(-r, r + 1) for b in range(-r, r + 1))
+    far = lambda x, z, ps, d: all(math.hypot(x - a, z - b) >= d for a, b in ps)
+
+    def off_path(x, z):                                                  # how far from the straight way between the hub's middle and the door
+        dx, dz = door[0] - hub_mid[0], door[2] - hub_mid[1]
+        return abs((x - hub_mid[0]) * dz - (z - hub_mid[1]) * dx) / math.hypot(dx, dz)
+    fires = [(x, z) for x, z in seen if 15 < math.hypot(x - 110, z - 110) < 34 and good(x, z, 3) and far(x, z, shut, 9) and off_path(x, z) >= 6]
+    fire = min(fires, key=lambda c: (math.hypot(c[0] - door[0], c[1] - door[2]), c))
+    piles = [(x, z) for x, z in seen if good(x, z, 1) and 3 <= off_path(x, z) and math.hypot(x - fire[0], z - fire[1]) > 7 and math.hypot(x - 110, z - 110) > 14 and far(x, z, shut, 7)]
+    pile = min(piles, key=lambda c: (abs(math.hypot(c[0] - door[0], c[1] - door[2]) - 9), c))
+    open_ = sorted(c for c in seen if good(*c, 1) and far(*c, [fire], 5) and far(*c, [pile], 3) and far(*c, shut, 4) and math.hypot(c[0] - 110, c[1] - 110) > 9)
+    rnd.shuffle(open_)
+
+    def take(n, gap, ok):
+        out = []
+        for c in open_:
+            if len(out) < n and ok(*c) and far(*c, out, gap):
+                out.append(c)
+        return out
+    dd = lambda x, z: math.hypot(x - door[0], z - door[2])
+    sparks = take(60, 4.5, lambda x, z: 14 < dd(x, z) < 62 and math.hypot(x - 110, z - 110) < 40)
+    paper = take(28, 7, lambda x, z: math.hypot(x - 110, z - 110) < 44)
+    dome = int(max(top[x, z] for x in range(CX - 12, CX + 13) for z in range(CZ - 12, CZ + 13)))
+    c = lambda q, up=0.: [q[0] + .5, Y + up, q[1] + .5]
+    assert len(sparks) >= 40 and len(paper) >= 20, (len(sparks), len(paper))
+    home = [CX + .5, Y + 18., CZ + .5]
+    assert empty[CX - 1:CX + 2, Y + 16:Y + 21, CZ - 1:CZ + 2].all(), "the star has no room under the dome"
+    print("fire", fire, "pile", pile, "sparks", len(sparks), "lanterns", len(paper), "dome", dome)
+    return {"fire": c(fire), "snow": c(pile), "beam": [CX + .5, dome + 2., CZ + .5], "home": home, "middle": [110.5, Y + 0., 110.5],
+            "sparks": [c(q) for q in sorted(sparks)], "paper": [c(q) for q in sorted(paper)]}
+
+
 if __name__ == "__main__":
     w, before, info = design()
     rework(w, info)
@@ -437,7 +483,7 @@ if __name__ == "__main__":
     print("Tinselpeak's displays inside the plot", hit)
     if not args.check:
         lo, size, n = write(w, NBT)
-        SPOTS.write_text(json.dumps({**spots(w, info, lo), "lanterns": lanterns(w), "looks": looks(w, info)}, indent=1) + "\n", encoding="utf8", newline="\n")
+        SPOTS.write_text(json.dumps({**spots(w, info, lo), "lanterns": lanterns(w), "looks": looks(w, info), "treats": treats(w, info)}, indent=1) + "\n", encoding="utf8", newline="\n")
         print("wrote", NBT, NBT.stat().st_size, "bytes,", n, "cells, at", lo, "size", size)
         import pickle
         pickle.dump((w.a, w.names), open("cache/observatory.pkl", "wb"))     # for the pictures

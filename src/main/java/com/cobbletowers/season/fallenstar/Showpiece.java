@@ -97,6 +97,21 @@ class Showpiece extends ElementHolder {
         return addElement(t);
     }
 
+    /** A glowing picture of the sky font ({@link StarModels#letter}), {@code size} blocks wide and high around its place, its front to +z. */
+    TextDisplayElement picture(String name, Vec3 offset, Quaternionf turn, float size) {
+        TextDisplayElement t = new TextDisplayElement(StarModels.letter(name));
+        t.setLineWidth(600);
+        t.setBackground(0);
+        t.setBrightness(FULL);
+        t.setViewRange(5f);
+        // a letter's dot is a fortieth of a block
+        float scale = size * 40 / StarModels.LETTER;
+        t.setScale(new Vector3f(scale, scale, scale));
+        t.setLeftRotation(turn);
+        t.setOffset(offset);
+        return addElement(t);
+    }
+
     static Component lettered(String text, int colour) {
         return Component.literal(text).withStyle(s -> s.withColor(colour));
     }
