@@ -17,7 +17,7 @@ public final class ServerThread {
     public static void run(MinecraftServer server, Runnable task) {
         if (server.isSameThread()) {
             task.run();
-        } else {
+        } else if (!server.isStopped()) {     // a stopped one would run it here, beside its own last save; what it tidies is cleared at the stop anyway
             server.execute(task);
         }
     }

@@ -121,7 +121,7 @@ public final class RentalPartyService {
             PartyJournalService.forget(server, store, player);
             return Lock.FAILED;
         }
-        // From here to the last rental in one go: their storage is not saved and unloaded with half of it done.
+        // Nothing has moved yet: if they left while the journal was written, it only says what is still true.
         return com.cobbletowers.battle.cobblemon.StorageGate.with(player, Lock.FAILED, () -> swap(server, runId, player, team, plan));
     }
 
