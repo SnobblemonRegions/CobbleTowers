@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ap = argparse.ArgumentParser()
 ap.add_argument("--design", required=True)
 ap.add_argument("--cards", required=True)
+ap.add_argument("--preview", required=True, help="a picture of every letter as the game shows it, to look at before a commit")
 args = ap.parse_args()
 sys.path.insert(0, args.design)
 RES = Path(__file__).resolve().parents[2] / "src/main/resources/assets/cobbletowers"
@@ -360,8 +361,23 @@ N, CXY = 128, (40, 88)
 LETTERS = []
 
 
-def picture(name, rgba):
+CUT, FAINT = .1, .2                                     # the game's text shader throws away what is fainter than CUT
+
+
+def thin(alpha):
+    """Light that is too faint for the game does not fade, it thins out: ordered dots of one strength, fewer and fewer. FAINT leaves room for a fade."""
+    order = np.array([[0]])
+    for _ in range(3):
+        order = np.block([[4 * order, 4 * order + 2], [4 * order + 3, 4 * order + 1]])
+    h, w = alpha.shape; want = np.tile((order + .5) / 64, (h // 8 + 1, w // 8 + 1))[:h, :w]
+    want = np.clip(want + (np.random.default_rng(21).random((h, w)) - .5) * .22, .02, .99)                    # not quite a grid
+    return np.where(alpha >= FAINT * 255, alpha, np.where(alpha / 255 / FAINT > want, FAINT * 255, 0))
+
+
+def picture(name, rgba, soft=True):
     """One flat picture for the sky font. A letter ends at its last column with anything in it, so that column always holds a trace."""
+    if soft:
+        rgba = np.dstack([rgba[..., :3], thin(np.asarray(rgba[..., 3], float))])
     out = np.clip(rgba, 0, 255).astype(np.uint8); out[0, -1, 3] = max(out[0, -1, 3], 1); out[0, 0, 3] = max(out[0, 0, 3], 1)
     Image.fromarray(out).save(TEX / f"{name}.png")
     LETTERS.append((name, out.shape[0]))
@@ -370,7 +386,7 @@ def picture(name, rgba):
 def comet_png(name, star_px, glow, tail, day=False, seed=3):
     yy, xx = np.mgrid[0:N, 0:N]; r = np.hypot(xx - CXY[0], yy - CXY[1])
     al = (np.exp(-(r / (star_px * .62)) ** 2) * .62 + np.exp(-r / (star_px * .55)) * .22) * glow
-    al *= np.clip((min(CXY[0], N - CXY[1]) - r) / 8, 0, 1)                                              # it ends inside the picture
+    al = thin(al * np.clip((min(CXY[0], N - CXY[1]) - r) / 20, 0, 1) * 255) / 255                       # it ends inside the picture, in dots
     col = np.repeat(np.array([[[255, 214, 128.]]]), N, 0).repeat(N, 1)
     if tail:
         t = np.asarray(comet.tail(N, N, *CXY, star_px * 1.1, tail, 1, 1.15, -45, seed)).astype(float)[:N, :N] / 255
@@ -386,7 +402,7 @@ def comet_png(name, star_px, glow, tail, day=False, seed=3):
     else:
         s = np.asarray(comet.star(star_px)).astype(float); q = s[..., 3] > 0; y0, x0 = CXY[1] - star_px // 2, CXY[0] - star_px // 2
         reg = out[y0:y0 + star_px, x0:x0 + star_px]; reg[q, :3] = s[q][:, :3]; reg[q, 3] = 205 if day else 255
-    picture(name, out)
+    picture(name, out, soft=False)                      # its glow is thinned above, its tail on its own
 
 
 comet_png("comet_spark", 9, 1.0, 0)
@@ -451,7 +467,7 @@ for i, (b, hue) in enumerate(KEEP_SKY):
     foot = np.clip((.90 - yy) / .22, 0, 1); foot = foot * foot * (3 - 2 * foot)                                                    # it rises out of mist
     rim = np.clip(np.minimum(np.minimum(xx, 1 - xx), yy) / .06, 0, 1)
     al = al * foot * rim; al = np.where(al < .02, 0, al)
-    picture(f"keeper_{i + 1}", np.dstack([col, al * 255]))
+    picture(f"keeper_{i + 1}", np.dstack([col, al * 255]), soft=False)
 
 # the star when it has stopped: no tail, a warm round glow; and its five points for when it opens
 yy, xx = np.mgrid[0:N, 0:N]; r = np.hypot(xx - N / 2 + .5, yy - N / 2 + .5)
@@ -505,9 +521,9 @@ for k in range(FRAMES):
         if 0 <= ey < FH - 1 and 0 <= ex < FW and out[ey, ex, 3] == 0:
             out[ey, ex] = (*(FIRE[6] if age < 2 else FIRE[4] if age < 5 else FIRE[2]), 255)
     picture(f"fire_{k + 1}", out)
-yy, xx = np.mgrid[0:64, 0:64]; r = np.hypot(xx - 31.5, yy - 31.5) / 31.5
+yy, xx = np.mgrid[0:128, 0:128]; r = np.hypot(xx - 63.5, yy - 63.5) / 63.5
 a = np.clip(1 - r, 0, 1) ** 1.3 * .9
-a = np.floor(a * 14 + np.random.default_rng(3).random((32, 32)).repeat(2, 0).repeat(2, 1) * .7) / 14
+a = np.floor(a * 14 + np.random.default_rng(3).random((64, 64)).repeat(2, 0).repeat(2, 1) * .7) / 14
 picture("glow", np.dstack([np.full(a.shape, 255.), 168 + 60 * np.clip(1 - r * 1.6, 0, 1), 74 + 110 * np.clip(1 - r * 2, 0, 1), a * 255]))
 
 
@@ -557,4 +573,15 @@ picture("lantern", out)
 FONT = RES / "font/fallen_star.json"
 FONT.write_text(json.dumps({"providers": [{"type": "bitmap", "file": f"cobbletowers:item/fallen_star/{n}.png", "ascent": h // 2 - 3, "height": h, "chars": [chr(0xE000 + i)]}
                                           for i, (n, h) in enumerate(LETTERS)]}, separators=(",", ":")), encoding="utf8", newline="\n")
+# every letter over a night sky as the game draws it: at full strength, and below it half way through a fade
+sheet = Image.new("RGBA", (1960, 2600), (13, 15, 38, 255)); px = py = row = 0
+for share in (1., .5):
+    for n, h in sorted(LETTERS, key=lambda e: -e[1]):
+        q = np.asarray(Image.open(TEX / f"{n}.png").convert("RGBA")).astype(float); q[..., 3] *= share; q[q[..., 3] < CUT * 255, 3] = 0
+        q = Image.fromarray(q.astype(np.uint8)); q = q.resize((q.width * 2, q.height * 2), Image.NEAREST)
+        if px + q.width > sheet.width:
+            px, py, row = 0, py + row + 6, 0
+        sheet.alpha_composite(q, (px, py)); px += q.width + 6; row = max(row, q.height)
+    px, py, row = 0, py + row + 20, 0
+sheet.crop((0, 0, sheet.width, min(py, sheet.height))).save(args.preview)
 print("models", len(list(MODELS.glob("*.json"))), "textures", len(list(TEX.glob("*.png"))), sum(p.stat().st_size for p in TEX.glob("*.png")) // 1024, "KB")

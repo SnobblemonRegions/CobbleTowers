@@ -31,7 +31,6 @@ public final class StarModels {
         return switch (name) {
             case "beam" -> new int[] {128, 32};
             case "ray" -> new int[] {64, 32};
-            case "glow" -> new int[] {64, 64};
             case "shard_1", "shard_2" -> new int[] {24, 40};
             case "arrow" -> new int[] {32, 40};
             case "spark" -> new int[] {32, 32};
