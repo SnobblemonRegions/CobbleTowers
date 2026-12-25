@@ -1,8 +1,12 @@
 package com.cobbletowers.season.fallenstar;
 
-import eu.pb4.polymer.virtualentity.api.attachment.ManualAttachment;
+import eu.pb4.polymer.virtualentity.api.ElementHolder;
+import eu.pb4.polymer.virtualentity.api.attachment.HolderAttachment;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
+import java.util.Collection;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -27,8 +31,20 @@ final class HubComet extends Showpiece {
     HubComet(ServerPlayer player) {
         super(id -> id.equals(player.getUUID()));
         this.player = player;
-        new ManualAttachment(this, player.serverLevel(), () -> player.position().add(0, player.getEyeHeight(), 0));
+        setAttachment(new Eyes(this, player, player.serverLevel()));
         startWatching(player.connection);
+    }
+
+    /**
+     * Where the player's eyes are. Polymer's own ManualAttachment cannot be used: it attaches itself inside its constructor, and the holder then asks
+     * for the position before the attachment knows it.
+     */
+    private record Eyes(ElementHolder holder, ServerPlayer player, ServerLevel level) implements HolderAttachment {
+        @Override public Vec3 getPos() { return player.position().add(0, player.getEyeHeight(), 0); }
+        @Override public ServerLevel getWorld() { return level; }
+        @Override public void destroy() { if (holder.getAttachment() == this) holder.setAttachment(null); }
+        @Override public void updateCurrentlyTracking(Collection<ServerGamePacketListenerImpl> players) {}
+        @Override public void updateTracking(ServerGamePacketListenerImpl player) {}
     }
 
     boolean of(ServerPlayer p) {
