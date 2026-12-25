@@ -43,10 +43,7 @@ final class LampHall {
             board = new Board(at(plan.board()), plan.boardYaw());
             others.add(board);
             others.add(new Tamsin(level, at(plan.tamsin()), plan.tamsinYaw()));
-            Showpiece eye = new Showpiece(id -> true);
-            eye.click(new Vec3(0, -0.6, 0), 1.2f, 1.2f, SeasonBridge::telescope);
-            eye.attach(level, at(plan.eyepiece()));
-            others.add(eye);
+            others.add(new Telescope(level, corner));
         } catch (RuntimeException | LinkageError ex) {
             destroy();                                      // nothing half built stays hanging
             throw ex;
