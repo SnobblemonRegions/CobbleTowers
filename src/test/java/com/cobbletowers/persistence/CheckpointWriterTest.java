@@ -1,0 +1,131 @@
+package com.cobbletowers.persistence;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+
+@Timeout(60)
+class CheckpointWriterTest {
+
+    @TempDir Path folder;
+
+    @BeforeAll
+    static void version() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+    }
+
+    private static Map<String, Supplier<byte[]>> batch(String name, String value) {
+        CompoundTag data = new CompoundTag();
+        data.putString("value", value);
+        byte[] bytes = TowerStore.bytes(data);
+        return Map.of(name + ".dat", () -> bytes);
+    }
+
+    private String value(String name) throws IOException {
+        CompoundTag read = NbtIo.readCompressed(folder.resolve(name + ".dat"), NbtAccounter.unlimitedHeap());
+        assertEquals(net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion(), read.getInt("DataVersion"));
+        return read.getCompound("data").getString("value");
+    }
+
+    /** A disk that can be held and can fail. */
+    private static final class Slow implements CheckpointFiles.Disk {
+        final CountDownLatch open;
+        final CountDownLatch reached = new CountDownLatch(1);
+        final AtomicInteger puts = new AtomicInteger();
+        volatile boolean broken;
+
+        Slow(boolean held) {
+            open = new CountDownLatch(held ? 1 : 0);
+        }
+
+        @Override public void put(Path file, byte[] bytes) throws IOException {
+            reached.countDown();
+            try {
+                open.await();
+            } catch (InterruptedException ex) {
+                throw new IOException(ex);
+            }
+            puts.incrementAndGet();
+            if (broken) throw new IOException("disk full");
+            CheckpointFiles.REAL.put(file, bytes);
+        }
+
+        @Override public void move(Path from, Path to) throws IOException {
+            CheckpointFiles.REAL.move(from, to);
+        }
+
+        @Override public void delete(Path file) throws IOException {
+            CheckpointFiles.REAL.delete(file);
+        }
+    }
+
+    @Test
+    void theFileIsTheGamesOwnFormat() throws IOException {
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, CheckpointFiles.REAL));
+        writer.submit(batch("runs", "one"));
+        assertTrue(writer.close(20_000));
+        assertEquals("one", value("runs"));
+    }
+
+    @Test
+    void checkpointsBehindASlowDiskGoOutTogetherAndTheNewestWins() throws Exception {
+        Slow disk = new Slow(true);
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, disk));
+        writer.submit(batch("runs", "0"));
+        disk.reached.await();
+        for (int i = 1; i <= 50; i++) writer.submit(batch("runs", "" + i));
+        assertFalse(writer.awaitKept(20), "nothing is on the disk yet");
+        disk.open.countDown();
+        assertTrue(writer.awaitKept(20_000));
+        assertTrue(writer.close(20_000));
+        assertEquals("50", value("runs"));
+        assertEquals(2, disk.puts.get());
+    }
+
+    @Test
+    void whatFailedIsWrittenWithTheNextOne() throws IOException {
+        Slow disk = new Slow(false);
+        disk.broken = true;
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, disk));
+        writer.submit(batch("wallet", "paid"));
+        assertFalse(writer.awaitKept(20_000), "it gives up waiting as soon as the writer does");
+        disk.broken = false;
+        writer.submit(batch("runs", "one"));
+        assertTrue(writer.awaitPlaced(20_000));
+        assertEquals("paid", value("wallet"));
+        assertEquals("one", value("runs"));
+        writer.close(1_000);
+    }
+
+    @Test
+    void theAutosaveAndTheStopTryAgain() throws IOException {
+        Slow disk = new Slow(false);
+        disk.broken = true;
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, disk));
+        writer.submit(batch("wallet", "paid"));
+        assertFalse(writer.awaitKept(20_000));
+        disk.broken = false;
+        assertTrue(writer.close(20_000));
+        assertEquals("paid", value("wallet"));
+    }
+
+    @Test
+    void waitingCostsNothingWhenNothingIsOnItsWay() {
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, CheckpointFiles.REAL));
+        assertTrue(writer.awaitKept(0));
+        assertTrue(writer.close(0));
+    }
+}

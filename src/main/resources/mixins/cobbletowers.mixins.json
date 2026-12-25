@@ -19,6 +19,7 @@
     "HubProjectileMixin",
     "HubSkyMixin",
     "HubSnowballMixin",
+    "PlayerSaveMixin",
     "SpectatorTeleportMixin"
   ],
   "injectors": {

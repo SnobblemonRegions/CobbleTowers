@@ -93,19 +93,10 @@ public final class ObservatoryStore extends TowerStore {
                 server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data").resolve("cobbletowers_observatory.dat");
     }
 
-    /**
-     * Writes this file only. The usual checkpoint writes what every mod has unsaved, and after ten thousand set blocks that is a list of
-     * placed blocks of several megabytes: the server stood still for three seconds.
-     */
-    @Override
-    public void checkpoint(MinecraftServer server) {
-        save(file(server).toFile(), server.registryAccess());
-    }
-
     /** Writes it down now and reads it back: the game itself only logs a write that failed. */
     boolean kept(MinecraftServer server) {
         setDirty();
-        checkpoint(server);
+        if (!checkpointPlaced(server)) return false;
         java.nio.file.Path file = file(server);
         try {
             CompoundTag read = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("data");
