@@ -117,8 +117,15 @@ public final class RentalPartyService {
             cards.add(new PartyJournalEntry.LentCard(team.ids().get(i), team.sets().get(i).id().toString(), team.god().get(i)));
         }
         store.put(new PartyJournalEntry(player.getUUID(), runId, plan.originals(), team.ids(), cards));
-        store.checkpointNow(server);
+        if (!store.checkpointNow(server)) {
+            PartyJournalService.forget(server, store, player);
+            return Lock.FAILED;
+        }
+        // From here to the last rental in one go: their storage is not saved and unloaded with half of it done.
+        return com.cobbletowers.battle.cobblemon.StorageGate.with(player, Lock.FAILED, () -> swap(server, runId, player, team, plan));
+    }
 
+    private static Lock swap(MinecraftServer server, UUID runId, ServerPlayer player, RentalDraft.Team team, Plan plan) {
         try {
             if (!plan.originals().isEmpty()) {
                 Map<UUID, Slot> from = new HashMap<>();
@@ -184,6 +191,10 @@ public final class RentalPartyService {
      * @return how many were deleted
      */
     public static int sweep(MinecraftServer server, ServerPlayer player) {
+        return com.cobbletowers.battle.cobblemon.StorageGate.with(player, 0, () -> sweepHeld(server, player));
+    }
+
+    private static int sweepHeld(MinecraftServer server, ServerPlayer player) {
         List<UUID> held = RentalStorage.tagged(player);
         if (held.isEmpty()) return 0;
         Set<UUID> live = new HashSet<>();

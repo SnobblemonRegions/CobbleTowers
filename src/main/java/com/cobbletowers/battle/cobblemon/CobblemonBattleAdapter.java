@@ -218,7 +218,7 @@ public final class CobblemonBattleAdapter {
     }
 
     private static BattleStartResult startPve(ServerPlayer player, PokemonEntity opponent) {
-        return BattleBuilder.INSTANCE.pve(
+        return StorageGate.with(player, null, () -> BattleBuilder.INSTANCE.pve(
                 player,
                 opponent,
                 // Leading Pokemon: null lets Cobblemon pick the party's first able one, which is the
@@ -230,7 +230,7 @@ public final class CobblemonBattleAdapter {
                 true,
                 Float.MAX_VALUE,
                 // The real party, not null: the Kotlin method rejects null.
-                Cobblemon.INSTANCE.getStorage().getParty(player));
+                Cobblemon.INSTANCE.getStorage().getParty(player)));
     }
 
     /** Whether {@code entity} is a Pokemon in a live battle; the post-crash sweep must not remove those. */

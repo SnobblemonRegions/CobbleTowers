@@ -93,7 +93,7 @@ public final class PartyJournalService {
 
         // The whole safety argument: written and flushed before a single Pokemon moves.
         store.put(new PartyJournalEntry(player.getUUID(), runId, plan.originals()));
-        store.checkpointNow(server);
+        if (!store.checkpointNow(server)) return notWritten(server, store, player);
 
         Map<UUID, Slot> from = new HashMap<>();
         for (Original original : plan.originals()) from.put(original.pokemon(), original.slot());
@@ -108,12 +108,32 @@ public final class PartyJournalService {
         return Lock.LOCKED;
     }
 
+    /** The journal did not reach the disk, so nothing may move: a kill would leave the Pokemon where they are with nothing to say where they belong. */
+    private static Lock notWritten(MinecraftServer server, TowerPartyJournalStore store, ServerPlayer player) {
+        forget(server, store, player);
+        return Lock.FAILED;
+    }
+
+    static void forget(MinecraftServer server, TowerPartyJournalStore store, ServerPlayer player) {
+        TowerLog.error("The party journal of {} could not be written; their Pokemon stay where they are and the run does not start", player.getUUID());
+        store.remove(player.getUUID());
+        store.checkpoint(server);                            // a write that is only late must not leave it on the disk
+    }
+
     /**
      * Puts a player's collection back. The journal is retired once every original still present is verified in place;
      * refused moves retain it for recovery. Originals found nowhere are logged by id and do not hold the journal, or
      * one lost Pokemon would block every later rental and journaled run.
      */
     public static void restoreNow(MinecraftServer server, ServerPlayer player) {
+        // whole or not at all: for a player who has left, the journal stays until they are back
+        com.cobbletowers.battle.cobblemon.StorageGate.with(player, null, () -> {
+            restore(server, player);
+            return null;
+        });
+    }
+
+    private static void restore(MinecraftServer server, ServerPlayer player) {
         TowerPartyJournalStore store = TowerPartyJournalStore.get(server);
         Optional<PartyJournalEntry> found = store.entryFor(player.getUUID());
         if (found.isEmpty()) return;
@@ -191,7 +211,7 @@ public final class PartyJournalService {
         TowerPartyJournalStore store = TowerPartyJournalStore.get(server);
         for (PartyJournalEntry entry : store.all()) {
             ServerPlayer player = server.getPlayerList().getPlayer(entry.player());
-            if (player == null) continue;
+            if (player == null || com.cobbletowers.battle.cobblemon.StorageGate.gone(player)) continue;
             // One player's broken entry must not keep everyone else's Pokemon from coming back.
             try {
                 Optional<PersistedRun> run = TowerRuns.get(entry.runId());

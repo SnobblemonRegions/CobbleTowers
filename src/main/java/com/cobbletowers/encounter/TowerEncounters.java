@@ -172,7 +172,7 @@ public final class TowerEncounters {
         for (PersistedParticipant participant : run.participants()) {
             if (!participant.state().canFight()) continue;
             ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
-            if (player != null) fighters.add(player);
+            if (player != null && !com.cobbletowers.battle.cobblemon.StorageGate.gone(player)) fighters.add(player);
         }
         return fighters;
     }
@@ -393,9 +393,12 @@ public final class TowerEncounters {
     }
 
     static void recallParty(ServerPlayer player) {
-        for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(player)) {
-            if (pokemon.getEntity() != null) pokemon.recall();
-        }
+        com.cobbletowers.battle.cobblemon.StorageGate.with(player, null, () -> {
+            for (Pokemon pokemon : com.cobbletowers.battle.cobblemon.StorageGate.party(player)) {
+                if (pokemon.getEntity() != null) pokemon.recall();
+            }
+            return null;
+        });
     }
 
     public static int onServerStopped(MinecraftServer server) {

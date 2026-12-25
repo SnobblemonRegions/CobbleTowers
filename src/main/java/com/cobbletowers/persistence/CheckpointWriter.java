@@ -22,6 +22,8 @@ final class CheckpointWriter {
     private final CheckpointFiles files;
     private final ThreadPoolExecutor thread;
     private final Map<String, Supplier<byte[]>> waiting = new LinkedHashMap<>();
+    /** Files whose bytes could not be made: they go along with the next checkpoint and hold up no other file. */
+    private final Map<String, Supplier<byte[]>> unmade = new LinkedHashMap<>();
     /** Counted in checkpoints: asked for, sure to survive a kill, all in place, and given up on for now. */
     private long asked, kept, placed, failed;
     private boolean working, owing;
@@ -36,6 +38,8 @@ final class CheckpointWriter {
     /** @param batch file names and what makes their unpacked bytes, asked for on the writer's thread */
     synchronized void submit(Map<String, Supplier<byte[]>> batch) {
         if (batch.isEmpty()) return;
+        waiting.putAll(unmade);
+        unmade.clear();
         waiting.putAll(batch);
         asked++;
         if (working) return;
@@ -59,12 +63,22 @@ final class CheckpointWriter {
             }
             try {
                 Map<String, byte[]> packed = new LinkedHashMap<>();
-                for (var e : batch.entrySet()) packed.put(e.getKey(), gzip(e.getValue().get()));
+                for (var e : batch.entrySet()) {
+                    try {
+                        packed.put(e.getKey(), gzip(e.getValue().get()));
+                    } catch (RuntimeException ex) {
+                        TowerLog.errorOnce("checkpoint-" + e.getKey(), "The tower file " + e.getKey() + " could not be made; the others are written without it", ex);
+                        synchronized (this) {
+                            unmade.put(e.getKey(), e.getValue());
+                        }
+                    }
+                }
                 boolean all = files.write(packed, () -> kept(upTo));
                 if (!all) TowerLog.error("A tower checkpoint is safe in {}, but not every file could be replaced; that is done at the next checkpoint or start",
                         CheckpointFiles.JOURNAL);
                 synchronized (this) {
                     owing = !all;
+                    kept = upTo;
                     if (all) placed = upTo;
                     else failed = upTo;
                     notifyAll();
@@ -75,7 +89,7 @@ final class CheckpointWriter {
                     batch.forEach(waiting::putIfAbsent);
                     if (++tries >= TRIES) {
                         TowerLog.error("A tower checkpoint could not be written; it is tried again with the next one", ex);
-                        failed = upTo;
+                        failed = asked;                      // also what was asked for meanwhile: it lies with the rest until the next one
                         working = false;
                         notifyAll();
                         return;

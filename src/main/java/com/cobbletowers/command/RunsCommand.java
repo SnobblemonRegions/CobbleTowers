@@ -495,7 +495,7 @@ public final class RunsCommand {
         for (ServerPlayer player : EntityArgument.getPlayers(context, "players")) {
             players.add(player.getUUID());
             List<UUID> party = new ArrayList<>();
-            for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(player)) {
+            for (Pokemon pokemon : com.cobbletowers.battle.cobblemon.StorageGate.party(player)) {
                 party.add(pokemon.getUuid());
             }
             parties.put(player.getUUID(), party);

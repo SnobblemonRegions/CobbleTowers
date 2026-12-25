@@ -44,7 +44,7 @@ final class FloorBoss {
         List<ServerPlayer> standing = new ArrayList<>();
         for (UUID playerId : standingParticipants(run.participants(), round.byPlayer())) {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-            if (player != null && player.serverLevel() == setup.level()) standing.add(player);
+            if (player != null && player.serverLevel() == setup.level() && !com.cobbletowers.battle.cobblemon.StorageGate.gone(player)) standing.add(player);
         }
         if (standing.isEmpty()) return false;
 

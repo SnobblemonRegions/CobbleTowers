@@ -49,7 +49,12 @@ public final class PartyStorage {
         }
     }
 
+    /** Empty for a player who has left. Whoever moves something by it does both inside one {@link StorageGate#with}. */
     public static Snapshot snapshot(ServerPlayer player) {
+        return StorageGate.with(player, new Snapshot(Map.of(), List.of(), Map.of()), () -> read(player));
+    }
+
+    private static Snapshot read(ServerPlayer player) {
         PlayerPartyStore party = Cobblemon.INSTANCE.getStorage().getParty(player);
         PCStore pc = Cobblemon.INSTANCE.getStorage().getPC(player);
 
@@ -91,10 +96,14 @@ public final class PartyStorage {
     /**
      * Applies placements decided by {@link PartyArrangement}. {@code originals} is where each Pokemon is now, for
      * rollback.
-     * @return true when every Pokemon landed; false when a rollback was needed
+     * @return true when every Pokemon landed; false when a rollback was needed, or the player has left and nothing was moved
      */
     public static boolean apply(ServerPlayer player, Map<UUID, Slot> placements, Map<UUID, Slot> originals) {
         if (placements.isEmpty()) return true;
+        return StorageGate.with(player, false, () -> move(player, placements, originals));
+    }
+
+    private static boolean move(ServerPlayer player, Map<UUID, Slot> placements, Map<UUID, Slot> originals) {
         PlayerPartyStore party = Cobblemon.INSTANCE.getStorage().getParty(player);
         PCStore pc = Cobblemon.INSTANCE.getStorage().getPC(player);
 

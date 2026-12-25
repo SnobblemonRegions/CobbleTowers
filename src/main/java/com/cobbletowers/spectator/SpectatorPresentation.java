@@ -104,7 +104,7 @@ public final class SpectatorPresentation {
     static SpectatorPanelPayload panelFor(PersistedRun run, ServerPlayer teammate) {
         int total = 0;
         int remaining = 0;
-        for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(teammate)) {
+        for (Pokemon pokemon : com.cobbletowers.battle.cobblemon.StorageGate.party(teammate)) {
             total++;
             if (!pokemon.isFainted()) remaining++;
         }

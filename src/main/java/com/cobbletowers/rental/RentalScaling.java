@@ -52,6 +52,10 @@ public final class RentalScaling {
      * @return how many rentals rose
      */
     public static int raise(ServerPlayer player, int floorIndex) {
+        return com.cobbletowers.battle.cobblemon.StorageGate.with(player, 0, () -> raiseHeld(player, floorIndex));
+    }
+
+    private static int raiseHeld(ServerPlayer player, int floorIndex) {
         int target = levelFor(floorIndex);
         List<Pokemon> raised = new ArrayList<>();
         for (Pokemon rental : RentalStorage.held(player)) {

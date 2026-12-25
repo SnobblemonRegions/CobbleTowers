@@ -124,16 +124,16 @@ public abstract class TowerStore extends SavedData {
         writeAll(server.registryAccess());
     }
 
-    /** A checkpoint that is sure to survive a kill when this returns: before Pokemon are moved, which another mod saves. */
+    /** A checkpoint that is sure to survive a kill when this returns true; on false, do not go on with what relies on it. Before Pokemon are moved, which another mod saves. */
     public boolean checkpointNow(MinecraftServer server) {
         checkpoint(server);
-        return writer.awaitKept(PATIENCE);
+        return !isDirty() && writer.awaitKept(PATIENCE);         // still dirty: it could not be encoded
     }
 
     /** A checkpoint whose files can be read back when this returns. */
     protected boolean checkpointPlaced(MinecraftServer server) {
         checkpoint(server);
-        return writer.awaitPlaced(PATIENCE);
+        return !isDirty() && writer.awaitPlaced(PATIENCE);
     }
 
     /**

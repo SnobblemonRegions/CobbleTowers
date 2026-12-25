@@ -81,7 +81,7 @@ public final class EchoService {
     /** The player's live party as property strings, at most {@value EchoPolicy#MAX_TEAM}. */
     public static List<String> teamOf(ServerPlayer player) {
         List<String> team = new ArrayList<>();
-        for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(player)) {
+        for (Pokemon pokemon : com.cobbletowers.battle.cobblemon.StorageGate.party(player)) {
             if (team.size() >= EchoPolicy.MAX_TEAM) break;
             team.add(RentalStorage.describe(pokemon));
         }

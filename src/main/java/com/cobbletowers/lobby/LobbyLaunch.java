@@ -239,7 +239,7 @@ final class LobbyLaunch {
                 RentalDraftService.isRentalLobby(lobby), new ArrayList<>());
         for (UUID id : lobby.team()) {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
-            if (player == null) {
+            if (player == null || com.cobbletowers.battle.cobblemon.StorageGate.gone(player)) {
                 if (!id.equals(lobby.host())) lobby.remove(id);
                 else plan.problems().add("The host is offline.");
                 continue;

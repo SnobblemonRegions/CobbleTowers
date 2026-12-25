@@ -15,7 +15,7 @@ public final class PartyReader {
     /** The party as the web Hall draws it: display name, sprite name, level, fainted, types. Party order. */
     public static List<com.cobbletowers.network.TowerHallStatePayload.Mon> cards(ServerPlayer player) {
         List<com.cobbletowers.network.TowerHallStatePayload.Mon> cards = new ArrayList<>();
-        for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(player)) cards.add(card(pokemon));
+        for (Pokemon pokemon : StorageGate.party(player)) cards.add(card(pokemon));
         return cards;
     }
 
@@ -27,17 +27,20 @@ public final class PartyReader {
                                                                                          int limit) {
         List<com.cobbletowers.network.TowerHallStatePayload.Mon> cards = new ArrayList<>();
         if (chosen.isEmpty()) {
-            for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(player)) {
+            for (Pokemon pokemon : StorageGate.party(player)) {
                 if (cards.size() >= limit) break;
                 cards.add(card(pokemon));
             }
             return cards;
         }
         java.util.Map<java.util.UUID, Pokemon> owned = new java.util.HashMap<>();
-        for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(player)) owned.put(pokemon.getUuid(), pokemon);
-        for (com.cobblemon.mod.common.api.storage.pc.PCBox box : Cobblemon.INSTANCE.getStorage().getPC(player).getBoxes()) {
-            for (Pokemon pokemon : box.getNonEmptySlots().values()) owned.put(pokemon.getUuid(), pokemon);
-        }
+        for (Pokemon pokemon : StorageGate.party(player)) owned.put(pokemon.getUuid(), pokemon);
+        StorageGate.with(player, null, () -> {
+            for (com.cobblemon.mod.common.api.storage.pc.PCBox box : Cobblemon.INSTANCE.getStorage().getPC(player).getBoxes()) {
+                for (Pokemon pokemon : box.getNonEmptySlots().values()) owned.put(pokemon.getUuid(), pokemon);
+            }
+            return null;
+        });
         for (java.util.UUID id : chosen) {
             Pokemon pokemon = owned.get(id);
             if (pokemon != null && cards.size() < limit) cards.add(card(pokemon));
@@ -57,7 +60,7 @@ public final class PartyReader {
     /** The party's health as the Gilded Merchant's counter shows it (P59): HP percent, fainted, status. Party order. */
     public static List<com.cobbletowers.network.VendorCatalogPayload.Mon> health(ServerPlayer player) {
         List<com.cobbletowers.network.VendorCatalogPayload.Mon> mons = new ArrayList<>();
-        for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(player)) {
+        for (Pokemon pokemon : StorageGate.party(player)) {
             var container = pokemon.getStatus();
             String status = container == null ? "" : container.getStatus().getShowdownName();
             mons.add(new com.cobbletowers.network.VendorCatalogPayload.Mon(pokemon.getDisplayName(false).getString(),
@@ -70,7 +73,7 @@ public final class PartyReader {
     /** Party order, fainted members included: whether they matter is the ruleset's call. */
     public static List<PartyMember> members(ServerPlayer player) {
         List<PartyMember> members = new ArrayList<>();
-        for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(player)) {
+        for (Pokemon pokemon : StorageGate.party(player)) {
             com.cobblemon.mod.common.pokemon.Species species = pokemon.getSpecies();
             List<String> types = new ArrayList<>();
             for (com.cobblemon.mod.common.api.types.ElementalType type : species.getTypes()) types.add(type.getName());

@@ -73,6 +73,10 @@ public final class RentalStorage {
 
     /** Puts these Pokemon in the first slots of an (emptied) party, in order. Returns how many landed. */
     public static int fillParty(ServerPlayer player, List<Pokemon> rentals) {
+        return StorageGate.with(player, 0, () -> fill(player, rentals));
+    }
+
+    private static int fill(ServerPlayer player, List<Pokemon> rentals) {
         PlayerPartyStore party = Cobblemon.INSTANCE.getStorage().getParty(player);
         int placed = 0;
         for (int slot = 0; slot < rentals.size() && slot < 6; slot++) {
@@ -92,16 +96,18 @@ public final class RentalStorage {
     }
 
     public static boolean hasRentalInParty(ServerPlayer player, java.util.Collection<UUID> recordedRentals) {
-        PlayerPartyStore party = Cobblemon.INSTANCE.getStorage().getParty(player);
-        for (int slot = 0; slot < 6; slot++) {
-            Pokemon pokemon = party.get(slot);
-            if (pokemon != null && (isRental(pokemon) || recordedRentals.contains(pokemon.getUuid()))) return true;
+        for (Pokemon pokemon : StorageGate.party(player)) {
+            if (isRental(pokemon) || recordedRentals.contains(pokemon.getUuid())) return true;
         }
         return false;
     }
 
-    /** Every tagged Pokemon the player holds, in the party or the boxes. */
+    /** Every tagged Pokemon the player holds, in the party or the boxes. To change them, ask inside {@link StorageGate#with}. */
     public static List<Pokemon> held(ServerPlayer player) {
+        return StorageGate.with(player, List.of(), () -> find(player));
+    }
+
+    private static List<Pokemon> find(ServerPlayer player) {
         List<Pokemon> found = new ArrayList<>();
         PlayerPartyStore party = Cobblemon.INSTANCE.getStorage().getParty(player);
         for (int slot = 0; slot < 6; slot++) {
@@ -124,6 +130,10 @@ public final class RentalStorage {
 
     /** Deletes every tagged rental Pokemon of the player whose id the predicate accepts. Returns how many. */
     public static int removeAll(ServerPlayer player, Predicate<UUID> which) {
+        return StorageGate.with(player, 0, () -> remove(player, which));
+    }
+
+    private static int remove(ServerPlayer player, Predicate<UUID> which) {
         int removed = 0;
         PlayerPartyStore party = Cobblemon.INSTANCE.getStorage().getParty(player);
         PCStore pc = Cobblemon.INSTANCE.getStorage().getPC(player);

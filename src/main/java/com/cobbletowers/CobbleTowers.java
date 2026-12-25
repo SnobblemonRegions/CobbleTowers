@@ -153,6 +153,7 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.webgui.WebGuiBridge.install();
         com.cobbletowers.lobby.LobbyService.install();
         com.cobbletowers.intermission.IntermissionService.install();
+        com.cobbletowers.battle.cobblemon.StorageGate.install();
         com.cobbletowers.storage.PartyJournalService.install();
         com.cobbletowers.storage.RentalPartyService.install();
         com.cobbletowers.runtime.RunExitService.install();

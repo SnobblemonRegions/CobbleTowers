@@ -123,6 +123,45 @@ class CheckpointWriterTest {
     }
 
     @Test
+    void whatIsAskedForWhileAnOlderOneFailsIsAnsweredToo() throws Exception {
+        Slow disk = new Slow(true);
+        disk.broken = true;
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, disk));
+        writer.submit(batch("wallet", "paid"));
+        disk.reached.await();
+        writer.submit(batch("runs", "one"));
+        disk.open.countDown();
+        long began = System.nanoTime();
+        assertFalse(writer.awaitKept(30_000));
+        assertTrue(System.nanoTime() - began < 20_000_000_000L, "nobody waits for a write that nobody is working on");
+        disk.broken = false;
+        assertTrue(writer.close(20_000));
+        assertEquals("paid", value("wallet"));
+        assertEquals("one", value("runs"));
+    }
+
+    @Test
+    void aFileThatCannotBeMadeHoldsUpNoOther() throws IOException {
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, CheckpointFiles.REAL));
+        boolean[] broken = {true};
+        Supplier<byte[]> good = batch("finished", "all").get("finished.dat");
+        java.util.Map<String, Supplier<byte[]>> both = new java.util.LinkedHashMap<>();
+        both.put("finished.dat", () -> {
+            if (broken[0]) throw new IllegalStateException("a run that cannot be written");
+            return good.get();
+        });
+        both.putAll(batch("runs", "one"));
+        writer.submit(both);
+        assertTrue(writer.awaitPlaced(20_000));
+        assertEquals("one", value("runs"));
+        assertFalse(Files.exists(folder.resolve("finished.dat")));
+        broken[0] = false;
+        writer.submit(batch("runs", "two"));
+        assertTrue(writer.close(20_000));
+        assertEquals("all", value("finished"));
+    }
+
+    @Test
     void waitingCostsNothingWhenNothingIsOnItsWay() {
         CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, CheckpointFiles.REAL));
         assertTrue(writer.awaitKept(0));

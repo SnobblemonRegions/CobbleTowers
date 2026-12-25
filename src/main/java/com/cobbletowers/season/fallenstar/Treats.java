@@ -234,11 +234,14 @@ public final class Treats {
             }
             boolean free = !PartyStorage.inBattle(p) && TowerRuns.forPlayer(p.getUUID()).filter(run -> !run.isRetired()).isEmpty();
             if (!rules.mayHeal(p.getUUID(), d, free, tick)) continue;
-            var party = Cobblemon.INSTANCE.getStorage().getParty(p);
-            boolean need = false;
-            for (Pokemon pokemon : party) need |= pokemon.canBeHealed();
-            if (!need) continue;
-            party.heal();
+            boolean healed = com.cobbletowers.battle.cobblemon.StorageGate.with(p, false, () -> {
+                var party = Cobblemon.INSTANCE.getStorage().getParty(p);
+                boolean need = false;
+                for (Pokemon pokemon : party) need |= pokemon.canBeHealed();
+                if (need) party.heal();
+                return need;
+            });
+            if (!healed) continue;
             rules.healed(p.getUUID(), tick);
             p.displayClientMessage(Component.literal("The fire warms your team. Everyone is healed."), true);
             p.playNotifySound(SoundEvents.CAMPFIRE_CRACKLE, SoundSource.PLAYERS, 1f, 1.1f);

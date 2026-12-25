@@ -52,7 +52,7 @@ public final class RentalAdmin {
         List<RentalSetDefinition> all = RentalSetRegistry.all();
         if (all.isEmpty()) return List.of("no rental sets are loaded");
         Pokemon stray = RentalStorage.create(all.get(0), UUID.randomUUID());
-        Cobblemon.INSTANCE.getStorage().getParty(player).add(stray);
+        com.cobbletowers.battle.cobblemon.StorageGate.with(player, false, () -> Cobblemon.INSTANCE.getStorage().getParty(player).add(stray));
         return List.of("gave a stray rental " + stray.getUuid());
     }
 
