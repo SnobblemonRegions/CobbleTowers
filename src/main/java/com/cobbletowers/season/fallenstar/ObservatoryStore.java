@@ -20,6 +20,7 @@ public final class ObservatoryStore extends TowerStore {
     private Stage stage = Stage.NONE;
     private String dimension = "";
     private BlockPos corner = BlockPos.ZERO;
+    private int[] at = {};
     private String backup = "";
     private final Set<Integer> shown = new TreeSet<>();
 
@@ -32,6 +33,7 @@ public final class ObservatoryStore extends TowerStore {
         s.stage = Stage.valueOf(tag.getString("stage"));
         s.dimension = tag.getString("dimension");
         s.corner = new BlockPos(tag.getInt("x"), tag.getInt("y"), tag.getInt("z"));
+        s.at = tag.getIntArray("at");
         s.backup = tag.getString("backup");
         for (int n : tag.getIntArray("shown")) s.shown.add(n);
         return s;
@@ -44,6 +46,7 @@ public final class ObservatoryStore extends TowerStore {
         tag.putInt("x", corner.getX());
         tag.putInt("y", corner.getY());
         tag.putInt("z", corner.getZ());
+        tag.putIntArray("at", at);
         tag.putString("backup", backup);
         tag.putIntArray("shown", shown.stream().mapToInt(Integer::intValue).toArray());
         return tag;
@@ -53,9 +56,9 @@ public final class ObservatoryStore extends TowerStore {
         return stage;
     }
 
-    /** The world the Observatory was built in, once a place has been chosen. */
+    /** The world the Observatory was built in; still known after it was taken away, as long as its backup is. */
     public Optional<ResourceLocation> dimension() {
-        return stage == Stage.NONE ? Optional.empty() : Optional.ofNullable(ResourceLocation.tryParse(dimension));
+        return backup.isEmpty() ? Optional.empty() : Optional.ofNullable(ResourceLocation.tryParse(dimension));
     }
 
     /** The point every place in {@link HubPlan} is counted from: the hub's corner, or where that corner would be. */
@@ -63,15 +66,40 @@ public final class ObservatoryStore extends TowerStore {
         return corner;
     }
 
+    /** What the backup's cells are counted from, in blocks from {@link #corner}: a later version of the mod may have another plan. */
+    int[] at() {
+        return at.length == 3 ? at.clone() : HubPlan.load().at();
+    }
+
     public String backup() {
         return backup;
     }
 
-    void begin(ResourceLocation where, BlockPos from, String file) {
+    void begin(ResourceLocation where, BlockPos from, int[] offset, String file) {
+        at = offset.clone();
         dimension = where.toString();
         corner = from.immutable();
         backup = file;
         stage(Stage.PLACING);
+    }
+
+    void backup(String file) {
+        backup = file;
+        setDirty();
+    }
+
+    /** Writes it down now and reads it back: the game itself only logs a write that failed. */
+    boolean kept(MinecraftServer server) {
+        setDirty();
+        checkpoint(server);
+        java.nio.file.Path file = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(net.minecraft.world.level.Level.OVERWORLD,
+                server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).resolve("data").resolve("cobbletowers_observatory.dat");
+        try {
+            CompoundTag read = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("data");
+            return read.getString("stage").equals(stage.name()) && read.getString("backup").equals(backup);
+        } catch (java.io.IOException | RuntimeException ex) {
+            return false;
+        }
     }
 
     void stage(Stage next) {

@@ -74,7 +74,10 @@ final class ObservatoryCommand {
     }
 
     private static int dryrun(CommandSourceStack source) throws IOException {
-        if (stage(source) != ObservatoryStore.Stage.NONE) throw new IOException("The Observatory already stands or is half built. See status.");
+        if (stage(source) != ObservatoryStore.Stage.NONE) {
+            report(source, ObservatoryBuilder.repair(source.getServer()), "A second place");
+            return 1;
+        }
         var site = ObservatoryBuilder.site(source.getServer(), FallenStar.config());
         var survey = ObservatoryBuilder.survey(source.getServer(), site);
         report(source, site, survey);
@@ -89,8 +92,16 @@ final class ObservatoryCommand {
         say(source, "Most replaced: " + s.replaced().entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).limit(12)
                 .map(e -> e.getValue() + " " + e.getKey().replace("minecraft:", "")).collect(Collectors.joining(", ")));
         if (!s.data().isEmpty()) say(source, "Blocks with something inside: " + first(s.data()));
-        if (s.foreign() > 0) say(source, s.foreign() + " blocks are not as the hub was built: " + first(s.foreignAt()));
+        if (s.foreign() > 0) say(source, s.foreign() + " blocks are not the hub's own: " + first(s.foreignAt()));
         if (!s.entities().isEmpty()) say(source, "Standing there (they are not moved): " + s.entities());
+    }
+
+    private static void report(CommandSourceStack source, ObservatoryBuilder.Work w, String what) {
+        say(source, what + " would change " + w.change() + " blocks.");
+        if (!w.saved().isEmpty()) say(source, "Not the building's; they would go, after a copy is saved: " + first(w.saved()));
+        if (!w.left().isEmpty()) say(source, "Not the building's; they would stay: " + first(w.left()));
+        if (!w.hanging().isEmpty()) say(source, "Hanging or standing there, not saved: " + first(w.hanging()));
+        if (!w.unknown().isEmpty()) say(source, "No installed mod has these any more, so they would be empty places: " + first(w.unknown()));
     }
 
     private static String first(List<String> all) {
@@ -99,17 +110,31 @@ final class ObservatoryCommand {
 
     private static int place(CommandSourceStack source, boolean force) throws IOException {
         if (ObservatoryBuilder.busy()) throw new IOException("It is being worked on: " + ObservatoryBuilder.percent() + "%.");
-        ObservatoryBuilder.Site site = null;
+        var server = source.getServer();
         if (stage(source) == ObservatoryStore.Stage.NONE) {
-            site = ObservatoryBuilder.site(source.getServer(), FallenStar.config());
-            var survey = ObservatoryBuilder.survey(source.getServer(), site);
+            var site = ObservatoryBuilder.site(server, FallenStar.config());
+            var survey = ObservatoryBuilder.survey(server, site);
             if (!survey.clean() && !force) {
                 report(source, site, survey);
                 throw new IOException("Nothing was changed. Look at the list, then use: /cobbletowers observatory place force");
             }
+            ObservatoryBuilder.place(server, site, FallenStar.config(), who(source));
+        } else {
+            var work = ObservatoryBuilder.repair(server);
+            boolean stands = stage(source) == ObservatoryStore.Stage.PLACED;
+            if (stands && work.change() == 0) {
+                report(source, work, "Mending");
+                say(source, "The Observatory stands and nothing is to be mended.");
+                return 1;
+            }
+            if (!force && (stands || !work.clean())) {
+                report(source, work, "Mending");
+                throw new IOException((stands ? "The Observatory already stands. " : "") + "Nothing was changed. To mend it: /cobbletowers observatory place force");
+            }
+            ObservatoryBuilder.place(server, work, FallenStar.config(), who(source));
+            FallenStar.clear();
         }
-        ObservatoryBuilder.place(source.getServer(), site, FallenStar.config(), who(source));
-        say(source, "Building. The old blocks are saved in the world folder: cobbletowers/observatory/" + ObservatoryStore.get(source.getServer()).backup());
+        say(source, "Building. The old blocks are saved in the world folder: cobbletowers/observatory/" + ObservatoryStore.get(server).backup());
         BlockPos corner = ObservatoryStore.get(source.getServer()).corner();
         int[] atlas = HubPlan.load().atlas();
         say(source, "Set the Charting Atlas by hand at " + corner.offset(atlas[0], atlas[1], atlas[2]).toShortString() + " when it stands.");
@@ -118,20 +143,23 @@ final class ObservatoryCommand {
 
     private static int undo(CommandSourceStack source, boolean force) throws IOException {
         if (ObservatoryBuilder.busy()) throw new IOException("It is being worked on: " + ObservatoryBuilder.percent() + "%.");
-        if (stage(source) == ObservatoryStore.Stage.NONE) throw new IOException("The Observatory does not stand.");
-        List<String> added = ObservatoryBuilder.added(source.getServer());
-        if (!added.isEmpty() && !force) {
-            throw new IOException("Set there since, and lost with an undo: " + first(added) + ". Take them out first, or use: /cobbletowers observatory undo force");
+        boolean again = stage(source) == ObservatoryStore.Stage.NONE;
+        if (again && !ObservatoryBuilder.hasBackup(source.getServer())) throw new IOException("The Observatory does not stand.");
+        var work = ObservatoryBuilder.removal(source.getServer());
+        if (again && work.change() == 0) throw new IOException("The Observatory does not stand, and nothing of it is left.");
+        if (!force && (again || !work.clean())) {
+            report(source, work, again ? "It was taken away before. Another undo" : "The undo");
+            throw new IOException("Nothing was changed. Take out what you want to keep, then use: /cobbletowers observatory undo force");
         }
+        ObservatoryBuilder.undo(source.getServer(), work, FallenStar.config(), who(source));
         FallenStar.clear();
-        ObservatoryBuilder.undo(source.getServer(), FallenStar.config(), who(source));
         say(source, "Putting the old blocks back.");
         return 1;
     }
 
     private static int status(CommandSourceStack source) {
         ObservatoryStore store = ObservatoryStore.get(source.getServer());
-        String at = store.stage() == ObservatoryStore.Stage.NONE ? "" : " at " + store.corner().toShortString() + " in " + store.dimension().orElse(null)
+        String at = store.stage() == ObservatoryStore.Stage.NONE ? store.backup().isEmpty() ? "" : " (taken away; its backup is " + store.backup() + ")" : " at " + store.corner().toShortString() + " in " + store.dimension().orElse(null)
                 + ", backup " + store.backup();
         String work = ObservatoryBuilder.busy() ? ", working: " + ObservatoryBuilder.percent() + "%"
                 : store.stage() == ObservatoryStore.Stage.PLACING || store.stage() == ObservatoryStore.Stage.REMOVING ? ", stopped half way: run place or undo" : "";

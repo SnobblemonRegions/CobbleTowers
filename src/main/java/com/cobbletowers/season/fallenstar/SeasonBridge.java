@@ -11,7 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * The season's other mods, found by reflection once: AscensionLib holds the season's truth, SnobblemonServer tells its story. A missing side means
- * "do nothing", a side that does not fit is logged once, and a side that throws is logged once and not asked again.
+ * "do nothing", a side that does not fit is logged once, and a call that throws is
+ * logged once and rests for a minute.
  */
 public final class SeasonBridge {
 
@@ -20,6 +21,8 @@ public final class SeasonBridge {
     private static final String SCREENS = "net.snobblemon.server.season.screens.SeasonScreens";
     private static final String FACTS = "net.snobblemon.server.season.SeasonFacts";
     private static final Map<String, Method> FOUND = new HashMap<>();
+    private static final Map<String, Long> RESTS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long REST = 60_000;
 
     private SeasonBridge() {}
 
@@ -90,13 +93,14 @@ public final class SeasonBridge {
     private static Object call(String mod, String owner, String name, Class<?>[] types, Object... args) {
         Method method = find(mod, owner, name, types);
         if (method == null) return null;
+        String key = owner + "#" + name;
+        Long until = RESTS.get(key);
+        if (until != null && System.currentTimeMillis() < until) return null;
         try {
             return method.invoke(null, args);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
-            TowerLog.error("The season's {} failed; it is not asked again until the next restart", name, ex);
-            synchronized (SeasonBridge.class) {
-                FOUND.put(owner + "#" + name, null);
-            }
+            TowerLog.errorOnce("season-call-" + key, "The season's {} failed; it is asked again after a minute (said once)", name, ex);
+            RESTS.put(key, System.currentTimeMillis() + REST);
             return null;
         }
     }

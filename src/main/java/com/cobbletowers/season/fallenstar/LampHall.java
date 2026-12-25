@@ -27,7 +27,7 @@ final class LampHall {
     private final BlockPos corner;
     private final BiPredicate<UUID, Integer> met;
     private final List<LampPiece> lamps = new ArrayList<>();
-    private final List<Showpiece> others = new ArrayList<>();
+    private final List<Showpiece> others = new ArrayList<>(), hung = new ArrayList<>();
     private final Board board;
     private Showpiece star;
     private int lighting, age;
@@ -38,14 +38,24 @@ final class LampHall {
         this.corner = corner;
         this.met = met;
         HubPlan plan = HubPlan.load();
-        for (HubPlan.Lamp l : plan.lamps()) lamps.add(new LampPiece(l));
-        board = new Board(at(plan.board()), plan.boardYaw());
-        others.add(board);
-        others.add(new Tamsin(level, at(plan.tamsin()), plan.tamsinYaw()));
-        Showpiece eye = new Showpiece(id -> true);
-        eye.click(new Vec3(0, -0.6, 0), 1.2f, 1.2f, SeasonBridge::telescope);
-        eye.attach(level, at(plan.eyepiece()));
-        others.add(eye);
+        try {
+            for (HubPlan.Lamp l : plan.lamps()) lamps.add(new LampPiece(l));
+            board = new Board(at(plan.board()), plan.boardYaw());
+            others.add(board);
+            others.add(new Tamsin(level, at(plan.tamsin()), plan.tamsinYaw()));
+            Showpiece eye = new Showpiece(id -> true);
+            eye.click(new Vec3(0, -0.6, 0), 1.2f, 1.2f, SeasonBridge::telescope);
+            eye.attach(level, at(plan.eyepiece()));
+            others.add(eye);
+        } catch (RuntimeException | LinkageError ex) {
+            destroy();                                      // nothing half built stays hanging
+            throw ex;
+        }
+    }
+
+    private void hang(Showpiece piece, Vec3 where) {
+        hung.add(piece);
+        piece.attach(level, where);
     }
 
     private Vec3 at(double[] p) {
@@ -70,10 +80,10 @@ final class LampHall {
         return lamps.stream().mapToInt(LampPiece::count).sum() + others.stream().mapToInt(o -> o.getElements().size()).sum();
     }
 
-    void show(List<SeasonView.Lamp> views, SeasonDay day, List<Integer> owed, long now) {
+    void show(List<SeasonView.Lamp> views, SeasonDay day, List<Integer> owed, long now, boolean review) {
         for (SeasonView.Lamp v : views) lamps.get(v.n() - 1).show(v, day, v.lit() && !owed.contains(v.n()));
         board.show(LampText.board(views, day, now), LampText.boardScale(day));
-        for (LampPiece l : lamps) l.review();
+        if (review) for (LampPiece l : lamps) l.review();
     }
 
     boolean lighting() {
@@ -130,7 +140,7 @@ final class LampHall {
 
     void destroy() {
         dropStar();
-        lamps.forEach(LampPiece::destroy);
+        hung.forEach(Showpiece::destroy);
         others.forEach(Showpiece::destroy);
     }
 
@@ -159,21 +169,21 @@ final class LampHall {
             count = body.sign("", INK, new Vec3(fx * 1.52, -2.62, fz * 1.52), front, 0.75f);
             pace = body.sign("", DIM, new Vec3(fx * 1.52, -2.86, fz * 1.52), front, 0.75f);
             body.click(new Vec3(0, -3, 0), 3.04f, 4.6f, p -> SeasonBridge.lamp(p, n));
-            body.attach(level, middle);
+            hang(body, middle);
 
             Vec3 wall = at(lamp.plaque());
             Quaternionf turn = Showpiece.yaw(lamp.plaqueYaw());
             frame.model("plaque_frame", Vec3.ZERO, turn, 2f, Showpiece.INDOORS);
-            frame.attach(level, wall);
+            hang(frame, wall);
             unmet = new Showpiece(id -> !met.test(id, n));
             picture = unmet.model("plaque_" + n + "_dark", Vec3.ZERO, turn, 2f, Showpiece.INDOORS);
             unmet.sign(LampText.keeper(n), INK, before(turn, -2.2), turn, 0.9f);
-            unmet.attach(level, wall);
+            hang(unmet, wall);
             known = new Showpiece(id -> met.test(id, n));
             known.model("plaque_" + n + "_met", Vec3.ZERO, turn, 2f, Showpiece.INDOORS);
             known.sign(LampText.keeper(n), GOLD, before(turn, -1.9), turn, 1f);
             known.sign("You have met", INK, before(turn, -2.18), turn, 0.8f);
-            known.attach(level, wall);
+            hang(known, wall);
         }
 
         /** Just in front of a plaque's picture. */
@@ -218,13 +228,6 @@ final class LampHall {
 
         int count() {
             return body.getElements().size() + frame.getElements().size() + unmet.getElements().size() + known.getElements().size();
-        }
-
-        void destroy() {
-            body.destroy();
-            frame.destroy();
-            unmet.destroy();
-            known.destroy();
         }
     }
 

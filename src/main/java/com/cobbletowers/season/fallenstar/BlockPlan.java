@@ -48,6 +48,17 @@ public final class BlockPlan {
         return new BlockPlan(palette, cells, data);
     }
 
+    /** This plan and more cells after it, all counted from the same corner. */
+    BlockPlan and(BlockPlan more) {
+        List<CompoundTag> states = new ArrayList<>(palette);
+        states.addAll(more.palette);
+        int[] all = java.util.Arrays.copyOf(cells, cells.length + more.cells.length);
+        for (int i = 0; i < more.cells.length; i++) all[cells.length + i] = more.cells[i] + (i % 4 == 3 ? palette.size() : 0);
+        java.util.Map<Integer, CompoundTag> held = new java.util.HashMap<>(data);
+        more.data.forEach((i, t) -> held.put(count() + i, t));
+        return new BlockPlan(states, all, held);
+    }
+
     CompoundTag write(int[] size, int dataVersion) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("DataVersion", dataVersion);

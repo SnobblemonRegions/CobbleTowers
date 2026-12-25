@@ -101,13 +101,15 @@ class Showpiece extends ElementHolder {
         return Component.literal(text).withStyle(s -> s.withColor(colour));
     }
 
-    /** One click a player every half second, however fast they press. */
+    /** One click a player every half second, however fast they press, and only from where they can reach and see it. */
     void click(Vec3 offset, float width, float height, Consumer<ServerPlayer> then) {
         java.util.Map<UUID, Integer> last = new java.util.HashMap<>();
         Consumer<ServerPlayer> once = player -> {
+            Vec3 foot = getPos().add(offset);
+            net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(foot.x - width / 2, foot.y, foot.z - width / 2, foot.x + width / 2, foot.y + height, foot.z + width / 2);
             int tick = player.server.getTickCount();
             Integer before = last.get(player.getUUID());
-            if (before != null && tick - before < 10) return;
+            if (before != null && tick - before < 10 || getAttachment() == null || !Reach.ok(player, box)) return;
             last.put(player.getUUID(), tick);
             then.accept(player);
         };

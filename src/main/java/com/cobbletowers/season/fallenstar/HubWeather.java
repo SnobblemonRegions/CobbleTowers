@@ -26,7 +26,7 @@ final class HubWeather {
     private enum Kind { MUSHROOM, FROST, CLOCK }
 
     /** @param looks what a player sees; pieces whose chunk is not loaded are added on a later call */
-    void show(ServerLevel level, BlockPos corner, boolean building, HubLooks looks, Function<UUID, HubLooks> own) {
+    void show(ServerLevel level, BlockPos corner, boolean building, HubLooks looks, Function<UUID, HubLooks> own, boolean review) {
         standing.removeIf(p -> {
             boolean wanted = switch (p.kind) {
                 case MUSHROOM -> looks.mushrooms();
@@ -47,7 +47,7 @@ final class HubWeather {
             Vec3 at = place(corner, plan.clock());
             if (free(at) && level.isLoaded(BlockPos.containing(at))) standing.add(new Placed(Kind.CLOCK, at, new Clock(level, at, plan.clockYaw())));
         }
-        for (Placed p : standing) p.piece.review();
+        if (review) for (Placed p : standing) if (p.kind == Kind.FROST) p.piece.review();
     }
 
     private void stand(ServerLevel level, BlockPos corner, HubPlan.Piece p, Kind kind, net.minecraft.util.Brightness light, java.util.function.Predicate<UUID> sees) {

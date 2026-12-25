@@ -7,8 +7,10 @@ import com.cobbletowers.hub.HubStore;
 import com.cobbletowers.runtime.TowerRuns;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -39,7 +41,11 @@ public final class FallenStar {
     private static LampHall hall;
     private static HubWeather weather = new HubWeather();
     private static boolean dark;                            // the lamps' blocks have been put out since the season went off
-    private static boolean hallBroken, weatherBroken, cometBroken;
+    private static final Part HALL = new Part("the lamps", FallenStar::dropHall), WEATHER = new Part("the hub's looks", FallenStar::dropWeather),
+            COMET = new Part("the comet", FallenStar::dropComets), CLIMB = new Part("the word about climbs", () -> { }), HUB = new Part("the hub", FallenStar::clear);
+    /** Asked for one look: with a hundred players in the hub everybody still has a turn in {@link #ASK} ticks. */
+    private static final int ASKS = 20, REVIEW = 600;
+    private static Map<UUID, Object> audience = Map.of();   // who sees what; the pieces only some may see are gone through when it changes
     /** Set from any thread when the season says something changed: ask again at once. */
     private static final AtomicBoolean NEWS = new AtomicBoolean();
 
@@ -86,18 +92,37 @@ public final class FallenStar {
         SEEN.clear();
         CLIMBS.reset();
         day = SeasonDay.NONE;
-        dark = hallBroken = weatherBroken = cometBroken = false;
+        dark = false;
+        audience = Map.of();
+        for (Part p : List.of(HALL, WEATHER, COMET, CLIMB, HUB)) p.reset();
         server = null;
     }
 
     /** Takes down everything that is drawn; blocks are not touched. */
     static void clear() {
-        if (hall != null) hall.destroy();
-        hall = null;
-        weather.destroy();
-        COMETS.values().forEach(HubComet::destroy);
-        COMETS.clear();
+        HALL.takeDown();
+        WEATHER.takeDown();
+        COMET.takeDown();
         SEEN.clear();
+        audience = Map.of();
+    }
+
+    private static void dropHall() {
+        LampHall old = hall;
+        hall = null;
+        if (old != null) old.destroy();
+    }
+
+    private static void dropWeather() {
+        HubWeather old = weather;
+        weather = new HubWeather();
+        old.destroy();
+    }
+
+    private static void dropComets() {
+        List<HubComet> old = List.copyOf(COMETS.values());
+        COMETS.clear();
+        old.forEach(HubComet::destroy);
     }
 
     /** The four gate lanterns as the lines AscensionLib's config wants, or null without a hub. */
@@ -121,8 +146,9 @@ public final class FallenStar {
         ObservatoryBuilder.tick(s);
         long tick = s.getTickCount();
         boolean news = NEWS.getAndSet(false);
-        if (news || tick % LOOK == 0) look(s, tick, news);
-        if (hall != null && hall.lighting()) guard("the lamps", () -> hallBroken = true, () -> {
+        if (tick % LOOK == 0) CLIMB.run(() -> climbs(s, SeasonBridge.enabled()));
+        if (news || tick % LOOK == 0) HUB.run(() -> look(s, tick, news));
+        if (hall != null && hall.lighting()) HALL.run(() -> {
             int lit = hall.tick(id -> SEEN.containsKey(id) && SEEN.get(id).calm);
             if (lit > 0) {
                 ObservatoryStore store = ObservatoryStore.get(s);
@@ -130,8 +156,8 @@ public final class FallenStar {
                 store.checkpoint(s);
             }
         });
-        if (tick % HubComet.STEP == 0 && !COMETS.isEmpty()) guard("the comet", () -> cometBroken = true, () -> COMETS.values().forEach(HubComet::go));
-        if (tick % AIR == 0 && !weatherBroken && !SEEN.isEmpty()) guard("the hub's weather", () -> weatherBroken = true, () -> {
+        if (tick % HubComet.STEP == 0 && !COMETS.isEmpty()) COMET.run(() -> COMETS.values().forEach(HubComet::go));
+        if (tick % AIR == 0 && !SEEN.isEmpty()) WEATHER.run(() -> {
             HubLooks looks = looks();
             if (!looks.frost() && !looks.embers() && !looks.fog()) return;
             SEEN.forEach((id, seen) -> {
@@ -139,22 +165,6 @@ public final class FallenStar {
                 if (p != null) HubWeather.air(p, looks.seenBy(seen.view), seen.calm);
             });
         });
-    }
-
-    private static void guard(String part, Runnable off, Runnable work) {
-        try {
-            work.run();
-        } catch (RuntimeException | LinkageError ex) {
-            TowerLog.error("The season's hub: {} failed and stays off until the next restart", part, ex);
-            off.run();
-            try {
-                clear();
-            } catch (RuntimeException again) {
-                hall = null;
-                weather = new HubWeather();
-                COMETS.clear();
-            }
-        }
     }
 
     private static HubLooks looks() {
@@ -192,6 +202,9 @@ public final class FallenStar {
             for (var run : TowerRuns.all()) if (!run.isRetired()) run.participants().forEach(p -> climbing.add(p.playerId()));
             CLIMBS.begin(climbing);
         }
+        Set<UUID> online = new HashSet<>();
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) online.add(p.getUUID());
+        CLIMBS.online(online);
         for (ServerPlayer p : s.getPlayerList().getPlayers()) {
             ClimbWatch.Change change = CLIMBS.see(p.getUUID(), TowerRuns.forPlayer(p.getUUID()).filter(run -> !run.isRetired()).isPresent());
             if (on && change != ClimbWatch.Change.NONE) SeasonBridge.fact(p, change == ClimbWatch.Change.ENTERED ? "tower.enter" : "tower.leave");
@@ -200,7 +213,6 @@ public final class FallenStar {
 
     private static void look(MinecraftServer s, long tick, boolean news) {
         boolean on = SeasonBridge.enabled();
-        climbs(s, on);
         Ground observatory = observatory(s);
         if (!on) {
             if (drawn() > 0 || !SEEN.isEmpty()) clear();
@@ -213,37 +225,45 @@ public final class FallenStar {
         Ground hub = hub(s);
         List<ServerPlayer> here = new ArrayList<>();
         for (ServerPlayer p : s.getPlayerList().getPlayers()) if (within(hub, p) || within(observatory, p)) here.add(p);
-        SEEN.keySet().removeIf(id -> here.stream().noneMatch(p -> p.getUUID().equals(id)));
-        for (ServerPlayer p : here) {
-            Seen old = SEEN.get(p.getUUID());
-            if (news || old == null || tick - old.asked >= ASK) {
-                SEEN.put(p.getUUID(), new Seen(SeasonBridge.view(p.getUUID()), SeasonBridge.calm(p.getUUID()), tick));
-            }
+        Set<UUID> ids = new HashSet<>();
+        here.forEach(p -> ids.add(p.getUUID()));
+        SEEN.keySet().retainAll(ids);
+        if (news) SEEN.replaceAll((id, seen) -> new Seen(seen.view, seen.calm, tick - ASK));
+        // who came now is asked at once; then those who waited longest, some at a time
+        List<ServerPlayer> ask = new ArrayList<>(here);
+        ask.removeIf(p -> SEEN.containsKey(p.getUUID()) && tick - SEEN.get(p.getUUID()).asked < ASK);
+        ask.sort(java.util.Comparator.comparingLong(p -> SEEN.containsKey(p.getUUID()) ? SEEN.get(p.getUUID()).asked : Long.MIN_VALUE));
+        int asked = 0;
+        for (ServerPlayer p : ask) {
+            if (asked++ >= ASKS && SEEN.containsKey(p.getUUID())) break;
+            SEEN.put(p.getUUID(), new Seen(SeasonBridge.view(p.getUUID()), SeasonBridge.calm(p.getUUID()), tick));
         }
-        comets(here);
+        Map<UUID, Object> now = new HashMap<>();
+        HubLooks general = looks();
+        SEEN.forEach((id, seen) -> now.put(id, List.of(seen.view.met(), general.seenBy(seen.view))));
+        boolean review = tick % REVIEW < LOOK || !now.equals(audience);
+        audience = now;
+        COMET.run(() -> comets(here));
         if (here.isEmpty()) return;                         // nobody to show it to; what is drawn waits, and goes with its chunks
-        if (!hallBroken) guard("the lamps", () -> hallBroken = true, () -> hall(s, observatory, here));
-        if (!weatherBroken) guard("the hub's looks", () -> weatherBroken = true, () -> {
+        HALL.run(() -> hall(s, observatory, here, review));
+        WEATHER.run(() -> {
             Ground g = hub != null ? hub : observatory;
             boolean building = observatory != null && observatory.corner.equals(g.corner) && observatory.level == g.level;
-            weather.show(g.level, g.corner, building, looks(), id -> SEEN.containsKey(id) ? looks().seenBy(SEEN.get(id).view) : HubLooks.NONE);
+            weather.show(g.level, g.corner, building, looks(), id -> SEEN.containsKey(id) ? looks().seenBy(SEEN.get(id).view) : HubLooks.NONE, review);
         });
     }
 
-    private static void hall(MinecraftServer s, Ground at, List<ServerPlayer> here) {
-        if (hall != null && (at == null || hall.lost())) {
-            hall.destroy();
-            hall = null;
-        }
-        if (at == null || !LampHall.loaded(at.level, at.corner)) return;
-        List<SeasonView.Lamp> lamps = SEEN.values().iterator().next().view.lamps();
+    private static void hall(MinecraftServer s, Ground at, List<ServerPlayer> here, boolean review) {
+        if (hall != null && (at == null || hall.lost())) dropHall();
+        if (at == null || SEEN.isEmpty() || !LampHall.loaded(at.level, at.corner)) return;
+        List<SeasonView.Lamp> lamps = java.util.Collections.max(SEEN.values(), java.util.Comparator.comparingLong(Seen::asked)).view.lamps();
         if (lamps.isEmpty()) return;
         if (hall == null) hall = new LampHall(at.level, at.corner, (id, n) -> SEEN.containsKey(id) && SEEN.get(id).view.metKeeper(n));
         long now = System.currentTimeMillis();
         ObservatoryStore store = ObservatoryStore.get(s);
         LampMoments.Due due = LampMoments.due(lamps, store.shown(), now);
         store.shown(due.quiet(), LampMoments.stale(lamps, store.shown()));
-        hall.show(lamps, day, due.owed(), now);
+        hall.show(lamps, day, due.owed(), now, review);
         if (due.owed().isEmpty() || hall.lighting()) return;
         double[] c = HubPlan.load().centre();
         BlockPos middle = at.corner.offset((int) c[0], (int) c[1], (int) c[2]);
@@ -251,24 +271,21 @@ public final class FallenStar {
     }
 
     private static void comets(List<ServerPlayer> here) {
-        if (cometBroken) return;
-        guard("the comet", () -> cometBroken = true, () -> {
-            COMETS.entrySet().removeIf(e -> {
-                boolean stays = config.comet() && here.stream().anyMatch(e.getValue()::of);
-                if (!stays) e.getValue().destroy();
-                return !stays;
-            });
-            if (!config.comet()) return;
-            HubLooks looks = looks();
-            for (ServerPlayer p : here) {
-                float time = p.serverLevel().getTimeOfDay(1f);
-                boolean night = time > 0.26f && time < 0.74f;
-                CometLook want = CometLook.of(day, night);
-                boolean beam = night && looks.seenBy(SEEN.get(p.getUUID()).view).beam();
-                if (want == CometLook.HIDDEN && !beam && !COMETS.containsKey(p.getUUID())) continue;
-                COMETS.computeIfAbsent(p.getUUID(), id -> new HubComet(p)).show(want, beam);
-            }
+        COMETS.entrySet().removeIf(e -> {
+            boolean stays = config.comet() && here.stream().anyMatch(e.getValue()::of);
+            if (!stays) e.getValue().destroy();
+            return !stays;
         });
+        if (!config.comet()) return;
+        HubLooks looks = looks();
+        for (ServerPlayer p : here) {
+            float time = p.serverLevel().getTimeOfDay(1f);
+            boolean night = time > 0.26f && time < 0.74f;
+            CometLook want = CometLook.of(day, night);
+            boolean beam = night && looks.seenBy(SEEN.get(p.getUUID()).view).beam();
+            if (want == CometLook.HIDDEN && !beam && !COMETS.containsKey(p.getUUID())) continue;
+            COMETS.computeIfAbsent(p.getUUID(), id -> new HubComet(p)).show(want, beam);
+        }
     }
 
     /** Puts the lamps' blocks out; false when some of them are not loaded, to be tried again. */
