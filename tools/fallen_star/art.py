@@ -204,7 +204,7 @@ core(6, m)
 for i, spec in enumerate((((0, 0, 1.15), (5, 3, .7), (-4.6, 2, .55), (1.6, -5.4, .62)), ((0, 0, .85), (-5.6, -2, 1.0), (4, -4.2, .5)), ((0, 1, 1.5), (6, -3, .6), (-6, -2.6, .75), (-2, 7, .5)))):
     m = Model()
     for x, z, k in spec:
-        mushroom(m, x, -8.3 - k * .1, z, k)
+        mushroom(m, x, -8.3 - k * .13, z, k)
     m.save(f"mushrooms_{i + 1}")
 for i, spec in enumerate((((0, 0, 9, 2.2), (-6, 5, 5, 1.6), (6, -4, 5.6, 1.4), (1, -1, 5, 3.6)), ((0, 0, 7, 1.8), (7, 3, 5, 1.2), (-5, -5, 5.6, 1.5)))):
     m = Model()
@@ -223,7 +223,7 @@ for k, (w, h) in enumerate(((23.9, 9.9), (9.8, 23.8), (21, 15), (15.2, 20.9), (1
 for k, (w, h) in enumerate(((20.6, 9), (9.1, 20.5), (18, 13.6), (13.7, 17.9), (16, 15.9))):
     m.box(-w, -h, -.7 - k * .06, w, h, .4 + k * .06, "parch")
 for k in range(12):
-    a = math.radians(k * 30); x, y = math.sin(a) * 16.6, math.cos(a) * 16.6; s = 1.5 if k % 3 == 0 else .8
+    a = math.radians(k * 30); x, y = math.sin(a) * 16.6, math.cos(a) * 16.6; s = 1.5 if k % 3 == 0 else .78
     m.box(x - s, y - s, .3, x + s, y + s, .9 + k * .002, "ink")
 m.save("clock_dial")
 Model().box(-1, -3, 1.1, 1, 13, 1.7, "ink").box(-2, 10, 1.0, 2, 11.6, 1.6, "ink").save("clock_minute")
@@ -421,7 +421,7 @@ for x, z, t in ((-10.6, 0, "z"), (10.6, 0, "z"), (0, 10.6, "x")):               
 m.save("bonfire")
 # snowballs, ready to take: a heap with round ones on it
 m = Model().round(-8, 6.6, -6.2, "snow").round(-6.2, 4.9, -4.2, "snow")
-for k, (x, y, z, r) in enumerate(((0, -4.3, 0, 2.2), (-3.1, -4.6, 1.8, 1.7), (2.9, -4.6, 1.6, 1.8), (.3, -4.5, -3.2, 1.7), (4.9, -7.6, -4.4, 1.8), (-5.2, -7.6, -3.6, 1.6), (.2, -1.0, .2, 1.7))):
+for k, (x, y, z, r) in enumerate(((0, -4.3, 0, 2.2), (-3.1, -4.6, 1.8, 1.7), (2.9, -4.6, 1.6, 1.8), (.3, -4.5, -3.2, 1.7), (4.9, -7.6, -4.4, 1.8), (-5.2, -7.6, -3.7, 1.6), (.2, -1.0, .2, 1.7))):
     m.box(x - r, y + .25 * r, z - r * .72, x + r, y + 1.75 * r, z + r * .72, "frost").box(x - r * .72, y, z - r * .7, x + r * .72, y + 2 * r, z + r * .7, "snow")
     m.box(x - r * .7, y + .27 * r, z - r, x + r * .7, y + 1.73 * r, z + r, "snow")
 m.save("snow_pile")
