@@ -102,13 +102,13 @@ final class LampHall {
         Vec3 middle = lamp.middle;
         if (age == 0) {
             star = new Showpiece(id -> true);
-            ItemDisplayElement s = star.model("comet_spark", Vec3.ZERO, new Quaternionf(), 2f, Showpiece.FULL);
+            TextDisplayElement s = star.picture("comet_spark", Vec3.ZERO, new Quaternionf(), 2f);
             s.setBillboardMode(net.minecraft.world.entity.Display.BillboardConstraints.CENTER);
             s.setTranslation(new Vector3f(0, 8, 0));
             star.attach(level, middle);
             level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1f, 0.8f);
         } else if (age == 2 && star != null) {
-            ItemDisplayElement s = (ItemDisplayElement) star.getElements().get(0);
+            TextDisplayElement s = (TextDisplayElement) star.getElements().get(0);
             s.setInterpolationDuration(FALL - 4);
             s.setTranslation(new Vector3f(0, 0.2f, 0));
             s.startInterpolation();
