@@ -43,6 +43,26 @@ public final class SeasonBridge {
                 c.operation(), player, c.counter(), c.mark(), 1);
     }
 
+    /** Whether the treat of a lamp runs: for seven days from its lighting. */
+    public static boolean treat(int lamp) {
+        return Boolean.TRUE.equals(call("ascensionlib", SEASON, "treatOn", new Class<?>[] {int.class}, lamp));
+    }
+
+    /** The finale's running show as JSON; empty while there is none. */
+    public static String show() {
+        return call("ascensionlib", SEASON, "finaleShow", new Class<?>[0]) instanceof String json ? json : "{}";
+    }
+
+    /** Who is in the hub while a show runs. */
+    public static void present(java.util.Collection<UUID> here) {
+        call("ascensionlib", SEASON, "finalePresent", new Class<?>[] {java.util.Collection.class}, here);
+    }
+
+    /** One spark was brought to a lamp; false when it is too soon or no round runs. */
+    public static boolean spark(UUID player) {
+        return Boolean.TRUE.equals(call("ascensionlib", SEASON, "finaleSpark", new Class<?>[] {UUID.class}, player));
+    }
+
     /** The listener may be called on any thread. */
     public static void listen(BiConsumer<String, String> listener) {
         call("ascensionlib", SEASON, "listen", new Class<?>[] {BiConsumer.class}, listener);

@@ -63,7 +63,7 @@ final class HubWeather {
         return standing.stream().noneMatch(p -> p.at.equals(at));
     }
 
-    private static Vec3 place(BlockPos corner, double[] p) {
+    static Vec3 place(BlockPos corner, double[] p) {
         return new Vec3(corner.getX() + p[0], corner.getY() + p[1], corner.getZ() + p[2]);
     }
 

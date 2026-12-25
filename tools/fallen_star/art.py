@@ -397,16 +397,11 @@ comet_png("comet_day", 56, .35, 112, day=True)
 (TEX.parents[2] / "font" / "fallen_star.json").write_text(json.dumps({"providers": [
     {"type": "bitmap", "file": f"cobbletowers:item/fallen_star/{n}.png", "ascent": 61, "height": 128, "chars": [chr(0xE000 + i)]}
     for i, n in enumerate(("comet_spark", "comet_tail", "comet_big", "comet_day"))]}, separators=(",", ":")))
-# the far beam of week 7: it opens as it goes out and thins to nothing, on two crossed sheets
+# the far beam of week 7: it opens as it goes out and thins to nothing, a letter too
 yy, xx = np.mgrid[0:32, 0:128]
 half = 2.5 + xx / 128 * 13
 a = np.clip(1 - (np.abs(yy - 15.5) / half) ** 2, 0, 1) * np.clip(1 - xx / 128, 0, 1) ** .7 * .27
-im = np.zeros((32, 128, 4)); im[..., :3] = (255, 243, 205); im[..., 3] = np.where(a < .02, 0, a) * 255
-Image.fromarray(im.astype(np.uint8)).save(TEX / "beam.png")
-m = Model()
-m.put([0, -2.4, 0], [24, 2.4, 0], {"south": {"uv": [0, 0, 16, 16], "texture": "#t"}, "north": {"uv": [16, 0, 0, 16], "texture": "#t"}})
-m.put([0, 0, -2.4], [24, 0, 2.4], {k: {"uv": [0, 0, 16, 16], "texture": "#t"} for k in ("up", "down")})
-m.save("beam", "beam")
+picture("beam", np.dstack([np.full(a.shape, 255.), np.full(a.shape, 243.), np.full(a.shape, 205.), np.where(a < .02, 0, a) * 255]))
 # ---- the lamps' treats ------------------------------------------------------------------------------------------------------------------------
 # The Big Bonfire: a ring of stones, crossed logs, embers; its flames are three models that swell and shrink on their own. Drawn at scale 2.4.
 m = Model().round(-8, 6.4, -7.3, "rock").round(-7.3, 4.6, -6.6, "ember")

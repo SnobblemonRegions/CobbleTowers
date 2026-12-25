@@ -19,10 +19,17 @@ import java.util.List;
  */
 public record HubPlan(String structure, int[] at, int[] size, double[] centre, double[] door, double[] tamsin, float tamsinYaw, int[] atlas,
                       double[] telescope, double[] eyepiece, double[] bench, double[] crater, double[] craterMiddle, double[] board, float boardYaw,
-                      double[] clock, float clockYaw, List<Lamp> lamps, List<Piece> mushrooms, List<Piece> drifts, List<Piece> icicles, java.util.Map<String, int[]> lanterns) {
+                      double[] clock, float clockYaw, List<Lamp> lamps, List<Piece> mushrooms, List<Piece> drifts, List<Piece> icicles, java.util.Map<String, int[]> lanterns, Treats treats) {
 
     /** @param core the lower of the two cells inside the glass; @param face which way its sign looks, as (x, z) */
     public record Lamp(int n, int[] core, String glass, int[] roof, String roofCore, int[] face, double[] plaque, float plaqueYaw) {}
+
+    /**
+     * The places of the lamps' treats and of the finale.
+     * @param beam over the dome; @param home where the caught star floats, under it; @param middle of the plaza
+     * @param sparks where a spark may land; @param paper where a paper lantern waits
+     */
+    public record Treats(double[] fire, double[] snow, double[] beam, double[] home, double[] middle, List<double[]> sparks, List<double[]> paper) {}
 
     public record Piece(String model, double[] at, float turn, float scale) {}
 
@@ -50,11 +57,24 @@ public record HubPlan(String structure, int[] at, int[] size, double[] centre, d
                     doubles(o, "tamsin"), o.get("tamsin_yaw").getAsFloat(), ints(o, "atlas"), doubles(o, "telescope"), doubles(o, "eyepiece"),
                     doubles(o, "bench"), doubles(o, "crater"), doubles(o, "crater_middle"), doubles(o, "board"), o.get("board_yaw").getAsFloat(),
                     doubles(o, "clock"), o.get("clock_yaw").getAsFloat(), List.copyOf(lamps),
-                    pieces(looks, "mushrooms"), pieces(looks, "drifts"), pieces(looks, "icicles"), java.util.Collections.unmodifiableMap(lanterns));
+                    pieces(looks, "mushrooms"), pieces(looks, "drifts"), pieces(looks, "icicles"), java.util.Collections.unmodifiableMap(lanterns), treats(o.getAsJsonObject("treats")));
             return Cache.loaded;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static Treats treats(JsonObject t) {
+        return new Treats(doubles(t, "fire"), doubles(t, "snow"), doubles(t, "beam"), doubles(t, "home"), doubles(t, "middle"), points(t, "sparks"), points(t, "paper"));
+    }
+
+    private static List<double[]> points(JsonObject o, String key) {
+        List<double[]> out = new ArrayList<>();
+        for (JsonElement e : o.getAsJsonArray(key)) {
+            JsonArray a = e.getAsJsonArray();
+            out.add(new double[] {a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()});
+        }
+        return List.copyOf(out);
     }
 
     private static List<Piece> pieces(JsonObject looks, String key) {

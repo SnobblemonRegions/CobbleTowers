@@ -76,6 +76,17 @@ class ObservatoryPlanTest {
     }
 
     @Test
+    void theFinalesPlacesAreApart() {
+        var t = PLAN.treats();
+        assertTrue(t.sparks().size() >= 40 && t.paper().size() >= 20);
+        for (double[] s : t.sparks()) {
+            assertTrue(Math.hypot(s[0] - t.fire()[0], s[2] - t.fire()[2]) > 4, "a spark in the fire");
+            assertEquals(48.0, s[1], "on the plaza's floor");
+        }
+        assertTrue(t.home()[1] > PLAN.centre()[1] + 10 && t.beam()[1] > t.home()[1]);
+    }
+
+    @Test
     void everyModelIsInTheJar() throws IOException {
         for (String name : StarModels.names()) assertNotNull(HubPlan.class.getResource("/assets/cobbletowers/models/fallen_star/" + name + ".json"), name);
         for (var list : List.of(PLAN.mushrooms(), PLAN.drifts(), PLAN.icicles())) for (var p : list) assertTrue(StarModels.names().contains(p.model()), p.model());

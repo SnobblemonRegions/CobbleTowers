@@ -40,9 +40,12 @@ public final class FallenStar {
     private static final ClimbWatch CLIMBS = new ClimbWatch();
     private static LampHall hall;
     private static HubWeather weather = new HubWeather();
+    private static Treats treats = new Treats();
+    private static BlockPos treatsAt;                       // the corner they are counted from, while they stand
+    private static ServerLevel treatsIn;
     private static boolean dark;                            // the lamps' blocks have been put out since the season went off
     private static final Part HALL = new Part("the lamps", FallenStar::dropHall), WEATHER = new Part("the hub's looks", FallenStar::dropWeather),
-            COMET = new Part("the comet", FallenStar::dropComets), CLIMB = new Part("the word about climbs", () -> { }), HUB = new Part("the hub", FallenStar::clear);
+            COMET = new Part("the comet", FallenStar::dropComets), CLIMB = new Part("the word about climbs", () -> { }), TREATS = new Part("the lamps' treats", FallenStar::dropTreats), HUB = new Part("the hub", FallenStar::clear);
     /** Asked for one look: with a hundred players in the hub everybody still has a turn in {@link #ASK} ticks. */
     private static final int ASKS = 20, REVIEW = 600;
     private static Map<UUID, Object> audience = Map.of();   // who sees what; the pieces only some may see are gone through when it changes
@@ -90,12 +93,17 @@ public final class FallenStar {
         hall = null;                                        // the players are gone, so there is nobody to take the displays from
         weather = new HubWeather();
         COMETS.clear();
+        treats = new Treats();
+        treatsAt = null;
+        treatsIn = null;
+        Treats.forget();
+        HubSky.forget();
         SEEN.clear();
         CLIMBS.reset();
         day = SeasonDay.NONE;
         dark = false;
         audience = Map.of();
-        for (Part p : List.of(HALL, WEATHER, COMET, CLIMB, HUB)) p.reset();
+        for (Part p : List.of(HALL, WEATHER, COMET, CLIMB, TREATS, HUB)) p.reset();
         server = null;
     }
 
@@ -104,6 +112,7 @@ public final class FallenStar {
         HALL.takeDown();
         WEATHER.takeDown();
         COMET.takeDown();
+        TREATS.takeDown();
         SEEN.clear();
         audience = Map.of();
     }
@@ -118,6 +127,15 @@ public final class FallenStar {
         HubWeather old = weather;
         weather = new HubWeather();
         old.destroy();
+    }
+
+    private static void dropTreats() {
+        Treats old = treats;
+        treats = new Treats();
+        treatsAt = null;
+        treatsIn = null;
+        old.destroy();
+        HubSky.clear();
     }
 
     private static void dropComets() {
@@ -139,7 +157,7 @@ public final class FallenStar {
     }
 
     static int drawn() {
-        return (hall == null ? 0 : hall.count()) + weather.count() + COMETS.values().stream().mapToInt(HubComet::count).sum();
+        return (hall == null ? 0 : hall.count()) + weather.count() + treats.count() + COMETS.values().stream().mapToInt(HubComet::count).sum();
     }
 
     private static void tick(MinecraftServer s) {
@@ -158,6 +176,8 @@ public final class FallenStar {
             }
         });
         if (tick % HubComet.STEP == 0 && !COMETS.isEmpty()) COMET.run(() -> COMETS.values().forEach(HubComet::go));
+        if (HubSky.any() && tick % HubSky.STEP == 0) TREATS.run(HubSky::tick);
+        if (treatsAt != null && treats.busy()) TREATS.run(() -> treats.tick(treatsIn, treatsAt));
         if (tick % AIR == 0 && !SEEN.isEmpty()) WEATHER.run(() -> {
             HubLooks looks = looks();
             if (!looks.frost() && !looks.embers() && !looks.fog()) return;
@@ -216,7 +236,7 @@ public final class FallenStar {
         boolean on = SeasonBridge.enabled();
         Ground observatory = observatory(s);
         if (!on) {
-            if (drawn() > 0 || !SEEN.isEmpty()) clear();
+            if (drawn() > 0 || !SEEN.isEmpty() || HubSky.any() || treatsAt != null) clear();
             day = SeasonDay.NONE;
             if (!dark && observatory != null) dark = putOut(observatory);
             return;
@@ -244,6 +264,7 @@ public final class FallenStar {
         SEEN.forEach((id, seen) -> now.put(id, List.of(seen.view.met(), general.seenBy(seen.view))));
         boolean review = tick % REVIEW < LOOK || !now.equals(audience);
         audience = now;
+        TREATS.run(() -> treats(hub, observatory, here));
         COMET.run(() -> comets(here));
         if (here.isEmpty()) return;                         // nobody to show it to; what is drawn waits, and goes with its chunks
         HALL.run(() -> hall(s, observatory, here, review));
@@ -271,6 +292,38 @@ public final class FallenStar {
         if (here.stream().anyMatch(p -> p.serverLevel() == at.level && p.blockPosition().closerThan(middle, 22))) hall.light(due.owed().get(0));
     }
 
+    private static void treats(Ground hub, Ground observatory, List<ServerPlayer> here) {
+        boolean[] on = new boolean[7];
+        for (int n = TreatRules.SNOWBALL; n <= TreatRules.GOLDEN; n++) on[n] = ready(n, hub, observatory) && SeasonBridge.treat(n);
+        boolean golden = on[TreatRules.GOLDEN];
+        Set<UUID> own = new HashSet<>();
+        if (golden) for (ServerPlayer p : here) {
+            HubSky.want(p, SkyClock.SUNSET);
+            own.add(p.getUUID());
+        }
+        HubSky.keep(own);
+        if (hub == null || !(on[TreatRules.SNOWBALL] || on[TreatRules.BONFIRE] || on[TreatRules.BEAM])) {
+            if (treatsAt != null) treats.destroy();
+            treatsAt = null;
+            return;
+        }
+        if (treatsAt != null && (!hub.corner.equals(treatsAt) || hub.level != treatsIn)) treats.destroy();
+        treatsAt = hub.corner;
+        treatsIn = hub.level;
+        treats.show(hub.level, hub.corner, hub.area, n -> on[n], night(hub.level.getDayTime(), hub.level), false, false, here, id -> SEEN.containsKey(id) && SEEN.get(id).calm);
+    }
+
+    /** Whether the place of a treat stands and nobody has switched it off. The beam starts at the Observatory's roof, the others need the hub alone. */
+    private static boolean ready(int lamp, Ground hub, Ground observatory) {
+        if (!config.treats() || TREATS.broken() || HUB.broken() || lamp < TreatRules.SNOWBALL || lamp > TreatRules.GOLDEN || hub == null) return false;
+        return lamp != TreatRules.BEAM || observatory != null && observatory.level == hub.level && observatory.corner.equals(hub.corner);
+    }
+
+    private static boolean night(long time, ServerLevel level) {
+        float t = level.dimensionType().timeOfDay(time);
+        return t > 0.26f && t < 0.74f;
+    }
+
     private static void comets(List<ServerPlayer> here) {
         COMETS.entrySet().removeIf(e -> {
             boolean stays = config.comet() && here.stream().anyMatch(e.getValue()::of);
@@ -280,8 +333,7 @@ public final class FallenStar {
         if (!config.comet()) return;
         HubLooks looks = looks();
         for (ServerPlayer p : here) {
-            float time = p.serverLevel().getTimeOfDay(1f);
-            boolean night = time > 0.26f && time < 0.74f;
+            boolean night = night(HubSky.seen(p), p.serverLevel());
             CometLook want = CometLook.of(day, night);
             boolean beam = night && looks.seenBy(SEEN.get(p.getUUID()).view).beam();
             if (want == CometLook.HIDDEN && !beam && !COMETS.containsKey(p.getUUID())) continue;
@@ -323,6 +375,24 @@ public final class FallenStar {
         } catch (RuntimeException ex) {
             TowerLog.errorOnce("season-place", "Could not say where the season's place is", ex);
             return null;
+        }
+    }
+
+    public static boolean treatReady(int lamp) {
+        try {
+            return server != null && SeasonBridge.enabled() && ready(lamp, hub(server), observatory(server));
+        } catch (RuntimeException ex) {
+            TowerLog.errorOnce("season-treat", "Could not say whether a lamp's treat is ready", ex);
+            return false;
+        }
+    }
+
+    public static boolean inHub(ServerPlayer player) {
+        try {
+            return server != null && player != null && (within(hub(server), player) || within(observatory(server), player));
+        } catch (RuntimeException ex) {
+            TowerLog.errorOnce("season-in-hub", "Could not say who is in the hub", ex);
+            return false;
         }
     }
 

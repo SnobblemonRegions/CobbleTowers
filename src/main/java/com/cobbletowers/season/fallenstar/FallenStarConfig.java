@@ -12,13 +12,13 @@ import net.fabricmc.loader.api.FabricLoader;
  * {@code config/cobbletowers-fallenstar.json}, read at server start and by {@code /cobbletowers observatory reload}. Without the file the Observatory's
  * place is the one it was drawn for, in the hub's empty bay. It is never built by itself; the file only says where the command would build it.
  *
- * <pre>{"observatory": {"from": "hub", "x": 0, "y": 0, "z": 0}, "blocksPerTick": 256, "comet": true, "hubLooks": true}</pre>
+ * <pre>{"observatory": {"from": "hub", "x": 0, "y": 0, "z": 0}, "blocksPerTick": 256, "comet": true, "hubLooks": true, "treats": true, "stage": true}</pre>
  *
  * {@code from: hub}: moved that many blocks from its drawn place. {@code from: world}: the plot's lowest corner in {@code "dimension"}.
  */
-public record FallenStarConfig(boolean fromHub, String dimension, int x, int y, int z, int blocksPerTick, boolean comet, boolean hubLooks) {
+public record FallenStarConfig(boolean fromHub, String dimension, int x, int y, int z, int blocksPerTick, boolean comet, boolean hubLooks, boolean treats, boolean stage) {
 
-    public static final FallenStarConfig STANDARD = new FallenStarConfig(true, "", 0, 0, 0, 256, true, true);
+    public static final FallenStarConfig STANDARD = new FallenStarConfig(true, "", 0, 0, 0, 256, true, true, true, true);
     private static final String FILE = "cobbletowers-fallenstar.json";
 
     static FallenStarConfig load() {
@@ -43,7 +43,8 @@ public record FallenStarConfig(boolean fromHub, String dimension, int x, int y, 
         }
         int speed = o.has("blocksPerTick") ? o.get("blocksPerTick").getAsInt() : STANDARD.blocksPerTick;
         return new FallenStarConfig(!world, world ? at.get("dimension").getAsString() : "", whole(at, "x"), whole(at, "y"), whole(at, "z"),
-                Math.clamp(speed, 16, 2048), !o.has("comet") || o.get("comet").getAsBoolean(), !o.has("hubLooks") || o.get("hubLooks").getAsBoolean());
+                Math.clamp(speed, 16, 2048), !o.has("comet") || o.get("comet").getAsBoolean(), !o.has("hubLooks") || o.get("hubLooks").getAsBoolean(),
+                !o.has("treats") || o.get("treats").getAsBoolean(), !o.has("stage") || o.get("stage").getAsBoolean());
     }
 
     private static int whole(JsonObject o, String key) {
