@@ -73,6 +73,7 @@ public final class FallenStar {
             });
         });
         ServerState.onStop(FallenStar::stop);
+        ServerTickEvents.START_SERVER_TICK.register(s -> ObservatoryBuilder.startOfTick());
         ServerTickEvents.END_SERVER_TICK.register(FallenStar::tick);
     }
 

@@ -19,6 +19,12 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -161,5 +167,30 @@ class SafetyRulesTest {
         assertEquals(ClimbWatch.Change.NONE, w.see(p, true));
         w.online(Set.of(p));
         assertEquals(ClimbWatch.Change.LEFT, w.see(p, false), "back in the run, then out by the door");
+    }
+
+    @Test
+    void whatNatureDoesIsNobodysBuilding() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var air = Blocks.AIR.defaultBlockState();
+        var stone = Blocks.STONE.defaultBlockState();
+        var leaves = Blocks.OAK_LEAVES.defaultBlockState();
+        var snow = Blocks.SNOW.defaultBlockState();
+        var water = Blocks.WATER.defaultBlockState();
+        java.util.function.Predicate<String> none = f -> false, vines = f -> f.equals("cave_vines");
+        BlockState[][] yes = {{Blocks.DIRT.defaultBlockState(), Blocks.GRASS_BLOCK.defaultBlockState()}, {Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState()},
+                {Blocks.MYCELIUM.defaultBlockState(), Blocks.DIRT.defaultBlockState()}, {Blocks.DIRT.defaultBlockState(), Blocks.DIRT_PATH.defaultBlockState()},
+                {leaves.setValue(LeavesBlock.DISTANCE, 3), leaves.setValue(LeavesBlock.PERSISTENT, true)}, {snow, air}, {snow.setValue(SnowLayerBlock.LAYERS, 4), snow},
+                {water.setValue(LiquidBlock.LEVEL, 5), air}, {water.setValue(LiquidBlock.LEVEL, 5), water}, {Blocks.ICE.defaultBlockState(), water},
+                {Blocks.EXPOSED_COPPER.defaultBlockState(), Blocks.COPPER_BLOCK.defaultBlockState()}, {Blocks.DEAD_FIRE_CORAL_BLOCK.defaultBlockState(), Blocks.FIRE_CORAL_BLOCK.defaultBlockState()},
+                {Blocks.KELP_PLANT.defaultBlockState(), Blocks.KELP.defaultBlockState()}};
+        for (BlockState[] p : yes) assertTrue(Nature.made(p[0], p[1], none), p[0] + " from " + p[1]);
+        assertTrue(Nature.made(Blocks.CAVE_VINES.defaultBlockState(), air, vines));
+        assertFalse(Nature.made(Blocks.CAVE_VINES.defaultBlockState(), air, none), "a vine with no vine near was set by a person");
+        BlockState[][] no = {{stone, air}, {stone, Blocks.DIRT.defaultBlockState()}, {Blocks.DIRT.defaultBlockState(), air}, {Blocks.DIRT.defaultBlockState(), stone}, {water, air}, {leaves, air},
+                {snow, stone}, {snow.setValue(SnowLayerBlock.LAYERS, 6), air}, {Blocks.CHEST.defaultBlockState(), air}, {Blocks.PODZOL.defaultBlockState(), Blocks.GRASS_BLOCK.defaultBlockState()},
+                {Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, net.minecraft.core.Direction.EAST), Blocks.OAK_STAIRS.defaultBlockState()}};
+        for (BlockState[] p : no) assertFalse(Nature.made(p[0], p[1], vines), p[0] + " from " + p[1]);
     }
 }
