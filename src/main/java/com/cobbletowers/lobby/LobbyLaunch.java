@@ -152,8 +152,12 @@ final class LobbyLaunch {
                     PENDING.remove(runId);
                     continue;
                 }
+                if (heldBack(server, runId, pending, now)) continue;
                 Optional<RunTransitionService.Outcome> allocated = RunLifecycle.pollAllocation(server, runId, now);
-                if (allocated.isEmpty()) continue;
+                if (allocated.isEmpty()) {
+                    if (server.getTickCount() % 40 == 0) tell(server, pending.plan(), com.cobbletowers.instance.RunBuildJobs.waitingLine(runId));
+                    continue;
+                }
                 PENDING.remove(runId);
                 if (afterAllocation(server, pending.lobby(), pending.plan(), runId, now, allocated.get(),
                         pending.keyKind()) == Started.OPENED) {
@@ -163,6 +167,42 @@ final class LobbyLaunch {
                 PENDING.remove(runId);
                 failAfterThrow(server, pending.lobby(), pending.plan(), runId, now, ex);
             }
+        }
+    }
+
+    /** How long a ready arena waits for a player who began something else in the meantime. */
+    private static final long HOLD_MILLIS = 60_000L;
+    private static final Map<UUID, Long> HELD = new java.util.HashMap<>();
+
+    static {
+        com.cobbletowers.ServerState.onStop(HELD::clear);
+    }
+
+    /** The arena is up, but someone started a battle or left for an island while it was built: wait for them a while, then give the start up. */
+    private static boolean heldBack(MinecraftServer server, UUID runId, PendingLaunch pending, long now) {
+        HELD.keySet().retainAll(PENDING.keySet());
+        if (com.cobbletowers.instance.RunBuildJobs.poll(runId).filter(job -> job.state() == com.cobbletowers.instance.RunBuildJobs.State.READY).isEmpty()) return false;
+        for (UUID id : pending.plan().players()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            String busy = player == null ? null : Elsewhere.reason(player);
+            if (busy == null) continue;
+            if (now - HELD.computeIfAbsent(runId, first -> now) < HOLD_MILLIS) {
+                if (server.getTickCount() % 40 == 0) tell(server, pending.plan(), "The arena is ready. " + LobbyService.name(player) + " " + busy + ".");
+                return true;
+            }
+            PENDING.remove(runId);
+            endUnstarted(server, runId, null, now);
+            restoreParties(server, pending.plan().players());
+            LobbyService.broadcast(server, pending.lobby(), "Cannot start: " + LobbyService.name(player) + " " + busy + ". Nothing was taken.");
+            return true;
+        }
+        return false;
+    }
+
+    private static void tell(MinecraftServer server, Plan plan, String line) {
+        for (UUID id : plan.players()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player != null) player.displayClientMessage(Component.literal(line), true);
         }
     }
 
@@ -206,6 +246,11 @@ final class LobbyLaunch {
             }
             if (LobbyService.inRun(id)) {
                 plan.problems().add(LobbyService.name(player) + " is already in a tower run.");
+                continue;
+            }
+            String busy = Elsewhere.reason(player);
+            if (busy != null) {
+                plan.problems().add(LobbyService.name(player) + " " + busy);
                 continue;
             }
             if (plan.rentalRun() && com.cobbletowers.tutorial.Tutorial.isTutorial(lobby.tower())) inspectTutorial(player, plan);

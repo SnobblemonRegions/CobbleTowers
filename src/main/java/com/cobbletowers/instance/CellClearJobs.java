@@ -20,7 +20,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
  */
 public final class CellClearJobs {
 
-    private static final long BUDGET_NANOS = 10_000_000L;
     private static final long LOAD_TIMEOUT_MILLIS = 60_000;
 
     private static final class Job {
@@ -86,12 +85,22 @@ public final class CellClearJobs {
         return JOBS.containsKey(cell);
     }
 
-    /** Every tick: gives the oldest job a slice. */
-    public static void advance(MinecraftServer server) {
-        if (JOBS.isEmpty()) return;
-        Map.Entry<Integer, Job> entry = JOBS.entrySet().iterator().next();
-        int cell = entry.getKey();
-        Job job = entry.getValue();
+    /** How many cells wait to be cleared or are being cleared. */
+    static int count() {
+        return JOBS.size();
+    }
+
+    /** Every tick: works on the oldest job, and on the ones behind it while there is time (one may be waiting for its chunks). */
+    static void advance(MinecraftServer server, long deadline) {
+        boolean first = true;
+        for (int cell : List.copyOf(JOBS.keySet())) {
+            if (!first && System.nanoTime() >= deadline) return;
+            first = false;
+            advance(server, cell, JOBS.get(cell), deadline);
+        }
+    }
+
+    private static void advance(MinecraftServer server, int cell, Job job, long deadline) {
         if (!ownedBy(cell, job.owner)) {
             // A transferred/released lease invalidates the old job; its ticket belongs to the new tenant.
             JOBS.remove(cell);
@@ -103,7 +112,6 @@ public final class CellClearJobs {
             return;
         }
         long started = System.nanoTime();
-        long deadline = started + BUDGET_NANOS;
         boolean waiting = false;
         try {
             do {

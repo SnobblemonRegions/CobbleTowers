@@ -195,6 +195,13 @@ public final class Tutorial {
                 && TowerFreeRunStore.get(server).lastFreeDay(player).isEmpty();
     }
 
+    /** How many of the tutorial's first floors should stand ready now. */
+    public static int readyFloors(MinecraftServer server) {
+        int waiting = 0;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (firstTimer(server, p.getUUID())) waiting++;
+        return com.cobbletowers.instance.CellWarmPool.tutorialTarget(waiting, TowerTutorialStore.get(server).size());
+    }
+
     /**
      * Starts the tutorial for one player: a team of one on the tutorial's lent team, and the usual countdown. Returns what to tell them
      * when it cannot start (empty when it did).
