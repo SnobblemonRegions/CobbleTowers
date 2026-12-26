@@ -204,19 +204,50 @@ final class LobbyLaunch {
         SAVING.keySet().removeAll(due.keySet());
         Map<UUID, String> refused = new LinkedHashMap<>();
         Map<UUID, RuntimeException> thrown = new LinkedHashMap<>();
+        java.util.Set<UUID> moved = new java.util.HashSet<>();       // only these go on: a start that broke in any way counts as failed
         com.cobbletowers.economy.AscensionLibGrants.together(() -> due.forEach((runId, saving) -> {
             try {
                 String why = moveParties(server, saving, runId);
                 if (why != null) refused.put(runId, why);
+                else moved.add(runId);
             } catch (RuntimeException ex) {
                 thrown.put(runId, ex);
+            } catch (LinkageError ex) {                              // another mod's version does not fit
+                thrown.put(runId, new IllegalStateException(ex));
             }
         }));
         due.forEach((runId, saving) -> {
-            if (thrown.containsKey(runId)) failAfterThrow(server, saving.lobby(), saving.plan(), runId, now, thrown.get(runId));
-            else if (refused.containsKey(runId)) refuse(server, saving, runId, now, refused.get(runId));
-            else goOn(server, saving.lobby(), saving.plan(), runId, now, saving.keyKind());
+            // One broken start must not strand the others of this tick.
+            try {
+                if (moved.contains(runId)) goOn(server, saving.lobby(), saving.plan(), runId, now, saving.keyKind());
+                else if (refused.containsKey(runId)) refuse(server, saving, runId, now, refused.get(runId));
+                else failAfterThrow(server, saving.lobby(), saving.plan(), runId, now,
+                        thrown.getOrDefault(runId, new IllegalStateException("its party was not moved")));
+            } catch (RuntimeException | LinkageError ex) {
+                TowerLog.error("Going on with run " + runId + " failed", ex);
+                endStranded(server, saving, runId, now);
+            }
         });
+    }
+
+    /** After a start broke where nothing else tidies up: ends it if it never got as far as its arena, so its team is free again. */
+    private static void endStranded(MinecraftServer server, SavingLaunch saving, UUID runId, long now) {
+        if (PENDING.containsKey(runId)) return;                      // its arena is being built; tickPending goes on with it
+        boolean before = TowerRuns.get(runId).map(run -> switch (run.state()) {
+            case CREATED, VALIDATING_PARTY, ALLOCATING_INSTANCE -> true;
+            default -> false;                                        // the team is inside, or the run has ended
+        }).orElse(true);
+        if (!before) return;
+        try {
+            endUnstarted(server, runId, null, now);
+        } catch (RuntimeException | LinkageError ex) {
+            TowerLog.error("Run " + runId + " could not be ended", ex);
+        }
+        try {
+            restoreParties(server, saving.plan().players());
+        } catch (RuntimeException | LinkageError ex) {
+            TowerLog.error("The parties of run " + runId + " are put back by the journal later", ex);
+        }
     }
 
     /** Looks at everyone again, as time has passed, then moves all parties in this tick. Returns why not, or null when it is done. */
