@@ -96,6 +96,51 @@ class CheckpointWriterTest {
     }
 
     @Test
+    void aStartAsksWithoutWaitingAndStartsShareOneWrite() throws Exception {
+        Slow disk = new Slow(true);
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, disk));
+        writer.submit(batch("journal", "first"));
+        long first = writer.last();
+        disk.reached.await();
+        writer.submit(batch("journal", "second"));
+        long second = writer.last();
+        writer.submit(batch("journal", "third"));
+        long third = writer.last();
+        assertEquals(StartWait.Written.NOT_YET, writer.written(first));
+        assertEquals(StartWait.Written.NOT_YET, writer.written(third));
+        disk.open.countDown();
+        assertTrue(writer.awaitPlaced(20_000));
+        for (long each : new long[] {first, second, third}) assertEquals(StartWait.Written.KEPT, writer.written(each));
+        assertEquals(2, disk.puts.get(), "the two that came meanwhile went out together");
+        writer.close(1_000);
+    }
+
+    @Test
+    void aStartHearsThatItsCheckpointFailed() throws IOException {
+        Slow disk = new Slow(false);
+        disk.broken = true;
+        CheckpointWriter writer = new CheckpointWriter(new CheckpointFiles(folder, disk));
+        writer.submit(batch("journal", "one"));
+        long asked = writer.last();
+        assertFalse(writer.awaitKept(20_000));
+        assertEquals(StartWait.Written.FAILED, writer.written(asked));
+        disk.broken = false;
+        writer.submit(batch("journal", "without it"));
+        assertTrue(writer.awaitPlaced(20_000));
+        assertEquals("without it", value("journal"), "what was called off does not come back");
+        writer.close(1_000);
+    }
+
+    @Test
+    void aStartGivesUpInTheEndButNeverOnAJournalThatIsThere() {
+        assertEquals(StartWait.WAIT, StartWait.of(StartWait.Written.NOT_YET, 0));
+        assertEquals(StartWait.WAIT, StartWait.of(StartWait.Written.NOT_YET, StartWait.PATIENCE_MILLIS - 1));
+        assertEquals(StartWait.GIVE_UP, StartWait.of(StartWait.Written.NOT_YET, StartWait.PATIENCE_MILLIS));
+        assertEquals(StartWait.GIVE_UP, StartWait.of(StartWait.Written.FAILED, 0));
+        assertEquals(StartWait.GO, StartWait.of(StartWait.Written.KEPT, 2 * StartWait.PATIENCE_MILLIS));
+    }
+
+    @Test
     void whatFailedIsWrittenWithTheNextOne() throws IOException {
         Slow disk = new Slow(false);
         disk.broken = true;

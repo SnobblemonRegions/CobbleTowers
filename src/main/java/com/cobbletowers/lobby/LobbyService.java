@@ -610,6 +610,11 @@ public final class LobbyService {
 
     static void tick(MinecraftServer server, long now) {
         try {
+            LobbyLaunch.tickSaving(server, now);
+        } catch (RuntimeException ex) {
+            TowerLog.error("Going on with a launch that waited for the disk failed", ex);
+        }
+        try {
             LobbyLaunch.tickPending(server, now);
         } catch (RuntimeException ex) {
             TowerLog.error("Finishing a launch that waited on its arena failed", ex);

@@ -1,6 +1,6 @@
 package com.cobbletowers.instance;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
@@ -23,12 +23,23 @@ class TowerBudgetTest {
     }
 
     @Test
-    void theOpeningKeepsTutorialFloorsReady() {
-        assertEquals(6, CellWarmPool.tutorialTarget(0, 0), "before the first player comes");
-        assertEquals(7, CellWarmPool.tutorialTarget(7, 10));
-        assertEquals(8, CellWarmPool.tutorialTarget(40, 10));
-        assertEquals(2, CellWarmPool.tutorialTarget(0, 200), "afterwards as many as any other building");
-        assertEquals(5, CellWarmPool.tutorialTarget(5, 200));
+    void tutorialFloorsStandReadyForThoseWhoAreThere() {
+        assertEquals(2, CellWarmPool.tutorialTarget(0), "an empty server keeps no more than of any other building");
+        assertEquals(2, CellWarmPool.tutorialTarget(1));
+        assertEquals(5, CellWarmPool.tutorialTarget(5));
+        assertEquals(8, CellWarmPool.tutorialTarget(40));
+    }
+
+    @Test
+    void aSpareFloorIsGivenBackOnlyAfterAWhile() {
+        long start = 1_000;
+        assertFalse(CellWarmPool.spare(2, 2, start));
+        assertFalse(CellWarmPool.spare(5, 2, start));
+        assertFalse(CellWarmPool.spare(5, 2, start + CellWarmPool.SPARE_MILLIS - 1));
+        assertTrue(CellWarmPool.spare(5, 2, start + CellWarmPool.SPARE_MILLIS));
+        assertFalse(CellWarmPool.spare(4, 5, start + CellWarmPool.SPARE_MILLIS), "somebody came: the wait begins anew");
+        assertFalse(CellWarmPool.spare(4, 2, start + CellWarmPool.SPARE_MILLIS + 1));
+        CellWarmPool.resetForTests();
     }
 
     @Test

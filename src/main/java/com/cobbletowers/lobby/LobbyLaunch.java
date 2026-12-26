@@ -27,8 +27,11 @@ import com.cobbletowers.runtime.RunFactory;
 import com.cobbletowers.runtime.RunLifecycle;
 import com.cobbletowers.runtime.RunTransitionService;
 import com.cobbletowers.runtime.TowerRuns;
+import com.cobbletowers.persistence.StartWait;
+import com.cobbletowers.persistence.TowerStore;
 import com.cobbletowers.storage.PartyArrangement;
 import com.cobbletowers.storage.PartyJournalService;
+import com.cobbletowers.storage.PreparedParty;
 import com.cobbletowers.storage.RentalPartyService;
 import com.cobbletowers.trial.TrialSchedule;
 import com.cobbletowers.trial.TrialService;
@@ -95,15 +98,34 @@ final class LobbyLaunch {
         }
         UUID runId = created.get().run().runId();
         TowerRuns.save(server, created.get().run(), true);
-        Started started;
         try {
             if (lobby.trial().isEmpty()) announceCode(server, lobby, plan, created.get());
 
-            if (!lockParties(server, lobby, plan, runId, now)) return;
+            List<PreparedParty> toMove = new ArrayList<>();
+            if (!prepareParties(server, lobby, plan, runId, now, toMove)) return;
+            if (!toMove.isEmpty()) {
+                // Goes on in tickSaving: the server thread does not wait for the disk.
+                SAVING.put(runId, new SavingLaunch(lobby, plan, keyKind, toMove, PartyJournalService.checkpoint(server), now));
+                tell(server, plan, PREPARING);
+                return;
+            }
+        } catch (RuntimeException ex) {
+            // The returns above undo themselves; a throw would leave the run registered with nothing started, and the team
+            // unable to try again ("already in a run").
+            SAVING.remove(runId);
+            failAfterThrow(server, lobby, plan, runId, now, ex);
+            return;
+        }
+        goOn(server, lobby, plan, runId, now, keyKind);
+    }
+
+    /** The parties are what they should be: the run gets its arena. */
+    private static void goOn(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId, long now, Optional<TowerKeys.Kind> keyKind) {
+        Started started;
+        try {
             started = setUp(server, lobby, plan, runId, now, keyKind);
         } catch (RuntimeException ex) {
-            // The returns above undo themselves; a throw would leave the run registered with nothing started and the
-            // team's Pokemon moved, and the team unable to try again ("already in a run").
+            // Without this the team's Pokemon would stay moved.
             failAfterThrow(server, lobby, plan, runId, now, ex);
             return;
         }
@@ -126,18 +148,108 @@ final class LobbyLaunch {
 
     private static final Map<UUID, PendingLaunch> PENDING = new LinkedHashMap<>();
 
+    /** A launch whose party journals are on the way to the disk; no Pokemon has moved yet. */
+    private record SavingLaunch(TowerLobby lobby, Plan plan, Optional<TowerKeys.Kind> keyKind, List<PreparedParty> toMove, long checkpoint, long since) {}
+
+    private static final Map<UUID, SavingLaunch> SAVING = new LinkedHashMap<>();
+    private static final String PREPARING = "Your run is being prepared...";
+    /** Several starts whose journals reach the disk together are spread over ticks: each also places a room and takes a party into it. */
+    private static final int MOST_A_TICK = 2;
+
     static {
         com.cobbletowers.ServerState.onStop(PENDING::clear);
+        com.cobbletowers.ServerState.onStop(SAVING::clear);
     }
 
-    /** Whether any launch is waiting on its arena (the lobby tick keeps running for it even with no lobby open). */
+    /** Whether any launch is waiting on the disk or its arena (the lobby tick keeps running for it even with no lobby open). */
     static boolean hasPending() {
-        return !PENDING.isEmpty();
+        return !PENDING.isEmpty() || !SAVING.isEmpty();
     }
 
-    /** Whether this lobby is already waiting on its arena: a second launch would start a second run. */
+    /** Whether this lobby is already waiting on the disk or its arena: a second launch would start a second run. */
     static boolean isPreparing(TowerLobby lobby) {
-        return PENDING.values().stream().anyMatch(pending -> pending.lobby() == lobby);
+        return PENDING.values().stream().anyMatch(pending -> pending.lobby() == lobby)
+                || SAVING.values().stream().anyMatch(saving -> saving.lobby() == lobby);
+    }
+
+    /** Every tick: moves the parties of the launches whose journals are safely on the disk, and lets those go on. */
+    static void tickSaving(MinecraftServer server, long now) {
+        if (SAVING.isEmpty()) return;
+        Map<UUID, SavingLaunch> due = new LinkedHashMap<>();
+        for (Map.Entry<UUID, SavingLaunch> entry : List.copyOf(SAVING.entrySet())) {
+            UUID runId = entry.getKey();
+            SavingLaunch saving = entry.getValue();
+            if (TowerRuns.get(runId).map(run -> run.state().isTerminal()).orElse(true)) {
+                // Ended in the meantime (the team left, an operator abandoned it).
+                SAVING.remove(runId);
+                restoreParties(server, saving.plan().players());
+                continue;
+            }
+            switch (StartWait.of(TowerStore.written(saving.checkpoint()), now - saving.since())) {
+                case WAIT -> {
+                    if (server.getTickCount() % 20 == 0) tell(server, saving.plan(), PREPARING);
+                }
+                case GIVE_UP -> {
+                    SAVING.remove(runId);
+                    TowerLog.error("The party journal of run {} did not reach the disk in {} ms; nothing was moved and the run does not start",
+                            runId, now - saving.since());
+                    refuse(server, saving, runId, now, "the server could not save your party");
+                }
+                case GO -> {
+                    if (due.size() < MOST_A_TICK) due.put(runId, saving);
+                }
+            }
+        }
+        if (due.isEmpty()) return;
+        SAVING.keySet().removeAll(due.keySet());
+        Map<UUID, String> refused = new LinkedHashMap<>();
+        Map<UUID, RuntimeException> thrown = new LinkedHashMap<>();
+        com.cobbletowers.economy.AscensionLibGrants.together(() -> due.forEach((runId, saving) -> {
+            try {
+                String why = moveParties(server, saving, runId);
+                if (why != null) refused.put(runId, why);
+            } catch (RuntimeException ex) {
+                thrown.put(runId, ex);
+            }
+        }));
+        due.forEach((runId, saving) -> {
+            if (thrown.containsKey(runId)) failAfterThrow(server, saving.lobby(), saving.plan(), runId, now, thrown.get(runId));
+            else if (refused.containsKey(runId)) refuse(server, saving, runId, now, refused.get(runId));
+            else goOn(server, saving.lobby(), saving.plan(), runId, now, saving.keyKind());
+        });
+    }
+
+    /** Looks at everyone again, as time has passed, then moves all parties in this tick. Returns why not, or null when it is done. */
+    private static String moveParties(MinecraftServer server, SavingLaunch saving, UUID runId) {
+        Optional<PersistedRun> run = TowerRuns.get(runId);
+        if (run.isEmpty() || run.get().state() != RunState.CREATED) return "the run has already changed";
+        for (UUID id : saving.plan().players()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null || com.cobbletowers.battle.cobblemon.StorageGate.gone(player)) return "a player went offline";
+            if (!com.cobbletowers.runtime.ParticipantService.stateOf(run.get(), id).map(state -> state.isInRun()).orElse(false)) {
+                return LobbyService.name(player) + " left the run";
+            }
+            String busy = player.isAlive() ? Elsewhere.reason(player) : "has just fainted";
+            if (busy != null) return LobbyService.name(player) + " " + busy;
+        }
+        for (PreparedParty party : saving.toMove()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(party.player());
+            if (!PartyJournalService.stillTrue(server, player, party)) return "the Pokemon of " + LobbyService.name(player) + " were changed in the meantime";
+        }
+        for (PreparedParty party : saving.toMove()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(party.player());
+            boolean moved = party.lent() != null ? RentalPartyService.move(server, player, party) == RentalPartyService.Lock.LOCKED
+                    : PartyJournalService.move(server, player, party) == PartyJournalService.Lock.LOCKED;
+            if (!moved) return LobbyService.name(player) + " could not have their party arranged";
+        }
+        return null;
+    }
+
+    /** Ends a run before it began: what was moved goes back, what was only written down is forgotten. */
+    private static void refuse(MinecraftServer server, SavingLaunch saving, UUID runId, long now, String why) {
+        endUnstarted(server, runId, null, now);
+        restoreParties(server, saving.plan().players());
+        LobbyService.broadcast(server, saving.lobby(), "Cannot start: " + why + ". Nothing was taken. Try again.");
     }
 
     /** Every tick: finishes the launches whose arena is now built. */
@@ -459,11 +571,11 @@ final class LobbyLaunch {
     }
 
     /**
-     * Moves registered Pokemon into the party. Journaled and flushed first, per player, so a failure or crash from
-     * here on can be undone; a failure undoes the ones already done.
+     * Writes down where the Pokemon are that will move; {@code toMove} gets the parties to move once that is on the disk (none when every
+     * party is right already).
      * @return false when it failed (the run is abandoned and the team told)
      */
-    private static boolean lockParties(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId, long now) {
+    private static boolean prepareParties(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId, long now, List<PreparedParty> toMove) {
         for (UUID id : plan.players()) {
             RentalDraft.Team lent = plan.rentalTeams().get(id);
             List<UUID> target = plan.locks().get(id);
@@ -473,9 +585,9 @@ final class LobbyLaunch {
             // own Pokemon.
             Object result = lent != null
                     ? (player == null ? RentalPartyService.Lock.FAILED
-                            : RentalPartyService.lock(server, runId, player, lent))
+                            : RentalPartyService.prepare(server, runId, player, lent, toMove))
                     : (player == null ? PartyJournalService.Lock.FAILED
-                            : PartyJournalService.lockIn(server, runId, player, target));
+                            : PartyJournalService.prepare(server, runId, player, target, toMove));
             if (result == PartyJournalService.Lock.FAILED || result == PartyJournalService.Lock.NOT_OWNED
                     || result == PartyJournalService.Lock.NO_ROOM || result == PartyJournalService.Lock.TOO_MANY
                     || result == RentalPartyService.Lock.FAILED || result == RentalPartyService.Lock.NO_ROOM
@@ -592,6 +704,7 @@ final class LobbyLaunch {
     /** Puts every listed player's Pokemon back at once, after a start that did not happen. */
     private static void restoreParties(MinecraftServer server, List<UUID> players) {
         for (UUID id : players) {
+            if (PartyJournalService.callOff(server, id)) continue;       // nothing of theirs had moved; also right for someone offline
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player != null) PartyJournalService.restoreNow(server, player);
         }

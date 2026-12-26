@@ -21,10 +21,14 @@ public final class CellWarmPool {
     /** How many ready cells to keep per structure. Two covers a party finishing as another starts. */
     public static final int TARGET_PER_STRUCTURE = 2;
 
-    /** On a new server, and as long as many first-timers are online: the Tutorial Tower's building, for everybody comes through it alone. */
-    static final int TUTORIAL_FRESH = 6, TUTORIAL_MOST = 8;
-    /** With so many players through the tutorial the opening is over. */
-    static final int OPENING = 60;
+    /**
+     * As many of the Tutorial Tower's building as first-timers are online, up to this: everybody comes through it alone. A ready cell costs
+     * about 0.2 ms in every tick, so more than the usual two stand only while somebody is there who may need them; one is built in about two
+     * seconds, long before a player who has just joined reaches a tower.
+     */
+    static final int TUTORIAL_MOST = 8;
+    /** How long cells beyond the target are kept before they are given back, one at a time: players come and go. */
+    static final long SPARE_MILLIS = 5 * 60_000L;
 
     /** The shortest gap between top-ups, so a burst of runs cannot turn into a burst of pasting. */
     public static final long COOLDOWN_MILLIS = 5_000;
@@ -62,9 +66,32 @@ public final class CellWarmPool {
     private static ResourceLocation tutorial;
     private static int tutorialTarget = TARGET_PER_STRUCTURE;
 
-    /** @param waiting first-timers who are online. @param through players who have been sent into the tutorial so far */
-    public static int tutorialTarget(int waiting, int through) {
-        return Math.clamp(waiting, through < OPENING ? TUTORIAL_FRESH : TARGET_PER_STRUCTURE, TUTORIAL_MOST);
+    /** @param waiting first-timers who are online */
+    public static int tutorialTarget(int waiting) {
+        return Math.clamp(waiting, TARGET_PER_STRUCTURE, TUTORIAL_MOST);
+    }
+
+    /** Since when there have been more ready tutorial cells than wanted; 0 when there are not. */
+    private static long spareSince;
+
+    /** Whether a cell too many is to be given back now. */
+    static boolean spare(int ready, int target, long now) {
+        if (ready <= target) {
+            spareSince = 0;
+            return false;
+        }
+        if (spareSince == 0) spareSince = now;
+        return now - spareSince >= SPARE_MILLIS;
+    }
+
+    /** Gives one ready tutorial cell back when there have been too many for a while; it is cleared in slices like a finished floor. */
+    private static void giveBackSpare(long now) {
+        if (tutorial == null || !spare(readyCount(tutorial), tutorialTarget, now)) return;
+        int cell = READY.get(tutorial).removeLast();
+        UUID tenant = UUID.randomUUID();                       // the pool's id stands for all its cells; the clearing needs one of its own
+        InstanceAllocator.transferLease(cell, POOL, tenant);
+        TowerLog.info("Cell {} is no longer needed ready; {} left", cell, readyCount(tutorial));
+        RunBuildJobs.retire(cell, tenant);
     }
 
     private static int target(ResourceLocation structure) {
@@ -135,6 +162,7 @@ public final class CellWarmPool {
     public static int tick(MinecraftServer server, long now) {
         if (BUILD != null || RunBuildJobs.busy() || RunBuildJobs.uncleared() > RunBuildJobs.MOST_UNCLEARED) return 0;
         if (tutorial != null) tutorialTarget = com.cobbletowers.tutorial.Tutorial.readyFloors(server);
+        giveBackSpare(now);
         for (FloorLayout layout : WANTED.values()) {
             if (readyCount(layout.structure()) >= target(layout.structure())) continue;
             if (now - lastTopUp < (layout.structure().equals(tutorial) ? 1_000 : COOLDOWN_MILLIS)) return 0;
@@ -264,6 +292,7 @@ public final class CellWarmPool {
         BUILD = null;
         BUILD_TENANT = null;
         lastTopUp = 0;
+        spareSince = 0;
         return ready;
     }
 
@@ -276,6 +305,7 @@ public final class CellWarmPool {
         tutorial = null;
         tutorialTarget = TARGET_PER_STRUCTURE;
         lastTopUp = 0;
+        spareSince = 0;
     }
 
     static void addForTests(ResourceLocation structure, int cell) {

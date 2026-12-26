@@ -75,6 +75,29 @@ public final class AscensionLibGrants {
     }
 
     /**
+     * Runs {@code work} with the library waiting for the disk once at the end instead of after each profile and each upgrade (a lent team is
+     * about a dozen of those). {@code work} runs exactly once whatever the library does; it must handle its own failures.
+     */
+    public static void together(Runnable work) {
+        boolean[] ran = {false};
+        java.util.function.Supplier<Object> once = () -> {
+            ran[0] = true;
+            work.run();
+            return null;
+        };
+        try {
+            if (FabricLoader.getInstance().isModLoaded(MOD_ID)
+                    && Class.forName("com.ascensionlib.AscensionApi").getMethod("store").invoke(null) instanceof java.util.Optional<?> store
+                    && store.isPresent()) {
+                store.get().getClass().getMethod("together", java.util.function.Supplier.class).invoke(store.get(), once);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            TowerLog.errorOnce("ascension-together", "AscensionLib could not write the profiles of lent Pokemon as one", ex);
+        }
+        if (!ran[0]) work.run();
+    }
+
+    /**
      * Spends every pending upgrade credit of each rental (a level milestone just reached, or the ones its starting level
      * earned) on randomly chosen affix slots, one rank each.
      */

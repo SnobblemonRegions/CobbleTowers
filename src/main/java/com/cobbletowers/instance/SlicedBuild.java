@@ -175,7 +175,7 @@ final class SlicedBuild {
         }
         if (pasteNext < pasteBoxes.size()) {
             BoundingBox box = pasteBoxes.get(pasteNext);
-            if (loaded(level, new ChunkPos(box.minX() >> 4, box.minZ() >> 4)) == null) return waiting();
+            if (!loadedAround(level, box.minX() >> 4, box.minZ() >> 4)) return waiting();
             // The column's own piece when the cut is ready (it costs only that column); the whole template until then.
             StructureTemplate source = template;
             var pieces = StructurePieces.of(layout.structure(), template, origin);
@@ -215,6 +215,14 @@ final class SlicedBuild {
     /** The chunk when it is already loaded, else null (never a blocking load). */
     private static LevelChunk loaded(ServerLevel level, ChunkPos pos) {
         return level.getChunkSource().getChunkNow(pos.x, pos.z);
+    }
+
+    /** The chunk and the held ones next to it: a block placed at the edge looks at its neighbour, and that look would load the chunk and wait. */
+    private boolean loadedAround(ServerLevel level, int x, int z) {
+        for (ChunkPos held : cellChunks) {
+            if (Math.abs(held.x - x) <= 1 && Math.abs(held.z - z) <= 1 && loaded(level, held) == null) return false;
+        }
+        return true;
     }
 
     List<String> problems() {

@@ -199,7 +199,7 @@ public final class Tutorial {
     public static int readyFloors(MinecraftServer server) {
         int waiting = 0;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (firstTimer(server, p.getUUID())) waiting++;
-        return com.cobbletowers.instance.CellWarmPool.tutorialTarget(waiting, TowerTutorialStore.get(server).size());
+        return com.cobbletowers.instance.CellWarmPool.tutorialTarget(waiting);
     }
 
     /**

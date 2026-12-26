@@ -47,8 +47,12 @@ public final class PartyJournalService {
     /** Players already told their boxes are full, so the once-a-second sweep does not repeat itself. */
     private static final java.util.Set<UUID> TOLD_FULL = new java.util.HashSet<>();
 
+    /** Players whose journal is written but whose Pokemon have not moved yet, and the run it is for. */
+    private static final Map<UUID, UUID> UNMOVED = new HashMap<>();
+
     static {
         ServerState.onStop(TOLD_FULL::clear);
+        ServerState.onStop(UNMOVED::clear);
     }
 
     private PartyJournalService() {}
@@ -70,8 +74,12 @@ public final class PartyJournalService {
         return PartyArrangement.plan(snapshot.contents(), snapshot.pcSlots(), chosen);
     }
 
-    /** Journals, flushes, then rearranges {@code player}'s party to exactly {@code chosen}. */
-    public static Lock lockIn(MinecraftServer server, UUID runId, ServerPlayer player, List<UUID> chosen) {
+    /**
+     * Writes down where {@code player}'s Pokemon are, for a party of exactly {@code chosen}; nothing moves until {@link #move}, once the
+     * journal is on the disk. LOCKED: {@code into} got the party to move then. UNCHANGED: the party is right already.
+     */
+    public static Lock prepare(MinecraftServer server, UUID runId, ServerPlayer player, List<UUID> chosen, List<PreparedParty> into) {
+        if (com.cobbletowers.battle.cobblemon.StorageGate.gone(player)) return Lock.FAILED;
         if (PartyStorage.inBattle(player)) return Lock.FAILED;
         // A journal still standing means an earlier run's Pokemon are not yet back. Put them back first,
         // so the new journal records the real layout and not a half-moved one.
@@ -91,10 +99,53 @@ public final class PartyJournalService {
         }
         if (plan.originals().isEmpty()) return Lock.UNCHANGED;
 
-        // The whole safety argument: written and flushed before a single Pokemon moves.
-        store.put(new PartyJournalEntry(player.getUUID(), runId, plan.originals()));
-        if (!store.checkpointNow(server)) return notWritten(server, store, player);
+        write(store, new PartyJournalEntry(player.getUUID(), runId, plan.originals()));
+        into.add(new PreparedParty(player.getUUID(), runId, plan, List.copyOf(chosen), null));
+        return Lock.LOCKED;
+    }
 
+    /** Puts a journal in the store for Pokemon that have not moved. The caller asks for the checkpoint. */
+    static void write(TowerPartyJournalStore store, PartyJournalEntry entry) {
+        store.put(entry);
+        UNMOVED.put(entry.player(), entry.runId());
+    }
+
+    /** Asks for the checkpoint that has the journals just prepared. */
+    public static long checkpoint(MinecraftServer server) {
+        return TowerPartyJournalStore.get(server).checkpointToWaitFor(server);
+    }
+
+    /** Whether the journal still says where the player's Pokemon are, and the move it was written for is still the right one. */
+    public static boolean stillTrue(MinecraftServer server, ServerPlayer player, PreparedParty party) {
+        if (!party.runId().equals(UNMOVED.get(party.player()))) return false;
+        if (TowerPartyJournalStore.get(server).entryFor(party.player()).filter(entry -> entry.runId().equals(party.runId())).isEmpty()) return false;
+        return dryRun(player, party.chosen()).equals(party.plan());
+    }
+
+    /** From here on the journal is needed to put things back. False when it is not this party's: then nothing may move. */
+    static boolean beginMove(PreparedParty party) {
+        return UNMOVED.remove(party.player(), party.runId());
+    }
+
+    /** Drops a journal whose Pokemon never moved. False when there is none. Reads no storage, so it is right for a player who has left too. */
+    public static boolean callOff(MinecraftServer server, UUID player) {
+        UUID runId = UNMOVED.remove(player);
+        if (runId == null) return false;
+        TowerPartyJournalStore store = TowerPartyJournalStore.get(server);
+        if (store.entryFor(player).filter(entry -> entry.runId().equals(runId)).isEmpty()) return false;
+        store.remove(player);
+        store.checkpoint(server);                            // a write that is only late must not leave it on the disk
+        return true;
+    }
+
+    /** Makes the prepared party the player's, once its journal is on the disk and {@link #stillTrue}. All in one go on the server thread. */
+    public static Lock move(MinecraftServer server, ServerPlayer player, PreparedParty party) {
+        return com.cobbletowers.battle.cobblemon.StorageGate.with(player, Lock.FAILED, () -> moveNow(server, player, party));
+    }
+
+    private static Lock moveNow(MinecraftServer server, ServerPlayer player, PreparedParty party) {
+        if (!beginMove(party)) return Lock.FAILED;
+        Plan plan = party.plan();
         Map<UUID, Slot> from = new HashMap<>();
         for (Original original : plan.originals()) from.put(original.pokemon(), original.slot());
         boolean clean = PartyStorage.apply(player, plan.placements(), from);
@@ -103,21 +154,9 @@ public final class PartyJournalService {
             restoreNow(server, player);
             return Lock.FAILED;
         }
-        TowerLog.info("Registered {} Pokemon for {} in run {} ({} moved)", chosen.size(), player.getUUID(), runId,
+        TowerLog.info("Registered {} Pokemon for {} in run {} ({} moved)", party.chosen().size(), player.getUUID(), party.runId(),
                 plan.placements().size());
         return Lock.LOCKED;
-    }
-
-    /** The journal did not reach the disk, so nothing may move: a kill would leave the Pokemon where they are with nothing to say where they belong. */
-    private static Lock notWritten(MinecraftServer server, TowerPartyJournalStore store, ServerPlayer player) {
-        forget(server, store, player);
-        return Lock.FAILED;
-    }
-
-    static void forget(MinecraftServer server, TowerPartyJournalStore store, ServerPlayer player) {
-        TowerLog.error("The party journal of {} could not be written; their Pokemon stay where they are and the run does not start", player.getUUID());
-        store.remove(player.getUUID());
-        store.checkpoint(server);                            // a write that is only late must not leave it on the disk
     }
 
     /**
@@ -126,6 +165,7 @@ public final class PartyJournalService {
      * one lost Pokemon would block every later rental and journaled run.
      */
     public static void restoreNow(MinecraftServer server, ServerPlayer player) {
+        if (callOff(server, player.getUUID())) return;       // nothing of it had moved
         // whole or not at all: for a player who has left, the journal stays until they are back
         com.cobbletowers.battle.cobblemon.StorageGate.with(player, null, () -> {
             restore(server, player);

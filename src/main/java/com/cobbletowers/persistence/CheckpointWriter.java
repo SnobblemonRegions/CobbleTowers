@@ -35,6 +35,17 @@ final class CheckpointWriter {
         thread.allowCoreThreadTimeOut(true);
     }
 
+    /** The number of the last checkpoint asked for, to ask {@link #written} about later. */
+    synchronized long last() {
+        return asked;
+    }
+
+    /** What became of checkpoint {@code number}, without waiting. One that failed may still be written along with a later one. */
+    synchronized StartWait.Written written(long number) {
+        if (kept >= number) return StartWait.Written.KEPT;
+        return failed >= number ? StartWait.Written.FAILED : StartWait.Written.NOT_YET;
+    }
+
     /** @param batch file names and what makes their unpacked bytes, asked for on the writer's thread */
     synchronized void submit(Map<String, Supplier<byte[]>> batch) {
         if (batch.isEmpty()) return;
