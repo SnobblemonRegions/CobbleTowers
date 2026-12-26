@@ -195,6 +195,24 @@ public final class Tutorial {
                 && TowerFreeRunStore.get(server).lastFreeDay(player).isEmpty();
     }
 
+    /** The logins a portal has already sent into the tutorial. Weak: a login that is over is forgotten. */
+    private static final java.util.Set<Object> TRIED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /**
+     * Whether a portal may send this login into the tutorial by itself: once, so a start that keeps being refused does not keep the player out
+     * of every tower. The next login tries again, as long as no start has succeeded.
+     */
+    public static boolean firstTry(Object login) {
+        return TRIED.add(login);
+    }
+
+    /** A run has really begun, its party moved and its players inside: if it is the tutorial, they have now been sent into it. */
+    public static void onBegun(MinecraftServer server, ResourceLocation tower, List<UUID> players) {
+        if (!isTutorial(tower)) return;
+        TowerTutorialStore store = TowerTutorialStore.get(server);
+        players.forEach(store::markStarted);
+    }
+
     /** How many of the tutorial's first floors should stand ready now. */
     public static int readyFloors(MinecraftServer server) {
         int waiting = 0;
@@ -216,7 +234,6 @@ public final class Tutorial {
         String said = LobbyService.startFromParty(server, player, tower(), List.of(player.getUUID()), 0, 0,
                 Optional.of(config().playlist()), Map.of());
         if (!"Starting.".equals(said)) return Optional.of(said);
-        TowerTutorialStore.get(server).markStarted(player.getUUID());
         if (firstTime) {
             player.sendSystemMessage(Component.literal("First time in a tower? A short Tutorial Tower comes first: three floors, on a lent team "
                     + "(Charizard, Blastoise and Venusaur), with a starter kit for clearing it.").withColor(0xF2C744));

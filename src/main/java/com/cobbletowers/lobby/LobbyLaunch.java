@@ -328,6 +328,7 @@ final class LobbyLaunch {
 
     /** Once the run has really started (its keys were taken as floor 1 opened): trial notes, and the lobby is done. */
     private static void finishLaunch(MinecraftServer server, TowerLobby lobby, Plan plan, UUID runId) {
+        com.cobbletowers.tutorial.Tutorial.onBegun(server, lobby.tower(), plan.players());
         TowerRuns.get(runId).ifPresent(started -> {
             TrialService.recordLaunch(server, started);
             if (started.options().isTrial()) {
