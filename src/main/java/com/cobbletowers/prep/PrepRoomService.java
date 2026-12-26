@@ -55,6 +55,7 @@ public final class PrepRoomService {
         PrepRules.Step step = PrepRules.Step.GATHERING;
         long fadeAt;
         boolean warned;
+        boolean vendorDue = true;
 
         Session(PrepRoom prep, BlockPos origin, long enteredAt, Runnable refund, ServerBossEvent bar) {
             this.prep = prep;
@@ -110,7 +111,7 @@ public final class PrepRoomService {
                 BossEvent.BossBarOverlay.PROGRESS);
         Session session = new Session(prep, origin.get(), now, refund, bar);
         com.cobbletowers.route.wall.RouteWalls.prep(level, run.get(), prep, origin.get());
-        SESSIONS.put(runId, session);        // before the vendor spawns: it only stays while the room is open
+        SESSIONS.put(runId, session);        // the vendor comes in one of the next ticks, for this one has enough to do
         BlockPos at = prep.entry().in(origin.get());
         for (int ordinal = 0; ordinal < party.size(); ordinal++) {
             ServerPlayer player = party.get(ordinal);
@@ -121,13 +122,13 @@ public final class PrepRoomService {
             player.sendSystemMessage(Component.literal("Get ready: buy run supplies at the stand, then the whole team steps into the gold ring "
                     + "in front of the great door. You have " + PrepRules.clock(PrepRules.TIMEOUT_MILLIS) + "."));
         }
-        com.cobbletowers.vendor.VendorNpc.spawnAt(server, run.get(), prep.vendor().in(origin.get()), prep.vendor().yaw());
         TowerLog.info("Run {}: {} player(s) entered the preparation room at {}", runId, party.size(), at);
         return true;
     }
 
     static void tick(MinecraftServer server, long now) {
         ServerLevel level = TowerDimension.level(server);
+        boolean vendorPlaced = false;
         for (Map.Entry<UUID, Session> entry : List.copyOf(SESSIONS.entrySet())) {
             UUID runId = entry.getKey();
             Session session = entry.getValue();
@@ -135,6 +136,11 @@ public final class PrepRoomService {
             if (run.isEmpty() || run.get().state() != RunState.PREPARING || level == null) {
                 close(server, runId, session, run);         // left, abandoned or parked by something else
                 continue;
+            }
+            if (session.vendorDue && !vendorPlaced) {       // one room at a time: making him takes some milliseconds
+                vendorPlaced = true;
+                session.vendorDue = false;
+                com.cobbletowers.vendor.VendorNpc.spawnAt(server, run.get(), session.prep.vendor().in(session.origin), session.prep.vendor().yaw());
             }
             List<ServerPlayer> party = online(server, run.get());
             syncBar(session, party, now);

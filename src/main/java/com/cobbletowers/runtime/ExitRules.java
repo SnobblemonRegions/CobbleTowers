@@ -65,6 +65,14 @@ public final class ExitRules {
         return operatorInCreativeOrSpectator && !leavingAfterOwnRun;
     }
 
+    /** How long somebody who logged in may wait for the place they go home to; then they go although the server has to load it. */
+    static final long LONGEST_WAIT_MILLIS = 3_000L;
+
+    /** Whether they go home now: once that place is loaded. */
+    static boolean goesHome(boolean loaded, long waitedMillis) {
+        return loaded || waitedMillis >= LONGEST_WAIT_MILLIS;
+    }
+
     /**
      * Whether a participant still in a finished run's cell may be sent home before it is reset; not one with a live
      * place in another run.

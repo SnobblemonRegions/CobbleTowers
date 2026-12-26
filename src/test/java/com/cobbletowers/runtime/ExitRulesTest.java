@@ -92,6 +92,14 @@ class ExitRulesTest {
     }
 
     @Test
+    @DisplayName("after a login a player goes home once that place is loaded, and never waits for ever")
+    void homeAfterALogin() {
+        assertTrue(ExitRules.goesHome(true, 0));
+        assertFalse(ExitRules.goesHome(false, ExitRules.LONGEST_WAIT_MILLIS - 1));
+        assertTrue(ExitRules.goesHome(false, ExitRules.LONGEST_WAIT_MILLIS));
+    }
+
+    @Test
     @DisplayName("a cell is released at once when empty, and otherwise only after the beat")
     void releaseTiming() {
         assertTrue(ExitRules.releaseDue(false, END, END), "nobody inside: nothing to wait for");

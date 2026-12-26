@@ -34,10 +34,25 @@ public final class RunExitService {
     /** Operators in creative or spectator whose own run ended; they go home like anyone else. In memory only. */
     private static final java.util.Set<UUID> LEAVING = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Players who logged in where they may not stay, and since when they wait for the chunks of the place they go home to. */
+    private static final java.util.Map<UUID, Long> HOMEWARD = new java.util.HashMap<>();
+
+    static {
+        com.cobbletowers.ServerState.onStop(HOMEWARD::clear);
+    }
+
     private RunExitService() {}
 
     public static void install() {
+        Arrivals.install();
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!HOMEWARD.isEmpty()) {
+                try {
+                    sendWaitingHome(server, System.currentTimeMillis());
+                } catch (RuntimeException ex) {
+                    TowerLog.error("Sending players home after their login failed", ex);
+                }
+            }
             if (++ticks % SWEEP_EVERY_TICKS != 0) return;
             try {
                 sweep(server, System.currentTimeMillis());
@@ -97,10 +112,38 @@ public final class RunExitService {
     public static void onLogin(MinecraftServer server, ServerPlayer player) {
         if (!inTower(player) || com.cobbletowers.spectator.Watching.isWatching(player.getUUID())) return;
         Standing standing = standingOf(player.getUUID());
-        if (standing.kind() == Standing.Kind.ENDED) {
-            evacuate(server, player);
-        } else if (standing.kind() == Standing.Kind.NONE && !operatorExploring(player)) {
-            evacuate(server, player);
+        if (standing.kind() == Standing.Kind.ENDED || standing.kind() == Standing.Kind.NONE && !operatorExploring(player)) {
+            // as soon as the place is loaded, usually within a few ticks
+            Home home = homeOf(server, player);
+            if (home != null) Arrivals.expect(home.level(), home.x(), home.z());
+            HOMEWARD.put(player.getUUID(), System.currentTimeMillis());
+        }
+    }
+
+    private static void sendWaitingHome(MinecraftServer server, long now) {
+        for (var waiting : java.util.List.copyOf(HOMEWARD.entrySet())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(waiting.getKey());
+            if (player == null || !inTower(player) || !player.isAlive()) {
+                HOMEWARD.remove(waiting.getKey());
+                continue;
+            }
+            Home home = homeOf(server, player);
+            if (!ExitRules.goesHome(home == null || Arrivals.ready(home.level(), home.x(), home.z()), now - waiting.getValue())) continue;
+            HOMEWARD.remove(waiting.getKey());
+            try {
+                evacuate(server, player);
+            } catch (RuntimeException ex) {
+                TowerLog.error("Could not send " + waiting.getKey() + " out of the tower after their login", ex);
+            }
+        }
+    }
+
+    /** Keeps the places loaded that the players inside go home to, so no way out waits for a chunk. */
+    private static void expectReturns(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (!inTower(player)) continue;
+            Home home = homeOf(server, player);
+            if (home != null) Arrivals.expect(home.level(), home.x(), home.z());
         }
     }
 
@@ -142,6 +185,7 @@ public final class RunExitService {
     static void sweep(MinecraftServer server, long now) {
         // Watchers whose run has ended go home before anything is released under them.
         com.cobbletowers.spectator.Watching.sweep(server);
+        expectReturns(server);
         // Players first, so a cell is never reset under someone the same pass was about to move.
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (com.cobbletowers.spectator.Watching.isWatching(player.getUUID())) continue;
@@ -163,6 +207,7 @@ public final class RunExitService {
                 LEAVING.remove(player.getUUID());
                 continue;
             }
+            if (HOMEWARD.containsKey(player.getUUID())) continue;       // sendWaitingHome has them
             boolean exempt = ExitRules.exempt(operatorExploring(player), LEAVING.contains(player.getUUID()));
             if (ExitRules.decide(true, exempt, standingOf(player.getUUID()), now) == Verdict.LEAVE) {
                 try {
@@ -236,6 +281,26 @@ public final class RunExitService {
         evacuate(server, player);
     }
 
+    /** Where a player goes when they leave the tower; {@code recorded} is false for the overworld's spawn. */
+    private record Home(ServerLevel level, double x, double y, double z, float yaw, float pitch, boolean recorded) {}
+
+    /** Null only without an overworld. */
+    private static Home homeOf(MinecraftServer server, ServerPlayer player) {
+        Optional<ReturnPoint> point = TowerReturnStore.get(server).pointFor(player.getUUID());
+        if (point.isPresent()) {
+            ReturnPoint at = point.get();
+            ResourceLocation id = ResourceLocation.tryParse(at.dimension());
+            ServerLevel level = id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
+            if (level != null && !level.dimension().equals(TowerDimension.LEVEL)) {
+                return new Home(level, at.x(), at.y(), at.z(), at.yaw(), at.pitch(), true);
+            }
+        }
+        ServerLevel overworld = server.getLevel(Level.OVERWORLD);
+        if (overworld == null) return null;
+        BlockPos spawn = overworld.getSharedSpawnPos();
+        return new Home(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0.0f, 0.0f, false);
+    }
+
     static void evacuate(MinecraftServer server, ServerPlayer player) {
         // A dead player is not moved: the respawn puts them outside, and moving the body first made the respawn think the
         // death happened outside, so the kept inventory was not copied (audit 1 Dec 2026).
@@ -244,29 +309,17 @@ public final class RunExitService {
         com.cobbletowers.battle.cobblemon.CobblemonBattleAdapter.endBattleOf(player);
         com.cobbletowers.spectator.SpectatorPresentation.stopSpectatingForExit(player);
         TowerReturnStore store = TowerReturnStore.get(server);
-        Optional<ReturnPoint> point = store.pointFor(player.getUUID());
-
-        ServerLevel level = null;
-        if (point.isPresent()) {
-            ResourceLocation id = ResourceLocation.tryParse(point.get().dimension());
-            if (id != null) level = server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
-        }
-        if (level != null && level.dimension().equals(TowerDimension.LEVEL)) level = null;
-
-        if (level == null) {
-            ServerLevel overworld = server.getLevel(Level.OVERWORLD);
-            if (overworld == null) return;
-            BlockPos spawn = overworld.getSharedSpawnPos();
-            player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0.0f, 0.0f);
-            com.cobbletowers.route.LaneStairs.fadeIn(player);
+        Home home = homeOf(server, player);
+        if (home == null) return;
+        Arrivals.expect(home.level(), home.x(), home.z());         // until the player's own ticket has taken over
+        player.teleportTo(home.level(), home.x(), home.y(), home.z(), home.yaw(), home.pitch());
+        com.cobbletowers.route.LaneStairs.fadeIn(player);
+        if (!home.recorded()) {
             TowerLog.info("Sent {} out of the tower to the overworld spawn ({})", player.getUUID(),
-                    point.isPresent() ? "their starting place was unavailable" : "no starting place was recorded");
+                    store.pointFor(player.getUUID()).isPresent() ? "their starting place was unavailable" : "no starting place was recorded");
         } else {
-            ReturnPoint at = point.get();
-            player.teleportTo(level, at.x(), at.y(), at.z(), at.yaw(), at.pitch());
-            com.cobbletowers.route.LaneStairs.fadeIn(player);
-            TowerLog.info("Sent {} out of the tower back to {} at {}, {}, {}", player.getUUID(), at.dimension(),
-                    Math.round(at.x()), Math.round(at.y()), Math.round(at.z()));
+            TowerLog.info("Sent {} out of the tower back to {} at {}, {}, {}", player.getUUID(), home.level().dimension().location(),
+                    Math.round(home.x()), Math.round(home.y()), Math.round(home.z()));
         }
         store.remove(player.getUUID());
         store.checkpoint(server);
