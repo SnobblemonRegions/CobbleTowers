@@ -26,6 +26,11 @@ public final class TowerTutorialStore extends TowerStore {
         return open(server, TowerTutorialStore::new, TowerTutorialStore::load, FILE_ID);
     }
 
+    /** How many players have been sent into the tutorial. */
+    public int size() {
+        return states.size();
+    }
+
     public boolean started(UUID player) {
         return states.containsKey(player);
     }

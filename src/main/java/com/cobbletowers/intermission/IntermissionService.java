@@ -268,6 +268,13 @@ public final class IntermissionService {
         if (round.awaitingArena()) {
             // The next floor's building is being built in a cell of its own; it opens as soon as it is up.
             if (round.arenaCheckDue(now)) openNext(server, runId, found.get(), now);
+            if (ROUNDS.containsKey(runId) && server.getTickCount() % 40 == 0) {
+                Component line = Component.literal(com.cobbletowers.instance.RunBuildJobs.waitingLine(com.cobbletowers.instance.RunBuildJobs.nextFloorTenant(runId)));
+                for (var participant : found.get().participants()) {
+                    ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
+                    if (player != null) player.displayClientMessage(line, true);
+                }
+            }
             return;
         }
         // Once the route is settled, a next floor in another building starts building now, so it is often ready when the team is.
@@ -401,7 +408,8 @@ public final class IntermissionService {
                 // The fade waits for the next building: the team is never taken up into a building that is not there yet.
                 switch (com.cobbletowers.runtime.RunLifecycle.climbBuild(server, run.runId())) {
                     case BUILDING -> {
-                        for (ServerPlayer player : fighters) player.displayClientMessage(Component.literal("The way up is being prepared..."), true);
+                        for (ServerPlayer player : fighters) player.displayClientMessage(Component.literal(com.cobbletowers.instance.RunBuildJobs.waitingLine(
+                                com.cobbletowers.instance.RunBuildJobs.nextFloorTenant(run.runId()))), true);
                         return true;
                     }
                     case FAILED -> {

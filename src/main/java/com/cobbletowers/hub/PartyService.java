@@ -156,7 +156,7 @@ public final class PartyService {
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             UUID id = handler.getPlayer().getUUID();
-            server.execute(() -> {
+            com.cobbletowers.runtime.ServerThread.run(server, () -> {
                 BOOK.forgetInvites(id);
                 LAST_POS.remove(id);
                 LAST_DIM.remove(id);

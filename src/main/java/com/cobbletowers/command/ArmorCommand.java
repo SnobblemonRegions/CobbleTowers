@@ -86,7 +86,7 @@ public final class ArmorCommand {
         WornSets.refresh(player);
 
         Pokemon pokemon = null;
-        for (Pokemon candidate : Cobblemon.INSTANCE.getStorage().getParty(player)) {
+        for (Pokemon candidate : com.cobbletowers.battle.cobblemon.StorageGate.party(player)) {
             pokemon = candidate;
             break;
         }

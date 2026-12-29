@@ -610,6 +610,11 @@ public final class LobbyService {
 
     static void tick(MinecraftServer server, long now) {
         try {
+            LobbyLaunch.tickSaving(server, now);
+        } catch (RuntimeException ex) {
+            TowerLog.error("Going on with a launch that waited for the disk failed", ex);
+        }
+        try {
             LobbyLaunch.tickPending(server, now);
         } catch (RuntimeException ex) {
             TowerLog.error("Finishing a launch that waited on its arena failed", ex);
@@ -637,10 +642,9 @@ public final class LobbyService {
         }
         if (!lobby.counting()) return;
         if (lobby.countdownDue(now)) {
-            if (!com.cobbletowers.instance.HeavyWork.tryAcquire(now)) {
-                // The tower is busy building or clearing other arenas (one at a time keeps the server
-                // responsive): wait a second.
-                lobby.beginCountdown(now, 1_000L);
+            if (!com.cobbletowers.instance.HeavyWork.tryLaunch(now)) {
+                // Another party started a moment ago. Starts are spread over the ticks, so this one tries again shortly.
+                lobby.beginCountdown(now, com.cobbletowers.instance.HeavyWork.LAUNCH_GAP_MILLIS);
                 for (UUID id : lobby.team()) {
                     ServerPlayer player = server.getPlayerList().getPlayer(id);
                     if (player != null) player.displayClientMessage(Component.literal("The tower is preparing other arenas; starting in a moment..."), true);

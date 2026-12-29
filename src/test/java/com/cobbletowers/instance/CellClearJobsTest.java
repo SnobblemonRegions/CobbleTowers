@@ -35,7 +35,7 @@ class CellClearJobsTest {
         CellClearJobs.queueForTests(2, old);
         InstanceAllocator.transferLease(2, old, current);
         CellTickets.holdForTests(2);
-        assertDoesNotThrow(() -> CellClearJobs.advance(null), "a stale job must not even query the world");
+        assertDoesNotThrow(() -> CellClearJobs.advance(null, Long.MAX_VALUE), "a stale job must not even query the world");
         assertFalse(CellClearJobs.isClearing(2));
         assertEquals(current, InstanceAllocator.runIn(2).orElseThrow());
         assertTrue(CellTickets.isHeld(2), "canceling an old job must not release the current tenant's ticket");

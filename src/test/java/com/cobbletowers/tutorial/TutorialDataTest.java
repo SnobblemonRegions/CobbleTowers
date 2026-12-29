@@ -49,4 +49,12 @@ class TutorialDataTest {
             assertTrue(Files.exists(file("boss_pools", floor.get("boss_pool").getAsString())), id.getAsString());
         }
     }
+
+    @org.junit.jupiter.api.Test
+    void aPortalSendsALoginIntoTheTutorialOnlyOnce() {
+        Object login = new Object(), next = new Object();
+        org.junit.jupiter.api.Assertions.assertTrue(Tutorial.firstTry(login));
+        org.junit.jupiter.api.Assertions.assertFalse(Tutorial.firstTry(login), "refused: the way into the towers is open now");
+        org.junit.jupiter.api.Assertions.assertTrue(Tutorial.firstTry(next), "the next login is asked again");
+    }
 }

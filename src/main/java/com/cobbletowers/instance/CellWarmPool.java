@@ -21,6 +21,15 @@ public final class CellWarmPool {
     /** How many ready cells to keep per structure. Two covers a party finishing as another starts. */
     public static final int TARGET_PER_STRUCTURE = 2;
 
+    /**
+     * As many of the Tutorial Tower's building as first-timers are online, up to this: everybody comes through it alone. A ready cell costs
+     * about 0.2 ms in every tick, so more than the usual two stand only while somebody is there who may need them; one is built in about two
+     * seconds, long before a player who has just joined reaches a tower.
+     */
+    static final int TUTORIAL_MOST = 8;
+    /** How long cells beyond the target are kept before they are given back, one at a time: players come and go. */
+    static final long SPARE_MILLIS = 5 * 60_000L;
+
     /** The shortest gap between top-ups, so a burst of runs cannot turn into a burst of pasting. */
     public static final long COOLDOWN_MILLIS = 5_000;
 
@@ -54,6 +63,41 @@ public final class CellWarmPool {
         ServerState.onStop(CellWarmPool::onServerStopped);
     }
 
+    private static ResourceLocation tutorial;
+    private static int tutorialTarget = TARGET_PER_STRUCTURE;
+
+    /** @param waiting first-timers who are online */
+    public static int tutorialTarget(int waiting) {
+        return Math.clamp(waiting, TARGET_PER_STRUCTURE, TUTORIAL_MOST);
+    }
+
+    /** Since when there have been more ready tutorial cells than wanted; 0 when there are not. */
+    private static long spareSince;
+
+    /** Whether a cell too many is to be given back now. */
+    static boolean spare(int ready, int target, long now) {
+        if (ready <= target) {
+            spareSince = 0;
+            return false;
+        }
+        if (spareSince == 0) spareSince = now;
+        return now - spareSince >= SPARE_MILLIS;
+    }
+
+    /** Gives one ready tutorial cell back when there have been too many for a while; it is cleared in slices like a finished floor. */
+    private static void giveBackSpare(long now) {
+        if (tutorial == null || !spare(readyCount(tutorial), tutorialTarget, now)) return;
+        int cell = READY.get(tutorial).removeLast();
+        UUID tenant = UUID.randomUUID();                       // the pool's id stands for all its cells; the clearing needs one of its own
+        InstanceAllocator.transferLease(cell, POOL, tenant);
+        TowerLog.info("Cell {} is no longer needed ready; {} left", cell, readyCount(tutorial));
+        RunBuildJobs.retire(cell, tenant);
+    }
+
+    private static int target(ResourceLocation structure) {
+        return structure.equals(tutorial) ? tutorialTarget : TARGET_PER_STRUCTURE;
+    }
+
     public static void want(FloorLayout layout) {
         WANTED.put(layout.structure(), layout);
     }
@@ -78,6 +122,10 @@ public final class CellWarmPool {
         if ("off".equals(System.getProperty("cobbletowers.prewarm"))) return 0;
         var layouts = startLayouts(content, nowMillis);
         layouts.forEach(CellWarmPool::want);
+        content.floorAt(com.cobbletowers.tutorial.Tutorial.tower(), 1).flatMap(com.cobbletowers.definition.FloorDefinition::layout).ifPresent(layout -> {
+            tutorial = layout.structure();
+            WANTED.putIfAbsent(tutorial, layout);
+        });
         if (!layouts.isEmpty()) TowerLog.info("Warm pool will keep {} building(s) ready for run starts", layouts.size());
         return layouts.size();
     }
@@ -106,20 +154,18 @@ public final class CellWarmPool {
     private static SlicedBuild BUILD;
     private static UUID BUILD_TENANT;
 
-    /** Per-tick time a warm build may take; the rest of the tick belongs to the game. */
-    private static final long SLICE_BUDGET_NANOS = 4_000_000L;
-
     /**
      * Once a second: starts ONE missing cell if the tower is not busy with other heavy work. The build itself runs a
      * slice per tick ({@link #advance}), so it never holds the server thread for the whole paste. Returns how many
      * were started.
      */
     public static int tick(MinecraftServer server, long now) {
-        if (BUILD != null || RunBuildJobs.busy()) return 0;
+        if (BUILD != null || RunBuildJobs.busy() || RunBuildJobs.uncleared() > RunBuildJobs.MOST_UNCLEARED) return 0;
+        if (tutorial != null) tutorialTarget = com.cobbletowers.tutorial.Tutorial.readyFloors(server);
+        giveBackSpare(now);
         for (FloorLayout layout : WANTED.values()) {
-            Deque<Integer> ready = READY.get(layout.structure());
-            if (ready != null && ready.size() >= TARGET_PER_STRUCTURE) continue;
-            if (now - lastTopUp < COOLDOWN_MILLIS) return 0;
+            if (readyCount(layout.structure()) >= target(layout.structure())) continue;
+            if (now - lastTopUp < (layout.structure().equals(tutorial) ? 1_000 : COOLDOWN_MILLIS)) return 0;
             if (!HeavyWork.tryAcquire(now)) return 0;
             lastTopUp = now;
             return begin(server, layout) ? 1 : 0;
@@ -142,12 +188,12 @@ public final class CellWarmPool {
     }
 
     /** Every tick: gives the build in progress one slice, and files the cell when it is finished. */
-    static void advance(MinecraftServer server) {
+    static void advance(MinecraftServer server, long deadline) {
         SlicedBuild build = BUILD;
         if (build == null) return;
         SlicedBuild.Status status;
         try {
-            status = build.advance(server, SLICE_BUDGET_NANOS);
+            status = build.advance(server, deadline);
         } catch (RuntimeException ex) {
             // A build that throws would run again every tick and hold up the pool; it is given back like a failed one.
             TowerLog.error("Building warm cell " + build.cell + " threw", ex);
@@ -173,10 +219,28 @@ public final class CellWarmPool {
         InstanceAllocator.release(server, tenant, build.cell);
     }
 
-    /** Registers the per-tick slice and the once-a-second start. */
     private static int ticks;
 
+    /**
+     * One tick of all of it, inside one budget. Building and clearing take turns in going first; the second gets what the first left over. A party
+     * waiting on its arena comes before the pool's own build.
+     */
+    private static void share(MinecraftServer server) {
+        long deadline = System.nanoTime() + TowerBudget.now();
+        boolean clearFirst = (ticks & 1) == 0 && CellClearJobs.count() > 0;
+        if (clearFirst) CellClearJobs.advance(server, deadline);
+        if (!clearFirst || System.nanoTime() < deadline) {
+            if (RunBuildJobs.busy()) RunBuildJobs.advanceBuilds(server, deadline);
+            else advance(server, deadline);
+        }
+        if (!clearFirst && System.nanoTime() < deadline) CellClearJobs.advance(server, deadline);
+        RunBuildJobs.advanceRetirement(server);
+    }
+
+    /** Registers the per-tick slice and the once-a-second start. */
+
     public static void install() {
+        TowerBudget.install();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
                 prewarm(com.cobbletowers.definition.TowerDefinitionRegistry.content(), System.currentTimeMillis());
@@ -191,10 +255,7 @@ public final class CellWarmPool {
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
             try {
-                CellClearJobs.advance(server);
-                RunBuildJobs.advance(server);
-                // A party waiting on its arena comes first: the warm pool's slice would only lengthen that tick.
-                if (!RunBuildJobs.busy()) advance(server);
+                share(server);
                 if (++ticks % 20 == 0) tick(server, System.currentTimeMillis());
             } catch (RuntimeException ex) {
                 TowerLog.error("The warm pool tick failed", ex);
@@ -226,9 +287,12 @@ public final class CellWarmPool {
         int ready = readyCount();
         READY.clear();
         WANTED.clear();
+        tutorial = null;
+        tutorialTarget = TARGET_PER_STRUCTURE;
         BUILD = null;
         BUILD_TENANT = null;
         lastTopUp = 0;
+        spareSince = 0;
         return ready;
     }
 
@@ -238,7 +302,10 @@ public final class CellWarmPool {
         BUILD_TENANT = null;
         READY.clear();
         WANTED.clear();
+        tutorial = null;
+        tutorialTarget = TARGET_PER_STRUCTURE;
         lastTopUp = 0;
+        spareSince = 0;
     }
 
     static void addForTests(ResourceLocation structure, int cell) {

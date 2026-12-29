@@ -55,7 +55,7 @@ public final class TowerNetworking {
     public static void installServerReceivers() {
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             UUID id = handler.getPlayer().getUUID();
-            server.execute(() -> ACTION_RATE.forget(id));
+            com.cobbletowers.runtime.ServerThread.run(server, () -> ACTION_RATE.forget(id));
         });
         com.cobbletowers.ServerState.onStop(ACTION_RATE::clear);
     }

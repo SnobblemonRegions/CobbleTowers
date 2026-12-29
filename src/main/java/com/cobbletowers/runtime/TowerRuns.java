@@ -106,6 +106,17 @@ public final class TowerRuns {
         return !was.equals(now);
     }
 
+    /** Every hour: finished runs older than a week go, as they do at a start; a server that runs for weeks would keep them all. */
+    public static int prune(MinecraftServer server, long now) {
+        TowerRunStore store = TowerRunStore.get(server);
+        int gone = store.retireOldRuns(now);
+        if (gone == 0) return 0;
+        BY_ID.keySet().removeIf(id -> store.get(id) == null);
+        com.cobbletowers.persistence.TowerRunStatsStore.get(server).retainOnly(BY_ID.keySet());
+        TowerLog.info("Retired {} finished tower run(s) older than the retention window.", gone);
+        return gone;
+    }
+
     /** Drops a run from the index and from disk. */
     public static void forget(MinecraftServer server, UUID runId) {
         PersistedRun run = BY_ID.remove(runId);

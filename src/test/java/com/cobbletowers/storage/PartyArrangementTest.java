@@ -2,6 +2,7 @@ package com.cobbletowers.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.cobbletowers.storage.PartyArrangement.Failure;
@@ -102,6 +103,27 @@ class PartyArrangementTest {
         assertTrue(plan.ok());
         assertEquals(List.of(), plan.originals());
         assertEquals(Map.of(), plan.placements());
+    }
+
+    @Test
+    @DisplayName("a start that waited for the disk goes on only when the same move is still right")
+    void aTradeOrBoxMoveInBetweenIsNoticed() {
+        Map<Slot, UUID> before = layout(3, 9);
+        Plan written = PartyArrangement.plan(before, PC, List.of());
+        assertEquals(written, PartyArrangement.plan(new java.util.LinkedHashMap<>(before), PC, List.of()), "nothing happened");
+
+        Map<Slot, UUID> traded = new HashMap<>(before);
+        traded.put(Slot.party(1), id(20));
+        assertNotEquals(written, PartyArrangement.plan(traded, PC, List.of()), "one was traded for another");
+
+        Map<Slot, UUID> swapped = new HashMap<>(before);
+        swapped.put(Slot.party(0), id(2));
+        swapped.put(Slot.party(1), id(1));
+        assertNotEquals(written, PartyArrangement.plan(swapped, PC, List.of()), "two changed places");
+
+        Map<Slot, UUID> boxed = new HashMap<>(before);
+        boxed.put(written.placements().get(id(1)), id(21));
+        assertNotEquals(written, PartyArrangement.plan(boxed, PC, List.of()), "a slot that was free is taken");
     }
 
     @Test

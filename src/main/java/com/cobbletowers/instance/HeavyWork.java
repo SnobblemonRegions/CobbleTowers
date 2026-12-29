@@ -13,6 +13,14 @@ public final class HeavyWork {
     public static final long WINDOW_MILLIS = 1_200L;
     public static final int MAX_PER_WINDOW = 1;
 
+    /**
+     * The shortest time between two run starts. A start only leases a cell and queues its floor, which {@link RunBuildJobs} builds a slice per
+     * tick, so it does not take one of the slots above: with those, the 25th party of a launch evening waited half a minute for its turn alone.
+     */
+    public static final long LAUNCH_GAP_MILLIS = 400L;
+
+    private static long lastLaunch = Long.MIN_VALUE;
+
     private static final Deque<Long> RECENT = new ArrayDeque<>();
     private static long refused;
 
@@ -26,6 +34,17 @@ public final class HeavyWork {
             return false;
         }
         RECENT.addLast(now);
+        return true;
+    }
+
+    /** Whether a run may start now; true counts as that start. False means: try again after {@link #LAUNCH_GAP_MILLIS}. */
+    public static boolean tryLaunch(long now) {
+        // A clock that went backwards must not close the tower.
+        if (lastLaunch != Long.MIN_VALUE && now >= lastLaunch && now - lastLaunch < LAUNCH_GAP_MILLIS) {
+            refused++;
+            return false;
+        }
+        lastLaunch = now;
         return true;
     }
 
@@ -55,6 +74,7 @@ public final class HeavyWork {
     /** Server stop, and a test seam. */
     public static void reset() {
         RECENT.clear();
+        lastLaunch = Long.MIN_VALUE;
         refused = 0;
     }
 }

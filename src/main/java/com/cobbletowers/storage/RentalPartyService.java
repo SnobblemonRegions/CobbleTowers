@@ -96,9 +96,11 @@ public final class RentalPartyService {
     }
 
     /**
-     * Journals, flushes, moves the player's own Pokemon to their boxes, then creates the rentals and fills the party.
+     * Writes down where the player's own Pokemon are and the ids of the lent ones; nothing moves until {@link #move}, once the journal is on
+     * the disk. LOCKED: {@code into} got the party to move then.
      */
-    public static Lock lock(MinecraftServer server, UUID runId, ServerPlayer player, RentalDraft.Team team) {
+    public static Lock prepare(MinecraftServer server, UUID runId, ServerPlayer player, RentalDraft.Team team, List<PreparedParty> into) {
+        if (com.cobbletowers.battle.cobblemon.StorageGate.gone(player)) return Lock.FAILED;
         if (PartyStorage.inBattle(player)) return Lock.IN_BATTLE;
         TowerPartyJournalStore store = TowerPartyJournalStore.get(server);
         // An earlier journal means an earlier run's Pokemon are not yet back; put them back first so the new journal
@@ -110,15 +112,27 @@ public final class RentalPartyService {
         Plan plan = PartyArrangement.plan(snapshot.contents(), snapshot.pcSlots(), List.of());
         if (!plan.ok()) return Lock.NO_ROOM;
 
-        // The whole safety argument: the rental ids and the originals, written and flushed before a single Pokemon
-        // moves.
+        // The whole safety argument: the rental ids and the originals, on the disk before a single Pokemon moves.
         List<PartyJournalEntry.LentCard> cards = new ArrayList<>();
         for (int i = 0; i < team.ids().size(); i++) {
             cards.add(new PartyJournalEntry.LentCard(team.ids().get(i), team.sets().get(i).id().toString(), team.god().get(i)));
         }
-        store.put(new PartyJournalEntry(player.getUUID(), runId, plan.originals(), team.ids(), cards));
-        store.checkpoint(server);
+        PartyJournalService.write(store, new PartyJournalEntry(player.getUUID(), runId, plan.originals(), team.ids(), cards));
+        into.add(new PreparedParty(player.getUUID(), runId, plan, List.of(), team));
+        return Lock.LOCKED;
+    }
 
+    /**
+     * Moves the player's own Pokemon to their boxes, creates the rentals and fills the party, once the journal is on the disk and
+     * {@link PartyJournalService#stillTrue}. All in one go on the server thread.
+     */
+    public static Lock move(MinecraftServer server, ServerPlayer player, PreparedParty party) {
+        return com.cobbletowers.battle.cobblemon.StorageGate.with(player, Lock.FAILED,
+                () -> swap(server, party.runId(), player, party.lent(), party.plan(), party));
+    }
+
+    private static Lock swap(MinecraftServer server, UUID runId, ServerPlayer player, RentalDraft.Team team, Plan plan, PreparedParty party) {
+        if (!PartyJournalService.beginMove(party)) return Lock.FAILED;
         try {
             if (!plan.originals().isEmpty()) {
                 Map<UUID, Slot> from = new HashMap<>();
@@ -184,6 +198,10 @@ public final class RentalPartyService {
      * @return how many were deleted
      */
     public static int sweep(MinecraftServer server, ServerPlayer player) {
+        return com.cobbletowers.battle.cobblemon.StorageGate.with(player, 0, () -> sweepHeld(server, player));
+    }
+
+    private static int sweepHeld(MinecraftServer server, ServerPlayer player) {
         List<UUID> held = RentalStorage.tagged(player);
         if (held.isEmpty()) return 0;
         Set<UUID> live = new HashSet<>();

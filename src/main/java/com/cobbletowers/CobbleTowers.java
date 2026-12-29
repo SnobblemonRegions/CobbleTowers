@@ -153,6 +153,7 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.webgui.WebGuiBridge.install();
         com.cobbletowers.lobby.LobbyService.install();
         com.cobbletowers.intermission.IntermissionService.install();
+        com.cobbletowers.battle.cobblemon.StorageGate.install();
         com.cobbletowers.storage.PartyJournalService.install();
         com.cobbletowers.storage.RentalPartyService.install();
         com.cobbletowers.runtime.RunExitService.install();
@@ -180,6 +181,7 @@ public final class CobbleTowers implements ModInitializer {
         com.cobbletowers.season.SeasonService.install();
         com.cobbletowers.season.ChatIntegration.install();
         com.cobbletowers.contract.ContractService.install();
+        com.cobbletowers.season.fallenstar.FallenStar.install();    // Season 1 in the hub: Observatory, lamps, looks, comet; off with the season
         com.cobbletowers.stats.TowerStatsHooks.install();   // developer stats (Snobble Stats); players never see them
         com.cobbletowers.trial.LoginSummary.install();
         com.cobbletowers.runtime.TowerCommandGuard.install();

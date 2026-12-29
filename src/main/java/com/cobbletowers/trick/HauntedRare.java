@@ -166,7 +166,7 @@ public final class HauntedRare {
     private static boolean grant(ServerPlayer player, Rare rare) {
         try {
             Pokemon pokemon = PokemonProperties.Companion.parse("cobblemon:" + rare.species + " level=" + rare.level, " ", "=").create();
-            return Cobblemon.INSTANCE.getStorage().getPC(player).add(pokemon);
+            return com.cobbletowers.battle.cobblemon.StorageGate.with(player, false, () -> Cobblemon.INSTANCE.getStorage().getPC(player).add(pokemon));
         } catch (RuntimeException ex) {
             TowerLog.error("Could not grant the Haunted {} to {}", rare.species, player.getGameProfile().getName(), ex);
             return false;

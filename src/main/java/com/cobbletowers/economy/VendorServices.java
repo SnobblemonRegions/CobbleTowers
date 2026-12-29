@@ -15,16 +15,18 @@ public final class VendorServices {
 
     public static void apply(VendorEffect effect, ServerPlayer target) {
         switch (effect) {
-            case FULL_HEAL -> {
-                for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(target)) {
+            case FULL_HEAL -> com.cobbletowers.battle.cobblemon.StorageGate.with(target, null, () -> {
+                for (Pokemon pokemon : com.cobbletowers.battle.cobblemon.StorageGate.party(target)) {
                     pokemon.setCurrentHealth(pokemon.getMaxHealth());
                 }
-            }
-            case CURE_STATUS -> {
-                for (Pokemon pokemon : Cobblemon.INSTANCE.getStorage().getParty(target)) {
+                return null;
+            });
+            case CURE_STATUS -> com.cobbletowers.battle.cobblemon.StorageGate.with(target, null, () -> {
+                for (Pokemon pokemon : com.cobbletowers.battle.cobblemon.StorageGate.party(target)) {
                     pokemon.setStatus(null);
                 }
-            }
+                return null;
+            });
             case MYSTERY_BAG -> MysteryBagService.give(target);
         }
     }

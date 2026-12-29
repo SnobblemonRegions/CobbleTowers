@@ -30,20 +30,23 @@ public final class RunBuildJobs {
     private static final class Job {
         final UUID tenant;
         final int cell;
-        final SlicedBuild build;   // null for a cell that came ready from the warm pool
+        final FloorLayout layout;  // null for a cell that came ready from the warm pool
+        SlicedBuild build;         // null until its turn is near: from then on its 121 chunks are held
         State state;
         List<String> problems = List.of();
 
-        Job(UUID tenant, int cell, SlicedBuild build, State state) {
+        Job(UUID tenant, int cell, FloorLayout layout, State state) {
             this.tenant = tenant;
             this.cell = cell;
-            this.build = build;
+            this.layout = layout;
             this.state = state;
         }
     }
 
-    /** Per-tick time for the job in progress; one paste step can exceed it (about 60 ms on the rig), which is the whole of one tick's hold. */
-    private static final long SLICE_BUDGET_NANOS = 6_000_000L;
+    /** How many of the waiting builds hold their chunks: the one being built, and the next ones so that theirs are loaded in time. */
+    private static final int HELD_AHEAD = 3;
+    /** With more cells than this still to be cleared, no further build begins: every cell keeps 121 chunks loaded until it is given back. */
+    static final int MOST_UNCLEARED = 6;
 
     private static final Map<UUID, Job> JOBS = new LinkedHashMap<>();
     /** Cells being retired, by the tenant that holds them until the release. */
@@ -60,10 +63,12 @@ public final class RunBuildJobs {
      * started; the caller still holds the lease).
      */
     public static boolean start(MinecraftServer server, UUID key, UUID tenant, int cell, FloorLayout layout) {
-        Optional<SlicedBuild> build = SlicedBuild.start(server, cell, layout);
-        if (build.isEmpty()) return false;
-        JOBS.put(key, new Job(tenant, cell, build.get(), State.BUILDING));
-        TowerLog.info("Cell {} is being built for {} a slice at a time", cell, layout.structure());
+        if (server.getStructureManager().get(layout.structure()).isEmpty()) {
+            TowerLog.error("Floor structure {} is not loaded; cell {} cannot be prepared", layout.structure(), cell);
+            return false;
+        }
+        JOBS.put(key, new Job(tenant, cell, layout, State.BUILDING));
+        TowerLog.info("Cell {} is being built for {} a slice at a time, number {} in the queue", cell, layout.structure(), place(key));
         return true;
     }
 
@@ -76,6 +81,26 @@ public final class RunBuildJobs {
     public static Optional<Status> poll(UUID key) {
         Job job = JOBS.get(key);
         return job == null ? Optional.empty() : Optional.of(new Status(job.state, job.cell, job.tenant, job.problems));
+    }
+
+    /** The place in the queue of the build for {@code key}, from 1; 0 when none is waiting. */
+    public static int place(UUID key) {
+        int before = 0;
+        for (Map.Entry<UUID, Job> e : JOBS.entrySet()) {
+            if (e.getValue().state != State.BUILDING) continue;
+            before++;
+            if (e.getKey().equals(key)) return before;
+        }
+        return 0;
+    }
+
+    /** What a waiting party reads over its hotbar. */
+    public static String waitingLine(UUID key) {
+        return waitingLine(place(key));
+    }
+
+    static String waitingLine(int place) {
+        return place <= 1 ? "Your arena is being built..." : "Your arena is number " + place + " in the queue.";
     }
 
     /** Drops the job once its caller has taken the cell or given it back. */
@@ -107,23 +132,40 @@ public final class RunBuildJobs {
         RETIRING.put(cell, tenant);
     }
 
-    /** Every tick: one slice of the oldest waiting build, and one step of the oldest retirement. */
-    public static void advance(MinecraftServer server) {
-        advanceBuild(server);
-        advanceRetirement(server);
+    /** Cells that are over but not given back yet. */
+    static int uncleared() {
+        int cells = CellClearJobs.count();
+        for (int cell : RETIRING.keySet()) if (!CellClearJobs.isClearing(cell)) cells++;
+        return cells;
     }
 
-    private static void advanceBuild(MinecraftServer server) {
+    /** Every tick: the oldest waiting build, and the next ones while there is time (the first may be waiting for its chunks). */
+    static void advanceBuilds(MinecraftServer server, long deadline) {
+        int held = 0;
+        for (Job job : JOBS.values()) if (job.state == State.BUILDING && job.build != null) held++;
+        boolean worked = false;
         for (Job job : JOBS.values()) {
             if (job.state != State.BUILDING) continue;
+            if (job.build == null) {
+                if (held >= HELD_AHEAD || uncleared() > MOST_UNCLEARED) return;
+                job.build = SlicedBuild.start(server, job.cell, job.layout).orElse(null);
+                if (job.build == null) {
+                    job.state = State.FAILED;
+                    job.problems = List.of("the structure is not loaded any more");
+                    continue;
+                }
+                held++;
+            }
+            if (worked && System.nanoTime() >= deadline) continue;      // only holding the chunks of the next ones
+            worked = true;
             SlicedBuild.Status status;
             try {
-                status = job.build.advance(server, SLICE_BUDGET_NANOS);
+                status = job.build.advance(server, deadline);
             } catch (RuntimeException ex) {
                 TowerLog.error("Building cell " + job.cell + " for a waiting party threw", ex);
                 status = SlicedBuild.Status.FAILED;
             }
-            if (status == SlicedBuild.Status.WORKING) return;
+            if (status == SlicedBuild.Status.WORKING) continue;
             TowerMetrics.recordAllocation(server, job.build.longestStepMillis());
             if (status == SlicedBuild.Status.DONE && job.build.problems().isEmpty()) {
                 job.state = State.READY;
@@ -134,11 +176,11 @@ public final class RunBuildJobs {
                 job.state = State.FAILED;
                 job.problems = status == SlicedBuild.Status.DONE ? job.build.problems() : List.of("the structure did not place");
             }
-            return;   // one build a tick, so two waiting parties never double one tick's hold
         }
     }
 
-    private static void advanceRetirement(MinecraftServer server) {
+    /** Every tick: one step of the oldest retirement. */
+    static void advanceRetirement(MinecraftServer server) {
         if (RETIRING.isEmpty()) return;
         Map.Entry<Integer, UUID> next = RETIRING.entrySet().iterator().next();
         int cell = next.getKey();

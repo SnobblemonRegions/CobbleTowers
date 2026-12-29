@@ -64,6 +64,8 @@ public final class WornSets {
         // The cache starts empty and the modifiers are transient, so a fresh login needs no cleanup; dropping the
         // entry on disconnect just stops the map growing.
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            // Fabric may call this on a network thread. Only concurrent maps are touched, and the health is one plain read: taken here, because
+            // a task queued for the server thread could come after a quick return and mark the new login.
             ServerPlayer player = handler.getPlayer();
             ActiveBonuses worn = CACHE.remove(player.getUUID());
             if (worn != null && player.isAlive() && player.getHealth() > MAX_HEALTH_FLOOR) {

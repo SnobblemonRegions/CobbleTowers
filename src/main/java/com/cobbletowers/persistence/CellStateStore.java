@@ -40,7 +40,7 @@ public final class CellStateStore extends TowerStore {
     public void quarantine(MinecraftServer server, CellQuarantine entry) {
         quarantined.put(entry.cell(), entry);
         setDirty();
-        server.overworld().getDataStorage().save();
+        checkpoint(server);
         TowerLog.warn("Cell {} quarantined: {}", entry.cell(), entry.reason());
         com.cobbletowers.report.TowerTelemetry.cellQuarantined(entry.cell(), entry.reason());
     }
@@ -49,7 +49,7 @@ public final class CellStateStore extends TowerStore {
     public boolean clear(MinecraftServer server, int cell) {
         if (quarantined.remove(cell) == null) return false;
         setDirty();
-        server.overworld().getDataStorage().save();
+        checkpoint(server);
         TowerLog.info("Cell {} cleared and returned to service", cell);
         return true;
     }

@@ -45,6 +45,7 @@ final class SlicedBuild {
     private boolean markedDirty;
     private long workNanos;
     private long longestStep;
+    private long usualStep;
     private int cleared;
     private List<String> problems = List.of();
 
@@ -97,12 +98,11 @@ final class SlicedBuild {
         return Optional.of(build);
     }
 
-    /** Does as much as fits in {@code budgetNanos} (at least one step). */
-    Status advance(MinecraftServer server, long budgetNanos) {
+    /** Does as much as fits before {@code deadline} (at least one step). */
+    Status advance(MinecraftServer server, long deadline) {
         ServerLevel level = TowerDimension.level(server);
         if (level == null) return Status.FAILED;
         long started = System.nanoTime();
-        long deadline = started + budgetNanos;
         try {
             Status status;
             do {
@@ -111,11 +111,12 @@ final class SlicedBuild {
                 status = step(level);
                 long took = System.nanoTime() - stepStart;
                 longestStep = Math.max(longestStep, took);
+                usualStep = (usualStep * 3 + took) / 4;
                 // A step over this holds the server tick visibly: say which one, so a slow building can be cut finer where it is slow.
                 if (took > SLOW_STEP_NANOS) {
                     TowerLog.warn("Cell {} build of {}: {} took {} ms", cell, layout.structure(), what, took / 1_000_000);
                 }
-            } while (status == Status.WORKING && !waited && System.nanoTime() < deadline);
+            } while (status == Status.WORKING && !waited && System.nanoTime() + usualStep < deadline);      // a step that would run over is left to the next tick
             return status;
         } finally {
             workNanos += System.nanoTime() - started;
@@ -174,7 +175,7 @@ final class SlicedBuild {
         }
         if (pasteNext < pasteBoxes.size()) {
             BoundingBox box = pasteBoxes.get(pasteNext);
-            if (loaded(level, new ChunkPos(box.minX() >> 4, box.minZ() >> 4)) == null) return waiting();
+            if (!loadedAround(level, box.minX() >> 4, box.minZ() >> 4)) return waiting();
             // The column's own piece when the cut is ready (it costs only that column); the whole template until then.
             StructureTemplate source = template;
             var pieces = StructurePieces.of(layout.structure(), template, origin);
@@ -214,6 +215,14 @@ final class SlicedBuild {
     /** The chunk when it is already loaded, else null (never a blocking load). */
     private static LevelChunk loaded(ServerLevel level, ChunkPos pos) {
         return level.getChunkSource().getChunkNow(pos.x, pos.z);
+    }
+
+    /** The chunk and the held ones next to it: a block placed at the edge looks at its neighbour, and that look would load the chunk and wait. */
+    private boolean loadedAround(ServerLevel level, int x, int z) {
+        for (ChunkPos held : cellChunks) {
+            if (Math.abs(held.x - x) <= 1 && Math.abs(held.z - z) <= 1 && loaded(level, held) == null) return false;
+        }
+        return true;
     }
 
     List<String> problems() {
