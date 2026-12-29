@@ -1,7 +1,9 @@
 package com.cobbletowers.instance;
 
 import com.cobbletowers.TowerLog;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -9,13 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderGetter;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
@@ -28,9 +24,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * (650k to 1M blocks, rig 2, 14 Nov), each one a hitch every player on the server feels. A column's own template costs
  * only that column.
  *
- * <p>The cut goes through the template's own NBT (save, split the block list, load each part), so it uses only the
- * public API. It runs off the server thread and is cached per structure; until it is ready a build pastes from the
- * whole template as before. A template reloaded by {@code /reload} is a new object, so its old pieces are not reused.
+ * <p>A piece lists the whole template's own block objects, it does not copy them: copies of every building took about
+ * 410 MB (29 Dec). The cut runs off the server thread and is cached per structure; until it is ready a build pastes
+ * from the whole template as before. A template reloaded by {@code /reload} is a new object, so its old pieces are not reused.
  */
 final class StructurePieces {
 
@@ -86,31 +82,28 @@ final class StructurePieces {
 
     private static Map<Long, StructureTemplate> cut(ResourceLocation id, StructureTemplate template, int offsetX, int offsetZ) {
         long started = System.nanoTime();
-        CompoundTag whole = template.save(new CompoundTag());
-        ListTag blocks = whole.getList("blocks", Tag.TAG_COMPOUND);
-        Map<Long, ListTag> byColumn = new HashMap<>();
-        for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag block = blocks.getCompound(i);
-            ListTag pos = block.getList("pos", Tag.TAG_INT);
-            long key = index(column(pos.getInt(0), offsetX), column(pos.getInt(2), offsetZ));
-            byColumn.computeIfAbsent(key, k -> new ListTag()).add(block);
-        }
-        HolderGetter<Block> lookup = BuiltInRegistries.BLOCK.asLookup();
+        Map<Long, StructureTemplate> pieces = cut(template, offsetX, offsetZ);
+        TowerLog.info("Structure {} cut into {} column piece(s) in {} ms, off the server thread", id, pieces.size(),
+                (System.nanoTime() - started) / 1_000_000);
+        return pieces;
+    }
+
+    /** One template per column, with the same blocks in the same order as the whole has them. A piece carries no entities. */
+    static Map<Long, StructureTemplate> cut(StructureTemplate template, int offsetX, int offsetZ) {
         Map<Long, StructureTemplate> pieces = new HashMap<>();
-        for (Map.Entry<Long, ListTag> column : byColumn.entrySet()) {
-            // Everything but the blocks is shared with the whole (size, palette, data version); a piece carries no entities.
-            CompoundTag part = new CompoundTag();
-            for (String name : whole.getAllKeys()) {
-                if (!name.equals("blocks") && !name.equals("entities")) part.put(name, whole.get(name));
+        for (int i = 0; i < template.palettes.size(); i++) {
+            Map<Long, List<StructureTemplate.StructureBlockInfo>> byColumn = new HashMap<>();
+            for (StructureTemplate.StructureBlockInfo block : template.palettes.get(i).blocks()) {
+                long key = index(column(block.pos().getX(), offsetX), column(block.pos().getZ(), offsetZ));
+                byColumn.computeIfAbsent(key, k -> new ArrayList<>()).add(block);
             }
-            part.put("blocks", column.getValue());
-            part.put("entities", new ListTag());
-            StructureTemplate piece = new StructureTemplate();
-            piece.load(lookup, part);
-            pieces.put(column.getKey(), piece);
+            // Every palette lists the same positions, so each one adds its blocks to the same pieces.
+            byColumn.forEach((key, blocks) -> {
+                StructureTemplate piece = pieces.computeIfAbsent(key, k -> new StructureTemplate());
+                piece.size = template.getSize();
+                piece.palettes.add(new StructureTemplate.Palette(List.copyOf(blocks)));
+            });
         }
-        TowerLog.info("Structure {} cut into {} column piece(s) ({} blocks) in {} ms, off the server thread", id, pieces.size(),
-                blocks.size(), (System.nanoTime() - started) / 1_000_000);
         return Map.copyOf(pieces);
     }
 }

@@ -16,6 +16,7 @@ base {
 }
 
 loom {
+    accessWidenerPath = file('src/main/resources/cobbletowers.accesswidener')
 }
 
 repositories {
