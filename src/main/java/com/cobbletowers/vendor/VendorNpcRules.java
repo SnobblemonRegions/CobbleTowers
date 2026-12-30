@@ -9,6 +9,9 @@ public final class VendorNpcRules {
     /** Every vendor mob carries this scoreboard tag. */
     public static final String VENDOR_TAG = "cobbletowers_vendor";
 
+    /** The Gilded Merchant's wagon carries this beside {@link #VENDOR_TAG}: it takes his clicks but is not the vendor. */
+    public static final String WAGON_TAG = "cobbletowers_vendor_wagon";
+
     private static final String RUN_PREFIX = "cobbletowers_vendor_run:";
 
     public enum Access { ALLOWED, NOT_IN_THIS_RUN, CLOSED }

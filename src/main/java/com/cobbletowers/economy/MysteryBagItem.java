@@ -62,6 +62,11 @@ public final class MysteryBagItem {
     }
 
     /** The custom model number Polymer allocated for the bag, or 0 when there is none. */
+    /** The bag to look at (the merchant's shelf): it has no id, so it opens nothing. */
+    public static ItemStack picture() {
+        return withModel(new ItemStack(BASE), modelValue());
+    }
+
     static int modelValue() {
         return Model.VALUE;
     }

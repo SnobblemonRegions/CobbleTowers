@@ -26,14 +26,56 @@ public final class MerchantBooth {
     private record Part(int right, int up, int forward, BlockState state) {}
 
     /** The stall's look: the goblin's (Hollow's Eve), or Tinselpeak's, in the tower's own skin (tools/halloween_tower/tinsel_tower.py SKIN). */
-    public enum Style { GOBLIN, TINSEL }
+    public enum Style {
+        GOBLIN,
+        /** Raised before the wagon (Dec 2026); kept so one left standing by an older version is still found and taken down. */
+        TINSEL,
+        /** The Gilded Merchant's wagon ({@link WagonDisplay}): only the unseen blocks that keep players from walking through it and light it. */
+        WAGON
+    }
 
     private static final Map<UUID, List<BlockPos>> RAISED = new HashMap<>();
 
     private MerchantBooth() {}
 
     private static List<Part> plan(Direction front, Style style) {
-        return style == Style.TINSEL ? tinsel(front) : goblin(front);
+        return switch (style) {
+            case GOBLIN -> goblin(front);
+            case TINSEL -> tinsel(front);
+            case WAGON -> wagon();
+        };
+    }
+
+    /** From the merchant's feet: the wagon stands on his right hand, its open side in line with him. */
+    private static List<Part> wagon() {
+        List<Part> out = new ArrayList<>();
+        for (int r = 2; r <= 5; r++) {
+            for (int f = -2; f <= -1; f++) {
+                for (int up = 0; up <= 2; up++) out.add(new Part(r, up, f, Blocks.BARRIER.defaultBlockState()));
+            }
+        }
+        // the lamps of the stall that stood here went with it: unseen lights before the shelves and before him
+        for (int r : new int[] {0, 2, 5}) out.add(new Part(r, 2, 1, Blocks.LIGHT.defaultBlockState()));
+        return out;
+    }
+
+    /**
+     * Clears the stall the halls and preparation rooms are built with, around {@code stand} (its middle) and facing {@code front}, to make room for
+     * the wagon. The cell is laid again for every run, so nothing is put back.
+     */
+    static void clearBuiltStall(ServerLevel level, BlockPos stand, Direction front) {
+        Direction right = front.getClockWise();
+        for (int up = 5; up >= 0; up--) {            // its canopy steps up toward the back; what hangs on the chain above it stays
+            for (int f = -3; f <= 3; f++) {
+                for (int r = -4; r <= 4; r++) {
+                    if (Math.abs(r) == 4 && f != 1) continue;        // only the crates beside the counter stand this far out
+                    BlockPos pos = stand.relative(right, r).relative(Direction.UP, up).relative(front, f);
+                    if (level.isLoaded(pos) && !level.getBlockState(pos).isAir()) {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+                    }
+                }
+            }
+        }
     }
 
     /**

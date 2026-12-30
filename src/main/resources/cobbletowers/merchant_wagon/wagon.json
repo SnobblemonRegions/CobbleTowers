@@ -1,0 +1,123 @@
+{
+ "model_scale": 2.25,
+ "middle": [
+  0,
+  28,
+  0
+ ],
+ "parts": [
+  {
+   "model": "merchant_wagon/body",
+   "glow": false,
+   "curios": false
+  },
+  {
+   "model": "merchant_wagon/glow",
+   "glow": true,
+   "curios": false
+  },
+  {
+   "model": "merchant_wagon/awning",
+   "glow": false,
+   "curios": false
+  },
+  {
+   "model": "merchant_wagon/wheels",
+   "glow": false,
+   "curios": false
+  },
+  {
+   "model": "merchant_wagon/curios",
+   "glow": false,
+   "curios": true
+  }
+ ],
+ "relics": [
+  [
+   -21.75,
+   27.0,
+   -3.5
+  ],
+  [
+   -7.25,
+   27.0,
+   -3.5
+  ],
+  [
+   7.25,
+   27.0,
+   -3.5
+  ],
+  [
+   21.75,
+   27.0,
+   -3.5
+  ]
+ ],
+ "supplies": [
+  [
+   -21.75,
+   12.5,
+   -3.5
+  ],
+  [
+   -7.25,
+   12.5,
+   -3.5
+  ],
+  [
+   7.25,
+   12.5,
+   -3.5
+  ]
+ ],
+ "relic_models": [
+  "adrenaline_vial",
+  "berserkers_mask",
+  "blood_pact",
+  "clockwork_heart",
+  "cursed_doubloon",
+  "ember_brand",
+  "ember_of_rebirth",
+  "executioners_mark",
+  "gale_banner",
+  "gamblers_coin",
+  "giant_slayer",
+  "gilded_tooth",
+  "glass_cannon",
+  "golden_idol",
+  "guardian_ward",
+  "healing_bell",
+  "hunters_compass",
+  "kindling_fuse",
+  "lucky_charm",
+  "lullaby_box",
+  "misers_lockbox",
+  "numbing_frost",
+  "oaken_buckler",
+  "oracles_bone",
+  "overclock_gear",
+  "prism_shard",
+  "rangers_spyglass",
+  "scouts_whistle",
+  "shield_breaker",
+  "smoldering_torch",
+  "snare_wire",
+  "spring_flask",
+  "storm_coil",
+  "tarnished_crown",
+  "thiefs_gloves",
+  "tide_charm",
+  "titans_bane",
+  "traders_pouch",
+  "trailblazers_map",
+  "training_weights",
+  "vampiric_fang",
+  "veil_of_mist",
+  "verdant_seed",
+  "vile_thorn",
+  "war_banner",
+  "wardens_seal",
+  "withering_thorns"
+ ]
+}
