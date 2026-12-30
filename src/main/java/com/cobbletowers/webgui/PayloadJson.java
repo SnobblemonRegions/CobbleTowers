@@ -40,7 +40,13 @@ public final class PayloadJson {
     public static JsonObject envelope(Object payload) {
         JsonObject out = new JsonObject();
         out.addProperty("kind", kindOf(payload.getClass()));
-        out.add("data", toJson(payload));
+        JsonElement data = toJson(payload);
+        // the card's edge takes the relic's rarity; the network record itself keeps its shape, which older clients read
+        if (payload instanceof com.cobbletowers.network.RelicRevealPayload relic) {
+            var found = com.cobbletowers.definition.TowerDefinitionRegistry.content().modifiers().get(relic.id());
+            if (found != null) data.getAsJsonObject().addProperty("rarity", com.cobbletowers.blackmarket.BlackMarketOffers.Rarity.of(found.weight()).name());
+        }
+        out.add("data", data);
         return out;
     }
 
