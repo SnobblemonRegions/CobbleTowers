@@ -2,5 +2,32 @@
   "floor": 10,
   "kind": "champion",
   "banks_rewards": true,
-  "raid_definition": "cobbleraids:lugia"
+  "raid_definition": "cobbleraids:lugia",
+  "phases": [
+    {
+      "id": "storm_front",
+      "name": "Storm Front",
+      "side": "foe",
+      "when": { "hp_below": 60 },
+      "announce": "Lugia calls a storm front! The wind doubles its speed, but Thunder cannot miss in the rain.",
+      "do": [
+        { "op": "weather", "id": "raindance", "duration": 5 },
+        { "op": "sidecondition", "side": "foe", "id": "tailwind", "duration": 4 },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": -1 }
+      ]
+    },
+    {
+      "id": "eye_of_the_storm",
+      "name": "Eye of the Storm",
+      "side": "foe",
+      "when": { "hp_below": 30 },
+      "announce": "Lugia settles into the eye of the storm! It is tougher, but slower and gentler.",
+      "do": [
+        { "op": "boost", "side": "foe", "stat": "def", "stages": 1 },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": 1 },
+        { "op": "boost", "side": "foe", "stat": "spe", "stages": -2 },
+        { "op": "damage", "side": "foe", "percent": 85 }
+      ]
+    }
+  ]
 }

@@ -291,6 +291,33 @@ def check_modifiers(content: dict, problems: list[str]) -> None:
                   "damage", "resist", "enrage", "cap", "heal", "cure", "clear")
     relic_phase_ops = ("weather", "terrain", "boost", "status", "sidecondition", "heal", "cure", "damage", "resist", "drain",
                        "enrage", "clear")
+    # A milestone boss's phases (P58): the registry refuses a file with a bad trigger but silently drops a bad effect, so catch both here.
+    for milestone_id, milestone in content["milestones"].items():
+        phases = milestone.get("phases", [])
+        if len(phases) > 3:
+            problems.append(f"{milestone_id} has {len(phases)} phases; a boss has at most 3")
+        if phases and milestone.get("seasonal"):
+            problems.append(f"{milestone_id} has phases and a seasonal boss, which would fight with the other boss's phases")
+        for phase in phases:
+            where = f"{milestone_id} phase {phase.get('id')}"
+            when = phase.get("when", {})
+            hp_below, turn = when.get("hp_below"), when.get("turn")
+            if phase.get("side") != "foe":
+                problems.append(f"{where} must watch the boss (side foe)")
+            if hp_below is None and turn is None:
+                problems.append(f"{where} needs when.hp_below or when.turn")
+            if hp_below is not None and not 1 <= hp_below <= 99:
+                problems.append(f"{where} has hp_below {hp_below}; must be 1..99")
+            if turn is not None and not 2 <= turn <= 50:
+                problems.append(f"{where} has turn {turn}; must be 2..50")
+            if not phase.get("name") or not 1 <= len(phase.get("announce", "")) <= 160:
+                problems.append(f"{where} needs a name and an announcement of 1..160 characters")
+            effects = phase.get("do", [])
+            if not 1 <= len(effects) <= 8:
+                problems.append(f"{where} needs 1..8 effects, has {len(effects)}")
+            for effect in effects:
+                if not isinstance(effect, dict) or effect.get("op") not in relic_phase_ops:
+                    problems.append(f"{where} uses {effect}, which a phase cannot")
     known_customs = ("glass_cannon", "field_hospital", "fortunes_wheel", "black_market",
                      "swift_start", "iron_hide", "war_banner")
     for modifier_id, modifier in content["modifiers"].items():

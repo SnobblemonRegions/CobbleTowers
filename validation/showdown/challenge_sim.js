@@ -267,7 +267,9 @@ async function fight(team, boss, effect, seed) {
 // ---- the report
 // ----------------------------------------------------------------------------------------------------
 
-(async () => {
+module.exports = {fight, team, mulberry, bossDef, resolve};   // boss_phase_sim.js plays its fights with these
+
+if (require.main === module) (async () => {
   const rng = mulberry(SEED);
   const teams = [];
   for (const b of bosses) for (let t = 0; t < TEAMS; t++) teams.push({boss: b, team: team(rng), seed: 9000 + teams.length});

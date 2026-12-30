@@ -2,5 +2,30 @@
   "floor": 10,
   "kind": "champion",
   "banks_rewards": true,
-  "raid_definition": "cobbleraids:zarude"
+  "raid_definition": "cobbleraids:zarude",
+  "phases": [
+    {
+      "id": "jungles_grip",
+      "name": "Jungle's Grip",
+      "side": "foe",
+      "when": { "hp_below": 60 },
+      "announce": "Zarude calls the jungle! Its Grass moves surge, but the vines slow it down.",
+      "do": [
+        { "op": "terrain", "id": "grassyterrain", "duration": 5 },
+        { "op": "boost", "side": "foe", "stat": "spe", "stages": -2 }
+      ]
+    },
+    {
+      "id": "last_vine",
+      "name": "Last Vine",
+      "side": "foe",
+      "when": { "hp_below": 30 },
+      "announce": "Zarude fights for its last vine! Its blows drain you, and it forgets to guard.",
+      "do": [
+        { "op": "drain", "side": "foe", "percent": 20 },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": -1 }
+      ]
+    }
+  ]
 }

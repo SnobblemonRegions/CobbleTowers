@@ -68,3 +68,24 @@ current clear rate, not by feel.
 
 - Whether Threat scales phase triggers (e.g. earlier phases at higher Threat). Not in this pass.
 - Halloween Mew's "random weather" needs a deterministic seed per run so a run code replays the same fight.
+
+## As built (2026-12-30)
+
+The boss swap of 16 December replaced several of the bosses planned above, so the phases were written again for the bosses the four
+year-round towers have now, around the moves they really use. The JSON holds the exact effects.
+
+| Tower | Boss | Phase 1 | Phase 2 |
+|---|---|---|---|
+| Neutral 5 | Registeel | **Sealed Core** below 60%: Registeel seals its plating! Physical hits glance off, but special moves reach the core. | **Meltdown** below 30%: Registeel's core melts down! It hits harder, and its plating falls away. |
+| Neutral 10 | Mewtwo | **Psychic Surge** below 60%: Mewtwo floods the arena with psychic power! Priority moves fail, but its body is unguarded. | **Mind Barrier** below 30%: Mewtwo raises a mind barrier! Special moves are dulled. Strike it with physical ones. |
+| Rootvale 5 | Xerneas | **Life Bloom** below 60%: Xerneas blooms! Its attacks restore it, but its guard against special moves drops. | **Wither** below 30%: The bloom withers! Xerneas can no longer drain you, and lashes out with Fairy power. |
+| Rootvale 10 | Zarude | **Jungle's Grip** below 60%: Zarude calls the jungle! Its Grass moves surge, but the vines slow it down. | **Last Vine** below 30%: Zarude fights for its last vine! Its blows drain you, and it forgets to guard. |
+| Tideforge 5 | Regieleki | **Overclock** below 60%: Regieleki overclocks! It is faster, and its shell is thinner. | **Overload** below 30%: Regieleki overloads! It lashes out wildly, but its speed is spent. |
+| Tideforge 10 | Lugia | **Storm Front** below 60%: Lugia calls a storm front! The wind doubles its speed, but Thunder cannot miss in the rain. | **Eye of the Storm** below 30%: Lugia settles into the eye of the storm! It is tougher, but slower and gentler. |
+| Duskvale 5 | Dusknoir | **Grave Call** below 60%: Dusknoir answers the grave! Its Ghost moves hit harder, but its body turns thin. | **Open Maw** below 30%: Dusknoir's maw opens! It feeds on every hit, and every hit on it lands deeper. |
+| Duskvale 10 | Eternatus | **Toxic Core** below 60%: Eternatus vents its core! A healthy lead is badly poisoned, and its shell cracks open. | **Eternal Rage** below 30%: Eternatus rages! It grows stronger every 3 turns. Finish it fast, for its guard is down. |
+
+- `BossPhaseCue` turns the announcement into a callout and a roar.
+- `validation/showdown/boss_phase_sim.js` fights each boss with and without its phases.
+- Tinselpeak and Hollow's Eve have none. Tinselpeak's floor 10 also has a seasonal boss, which would inherit the other boss's phases.
+- Not done: a list of phases on a boss card before the fight, and a run on the rig.

@@ -2,5 +2,30 @@
   "floor": 5,
   "kind": "boss",
   "raid_definition": "cobbleraids:registeel",
-  "banks_rewards": true
+  "banks_rewards": true,
+  "phases": [
+    {
+      "id": "sealed_core",
+      "name": "Sealed Core",
+      "side": "foe",
+      "when": { "hp_below": 60 },
+      "announce": "Registeel seals its plating! Physical hits glance off, but special moves reach the core.",
+      "do": [
+        { "op": "boost", "side": "foe", "stat": "def", "stages": 2 },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": -2 }
+      ]
+    },
+    {
+      "id": "meltdown",
+      "name": "Meltdown",
+      "side": "foe",
+      "when": { "hp_below": 30 },
+      "announce": "Registeel's core melts down! It hits harder, and its plating falls away.",
+      "do": [
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -2 },
+        { "op": "damage", "side": "foe", "percent": 125 },
+        { "op": "resist", "side": "foe", "percent": 110 }
+      ]
+    }
+  ]
 }

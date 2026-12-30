@@ -24,9 +24,15 @@ public final class TowerBattleNotes {
     public static void install() {
         try {
             ShowdownInterpreter.registerUpdateInstructionParser(INSTRUCTION, (battle, instructionSet, message, rest) -> {
-                Component line = Component.literal(textOf(message.getRawMessage())).withStyle(ChatFormatting.GOLD);
+                String text = textOf(message.getRawMessage());
+                Component line = Component.literal(text).withStyle(ChatFormatting.GOLD);
                 return (InterpreterInstruction) pokemonBattle -> pokemonBattle.dispatchGo(() -> {
                     pokemonBattle.broadcastChatMessage(line);
+                    try {
+                        com.cobbletowers.cue.BossPhaseCue.onNote(pokemonBattle.getPlayers(), text);
+                    } catch (RuntimeException ex) {
+                        TowerLog.warn("A boss phase's callout failed; the battle goes on: {}", ex.toString());
+                    }
                     return Unit.INSTANCE;
                 });
             });

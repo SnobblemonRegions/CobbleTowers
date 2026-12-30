@@ -2,5 +2,30 @@
   "floor": 5,
   "kind": "boss",
   "raid_definition": "cobbleraids:xerneas",
-  "banks_rewards": true
+  "banks_rewards": true,
+  "phases": [
+    {
+      "id": "life_bloom",
+      "name": "Life Bloom",
+      "side": "foe",
+      "when": { "hp_below": 60 },
+      "announce": "Xerneas blooms! Its attacks restore it, but its guard against special moves drops.",
+      "do": [
+        { "op": "drain", "side": "foe", "percent": 15, "tag": "bloom" },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": -1 }
+      ]
+    },
+    {
+      "id": "wither",
+      "name": "Wither",
+      "side": "foe",
+      "when": { "hp_below": 30 },
+      "announce": "The bloom withers! Xerneas can no longer drain you, and lashes out with Fairy power.",
+      "do": [
+        { "op": "clear", "tag": "bloom" },
+        { "op": "damage", "side": "foe", "type": "Fairy", "percent": 130 },
+        { "op": "resist", "side": "foe", "percent": 110 }
+      ]
+    }
+  ]
 }

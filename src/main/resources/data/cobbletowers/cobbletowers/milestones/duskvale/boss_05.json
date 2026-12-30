@@ -2,5 +2,29 @@
   "floor": 5,
   "kind": "boss",
   "raid_definition": "cobbleraids:duskvale_dusknoir",
-  "banks_rewards": true
+  "banks_rewards": true,
+  "phases": [
+    {
+      "id": "grave_call",
+      "name": "Grave Call",
+      "side": "foe",
+      "when": { "hp_below": 60 },
+      "announce": "Dusknoir answers the grave! Its Ghost moves hit harder, but its body turns thin.",
+      "do": [
+        { "op": "damage", "side": "foe", "type": "Ghost", "percent": 125 },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 }
+      ]
+    },
+    {
+      "id": "open_maw",
+      "name": "Open Maw",
+      "side": "foe",
+      "when": { "hp_below": 30 },
+      "announce": "Dusknoir's maw opens! It feeds on every hit, and every hit on it lands deeper.",
+      "do": [
+        { "op": "drain", "side": "foe", "percent": 25 },
+        { "op": "resist", "side": "foe", "percent": 115 }
+      ]
+    }
+  ]
 }

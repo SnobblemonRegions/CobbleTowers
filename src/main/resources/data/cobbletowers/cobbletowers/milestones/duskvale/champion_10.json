@@ -2,5 +2,29 @@
   "floor": 10,
   "kind": "champion",
   "banks_rewards": true,
-  "raid_definition": "cobbleraids:duskvale_eternatus"
+  "raid_definition": "cobbleraids:duskvale_eternatus",
+  "phases": [
+    {
+      "id": "toxic_core",
+      "name": "Toxic Core",
+      "side": "foe",
+      "when": { "hp_below": 60 },
+      "announce": "Eternatus vents its core! A healthy lead is badly poisoned, and its shell cracks open.",
+      "do": [
+        { "op": "status", "side": "self", "status": "tox" },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": -1 }
+      ]
+    },
+    {
+      "id": "eternal_rage",
+      "name": "Eternal Rage",
+      "side": "foe",
+      "when": { "hp_below": 30 },
+      "announce": "Eternatus rages! It grows stronger every 3 turns. Finish it fast, for its guard is down.",
+      "do": [
+        { "op": "enrage", "side": "foe", "every": 3 },
+        { "op": "resist", "side": "foe", "percent": 110 }
+      ]
+    }
+  ]
 }

@@ -2,6 +2,12 @@
 
 Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on their own, so 1.0.18 brings all of them at once. The player release notes for everything since 1.0.14 are in `docs/releases/1.0.18.md`.
 
+## Unreleased
+
+### New
+- Every floor 5 boss and floor 10 champion of the four year-round towers now changes twice during its fight, at 60% and 30% health. Each change makes it stronger in one way and weaker in another, so watch for the opening. Regieleki already did this; Registeel, Mewtwo, Xerneas, Zarude, Lugia, Dusknoir and Eternatus are new.
+- When a boss changes, it roars and a BOSS PHASE callout says what is different. Older clients read it in the battle log as before.
+
 ## 1.0.29 (2026-12-10)
 
 ### Added

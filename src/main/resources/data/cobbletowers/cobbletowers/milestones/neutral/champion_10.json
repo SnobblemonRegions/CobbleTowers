@@ -2,5 +2,30 @@
   "floor": 10,
   "kind": "champion",
   "banks_rewards": true,
-  "raid_definition": "cobbleraids:neutral_mewtwo"
+  "raid_definition": "cobbleraids:neutral_mewtwo",
+  "phases": [
+    {
+      "id": "psychic_surge",
+      "name": "Psychic Surge",
+      "side": "foe",
+      "when": { "hp_below": 60 },
+      "announce": "Mewtwo floods the arena with psychic power! Priority moves fail, but its body is unguarded.",
+      "do": [
+        { "op": "terrain", "id": "psychicterrain", "duration": 5 },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 }
+      ]
+    },
+    {
+      "id": "mind_barrier",
+      "name": "Mind Barrier",
+      "side": "foe",
+      "when": { "hp_below": 30 },
+      "announce": "Mewtwo raises a mind barrier! Special moves are dulled. Strike it with physical ones.",
+      "do": [
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": 2 },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 },
+        { "op": "damage", "side": "foe", "percent": 110 }
+      ]
+    }
+  ]
 }
