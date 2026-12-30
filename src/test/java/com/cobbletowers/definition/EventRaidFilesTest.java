@@ -14,13 +14,13 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Event bosses (Halloween, Christmas) are raid definitions this mod ships itself under data/cobbleraids/raids; CobbleRaids has no such files. A
+ * Event bosses (Halloween, Christmas) and the towers' own bosses are raid definitions this mod ships itself under data/cobbleraids/raids; CobbleRaids has no such files. A
  * floor, pool or milestone naming one that is not shipped cannot start its boss and parks the run (5 Dec 2026, Tinselpeak floor 2).
  */
 class EventRaidFilesTest {
 
     private static final Path DATA = Path.of("src/main/resources/data");
-    private static final Pattern EVENT_RAID = Pattern.compile("cobbleraids:((?:halloween|christmas)_[a-z0-9_]+)");
+    private static final Pattern EVENT_RAID = Pattern.compile("cobbleraids:((?:halloween|christmas|neutral|rootvale|tideforge|duskvale)_[a-z0-9_]+)");
 
     @Test
     void everyEventRaidATowerNamesIsShipped() throws IOException {

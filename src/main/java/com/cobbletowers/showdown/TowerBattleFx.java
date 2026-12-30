@@ -102,6 +102,21 @@ public final class TowerBattleFx {
         }
     }
 
+    /**
+     * As above, plus the battle's own operations ({@code bossOps}: a boss's phases or the floor's rule), once whatever the party size. In
+     * these side self is every player's side. They go first, so a full battle drops a relic's effect before the rule the party was told.
+     */
+    public static void armBossBattle(List<UUID> players, java.util.function.Function<UUID, JsonArray> extras, JsonArray bossOps) {
+        armBossBattle(players, extras);
+        if (players.isEmpty() || bossOps.isEmpty()) return;
+        List<String> party = new ArrayList<>();
+        for (int i = 0; i < players.size(); i++) party.add("p" + (i + 1));
+        JsonArray all = resolve(bossOps, party, List.of("p" + (players.size() + 1)));
+        JsonArray own = ARMED.get(players.get(0));
+        if (own != null) all.addAll(own);
+        if (!all.isEmpty()) ARMED.put(players.get(0), all);
+    }
+
     private static void arm(UUID player, List<String> self, List<String> foe, JsonArray extra) {
         JsonArray logical = new JsonArray();
         JsonArray queued = QUEUED.get(player);

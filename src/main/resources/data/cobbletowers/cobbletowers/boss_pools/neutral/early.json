@@ -1,46 +1,82 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "entries": [
+    { "definition": "cobbleraids:decidueye", "weight": 100 },
+    { "definition": "cobbleraids:blastoise", "weight": 100 },
+    { "definition": "cobbleraids:charizard", "weight": 80 },
+    { "definition": "cobbleraids:chesnaught", "weight": 80 },
+    { "definition": "cobbleraids:typhlosion", "weight": 90 },
+    { "definition": "cobbleraids:infernape", "weight": 90 },
+    { "definition": "cobbleraids:emboar", "weight": 90 },
+    { "definition": "cobbleraids:incineroar", "weight": 90 },
+    { "definition": "cobbleraids:meowscarada", "weight": 90 },
+    { "definition": "cobbleraids:quaquaval", "weight": 90 }
+  ],
+  "twists": [
     {
-      "definition": "cobbleraids:decidueye",
-      "weight": 100
+      "id": "quick_draw",
+      "name": "Quick Draw",
+      "text": "The boss is twice as fast for 4 turns, then slows down.",
+      "ops": [
+        { "op": "sidecondition", "side": "foe", "id": "tailwind", "duration": 4 },
+        {
+          "op": "phase",
+          "id": "quick_draw_tires",
+          "side": "foe",
+          "when": { "turn": 5 },
+          "announce": "The boss tires: it is slower now.",
+          "do": [
+            { "op": "boost", "side": "foe", "stat": "spe", "stages": -1 }
+          ]
+        }
+      ]
     },
     {
-      "definition": "cobbleraids:blastoise",
-      "weight": 100
+      "id": "open_guard",
+      "name": "Open Guard",
+      "text": "Everyone takes 20% more damage, the boss included.",
+      "ops": [
+        { "op": "resist", "side": "both", "percent": 120 }
+      ]
     },
     {
-      "definition": "cobbleraids:charizard",
-      "weight": 80
+      "id": "slow_start",
+      "name": "Slow Start",
+      "text": "The boss starts weak and finds its strength on turn 4.",
+      "ops": [
+        { "op": "boost", "side": "foe", "stat": "atk", "stages": -1 },
+        { "op": "boost", "side": "foe", "stat": "spa", "stages": -1 },
+        {
+          "op": "phase",
+          "id": "slow_start_ends",
+          "side": "foe",
+          "when": { "turn": 4 },
+          "announce": "The boss finds its strength!",
+          "do": [
+            { "op": "boost", "side": "foe", "stat": "atk", "stages": 2 },
+            { "op": "boost", "side": "foe", "stat": "spa", "stages": 2 }
+          ]
+        }
+      ]
     },
     {
-      "definition": "cobbleraids:chesnaught",
-      "weight": 80
+      "id": "heavy_armor",
+      "name": "Heavy Armor",
+      "text": "The boss starts with high Defense and low Sp. Def.",
+      "ops": [
+        { "op": "boost", "side": "foe", "stat": "def", "stages": 1 },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": -1 }
+      ]
     },
     {
-      "definition": "cobbleraids:typhlosion",
-      "weight": 90
-    },
-    {
-      "definition": "cobbleraids:infernape",
-      "weight": 90
-    },
-    {
-      "definition": "cobbleraids:emboar",
-      "weight": 90
-    },
-    {
-      "definition": "cobbleraids:incineroar",
-      "weight": 90
-    },
-    {
-      "definition": "cobbleraids:meowscarada",
-      "weight": 90
-    },
-    {
-      "definition": "cobbleraids:quaquaval",
-      "weight": 90
+      "id": "warded_mind",
+      "name": "Warded Mind",
+      "text": "The boss starts with high Sp. Def and low Defense.",
+      "ops": [
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": 1 },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 }
+      ]
     }
   ]
 }

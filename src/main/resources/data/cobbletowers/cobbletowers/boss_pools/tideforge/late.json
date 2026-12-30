@@ -1,10 +1,83 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "entries": [
     { "definition": "cobbleraids:primarina", "weight": 100, "level_offset": 2 },
     { "definition": "cobbleraids:inteleon", "weight": 100, "level_offset": 2 },
     { "definition": "cobbleraids:swampert", "weight": 80, "level_offset": 3 },
-    { "definition": "cobbleraids:tideforge_milotic", "weight": 80, "level_offset": 3 }
+    { "definition": "cobbleraids:tideforge_milotic", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:tideforge_toxapex", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:tideforge_walrein", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:tideforge_omastar", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:tideforge_cramorant", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:tideforge_magnezone", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:tideforge_electivire", "weight": 90, "level_offset": 2 }
+  ],
+  "twists": [
+    {
+      "id": "undertow",
+      "name": "Undertow",
+      "text": "Your lead starts much slower. The boss starts with low Sp. Atk.",
+      "ops": [
+        { "op": "boost", "side": "self", "stat": "spe", "stages": -2 },
+        { "op": "boost", "side": "foe", "stat": "spa", "stages": -1 }
+      ]
+    },
+    {
+      "id": "frozen_current",
+      "name": "Frozen Current",
+      "text": "Snow: Ice types have more Defense, and Blizzard never misses.",
+      "ops": [
+        { "op": "weather", "id": "snowscape" }
+      ]
+    },
+    {
+      "id": "crushing_depths",
+      "name": "Crushing Depths",
+      "text": "The boss starts weak, with low Defense. The pressure peaks on turn 4.",
+      "ops": [
+        { "op": "boost", "side": "foe", "stat": "atk", "stages": -1 },
+        { "op": "boost", "side": "foe", "stat": "spa", "stages": -1 },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 },
+        {
+          "op": "phase",
+          "id": "crushing_depths",
+          "side": "foe",
+          "when": { "turn": 4 },
+          "announce": "The pressure peaks! The boss hits harder.",
+          "do": [
+            { "op": "boost", "side": "foe", "stat": "atk", "stages": 2 },
+            { "op": "boost", "side": "foe", "stat": "spa", "stages": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "storm_break",
+      "name": "Storm Break",
+      "text": "Rain, and the boss takes 15% more damage. Below 40% health Electric Terrain covers the floor.",
+      "ops": [
+        { "op": "weather", "id": "raindance" },
+        { "op": "resist", "side": "foe", "percent": 115 },
+        {
+          "op": "phase",
+          "id": "storm_break",
+          "side": "foe",
+          "when": { "hp_below": 40 },
+          "announce": "The storm breaks! Electric Terrain covers the floor.",
+          "do": [
+            { "op": "terrain", "id": "electricterrain" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forge_heat",
+      "name": "Forge Heat",
+      "text": "Everyone deals 20% more damage, the boss included.",
+      "ops": [
+        { "op": "damage", "side": "both", "percent": 120 }
+      ]
+    }
   ]
 }

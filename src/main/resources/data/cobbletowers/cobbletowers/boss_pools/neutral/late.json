@@ -1,71 +1,85 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "entries": [
+    { "definition": "cobbleraids:neutral_haxorus", "weight": 100, "level_offset": 2 },
+    { "definition": "cobbleraids:blaziken", "weight": 100, "level_offset": 2 },
+    { "definition": "cobbleraids:delphox", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:cinderace", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:skeledirge", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:dragonite", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:garchomp", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:salamence", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:metagross", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:dragapult", "weight": 70, "level_offset": 3 },
+    { "definition": "cobbleraids:goodra", "weight": 80, "level_offset": 2 },
+    { "definition": "cobbleraids:kommoo", "weight": 70, "level_offset": 3 },
+    { "definition": "cobbleraids:tyranitar", "weight": 80, "level_offset": 3 }
+  ],
+  "twists": [
     {
-      "definition": "cobbleraids:neutral_haxorus",
-      "weight": 100,
-      "level_offset": 2
+      "id": "silent_arena",
+      "name": "Silent Arena",
+      "text": "Psychic Terrain: priority moves fail against Pokemon on the ground.",
+      "ops": [
+        { "op": "terrain", "id": "psychicterrain" }
+      ]
     },
     {
-      "definition": "cobbleraids:blaziken",
-      "weight": 100,
-      "level_offset": 2
+      "id": "last_stand",
+      "name": "Last Stand",
+      "text": "Below 35% health the boss hits harder but takes 20% more damage.",
+      "ops": [
+        {
+          "op": "phase",
+          "id": "last_stand",
+          "side": "foe",
+          "when": { "hp_below": 35 },
+          "announce": "The boss makes its last stand! It hits harder, but its guard is open.",
+          "do": [
+            { "op": "boost", "side": "foe", "stat": "atk", "stages": 1 },
+            { "op": "boost", "side": "foe", "stat": "spa", "stages": 1 },
+            { "op": "resist", "side": "foe", "percent": 120 }
+          ]
+        }
+      ]
     },
     {
-      "definition": "cobbleraids:delphox",
-      "weight": 80,
-      "level_offset": 3
+      "id": "duelists_pact",
+      "name": "Duelist's Pact",
+      "text": "Everyone deals 25% more damage, the boss included.",
+      "ops": [
+        { "op": "damage", "side": "both", "percent": 125 }
+      ]
     },
     {
-      "definition": "cobbleraids:cinderace",
-      "weight": 80,
-      "level_offset": 3
+      "id": "iron_tempo",
+      "name": "Iron Tempo",
+      "text": "The boss starts weak but grows stronger every 4 turns.",
+      "ops": [
+        { "op": "boost", "side": "foe", "stat": "atk", "stages": -1 },
+        { "op": "boost", "side": "foe", "stat": "spa", "stages": -1 },
+        { "op": "enrage", "side": "foe", "every": 4 }
+      ]
     },
     {
-      "definition": "cobbleraids:skeledirge",
-      "weight": 90,
-      "level_offset": 2
-    },
-    {
-      "definition": "cobbleraids:dragonite",
-      "weight": 80,
-      "level_offset": 3
-    },
-    {
-      "definition": "cobbleraids:garchomp",
-      "weight": 80,
-      "level_offset": 3
-    },
-    {
-      "definition": "cobbleraids:salamence",
-      "weight": 80,
-      "level_offset": 3
-    },
-    {
-      "definition": "cobbleraids:metagross",
-      "weight": 80,
-      "level_offset": 3
-    },
-    {
-      "definition": "cobbleraids:dragapult",
-      "weight": 70,
-      "level_offset": 3
-    },
-    {
-      "definition": "cobbleraids:goodra",
-      "weight": 80,
-      "level_offset": 2
-    },
-    {
-      "definition": "cobbleraids:kommoo",
-      "weight": 70,
-      "level_offset": 3
-    },
-    {
-      "definition": "cobbleraids:tyranitar",
-      "weight": 80,
-      "level_offset": 3
+      "id": "fading_guard",
+      "name": "Fading Guard",
+      "text": "The boss takes 30% less damage for 3 turns, then 20% more.",
+      "ops": [
+        { "op": "resist", "side": "foe", "percent": 70, "tag": "guard" },
+        {
+          "op": "phase",
+          "id": "fading_guard",
+          "side": "foe",
+          "when": { "turn": 4 },
+          "announce": "The boss drops its guard!",
+          "do": [
+            { "op": "clear", "tag": "guard" },
+            { "op": "resist", "side": "foe", "percent": 120 }
+          ]
+        }
+      ]
     }
   ]
 }

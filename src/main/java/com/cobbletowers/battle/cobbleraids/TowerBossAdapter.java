@@ -110,7 +110,7 @@ public final class TowerBossAdapter {
         return start(server, level, players, boss, where, runId, floorIndex, effects, beforeStart, new com.google.gson.JsonArray());
     }
 
-    /** The same start, also arming the boss's own phases ({@code bossOps}, logical operations: side foe is the boss) for the first player only. */
+    /** The same start, also arming the boss's own phases or the floor's rule ({@code bossOps}, logical operations: side foe is the boss) once per battle. */
     public static Optional<UUID> start(MinecraftServer server, ServerLevel level, List<ServerPlayer> players,
                                        BossDraw.Boss boss, BlockPos where, UUID runId, int floorIndex,
                                        ModifierEffects effects, java.util.function.Consumer<UUID> beforeStart,
@@ -145,12 +145,8 @@ public final class TowerBossAdapter {
         StartResult result;
         // Armed only around the start: the effects ride this boss battle's >start and no other's.
         com.cobbletowers.showdown.TowerBattleFx.armBossBattle(playerIds, id -> players.stream().filter(p -> p.getUUID().equals(id)).findFirst()
-                    .map(p -> {
-                        boolean first = p.getUUID().equals(playerIds.get(0));
-                        com.google.gson.JsonArray ops = com.cobbletowers.armor.ArmorBonusEffects.battleEffects(p, runId, first);
-                        if (first) bossOps.forEach(ops::add);   // once per battle, whatever the party size
-                        return ops;
-                    }).orElseGet(com.google.gson.JsonArray::new));
+                    .map(p -> com.cobbletowers.armor.ArmorBonusEffects.battleEffects(p, runId, p.getUUID().equals(playerIds.get(0))))
+                    .orElseGet(com.google.gson.JsonArray::new), bossOps);
         com.cobbletowers.economy.AscensionLibScouting.arm(playerIds, encounterId.toString());
         try {
             result = CobbleRaidsEncounters.start(request, new FloorListener(server));

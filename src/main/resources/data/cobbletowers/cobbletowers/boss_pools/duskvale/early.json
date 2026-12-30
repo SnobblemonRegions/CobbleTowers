@@ -1,10 +1,72 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "entries": [
     { "definition": "cobbleraids:duskvale_gengar", "weight": 100 },
     { "definition": "cobbleraids:tyranitar", "weight": 100 },
     { "definition": "cobbleraids:hydreigon", "weight": 80 },
-    { "definition": "cobbleraids:zarude", "weight": 80 }
+    { "definition": "cobbleraids:zarude", "weight": 80 },
+    { "definition": "cobbleraids:duskvale_mismagius", "weight": 90 },
+    { "definition": "cobbleraids:duskvale_absol", "weight": 90 },
+    { "definition": "cobbleraids:duskvale_houndoom", "weight": 90 },
+    { "definition": "cobbleraids:duskvale_spiritomb", "weight": 90 },
+    { "definition": "cobbleraids:duskvale_crobat", "weight": 90 },
+    { "definition": "cobbleraids:duskvale_krookodile", "weight": 90 }
+  ],
+  "twists": [
+    {
+      "id": "moonless_night",
+      "name": "Moonless Night",
+      "text": "The boss's Dark and Ghost moves are 20% stronger, but it takes 10% more damage.",
+      "ops": [
+        { "op": "damage", "side": "foe", "type": "Dark", "percent": 120 },
+        { "op": "damage", "side": "foe", "type": "Ghost", "percent": 120 },
+        { "op": "resist", "side": "foe", "percent": 110 }
+      ]
+    },
+    {
+      "id": "creeping_dread",
+      "name": "Creeping Dread",
+      "text": "Your lead starts with low Sp. Atk. The boss starts with low Defense.",
+      "ops": [
+        { "op": "boost", "side": "self", "stat": "spa", "stages": -1 },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 }
+      ]
+    },
+    {
+      "id": "grave_dust",
+      "name": "Grave Dust",
+      "text": "A sandstorm wears down every Pokemon that is not Rock, Ground or Steel.",
+      "ops": [
+        { "op": "weather", "id": "sandstorm" }
+      ]
+    },
+    {
+      "id": "bad_omen",
+      "name": "Bad Omen",
+      "text": "The boss starts with low Defense. On turn 5 the omen comes true and it hits harder.",
+      "ops": [
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 },
+        {
+          "op": "phase",
+          "id": "bad_omen",
+          "side": "foe",
+          "when": { "turn": 5 },
+          "announce": "The omen comes true! The boss hits harder.",
+          "do": [
+            { "op": "boost", "side": "foe", "stat": "atk", "stages": 1 },
+            { "op": "boost", "side": "foe", "stat": "spa", "stages": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thin_veil",
+      "name": "Thin Veil",
+      "text": "Everyone takes 20% more damage, the boss included.",
+      "ops": [
+        { "op": "resist", "side": "both", "percent": 120 }
+      ]
+    }
   ]
 }

@@ -1,10 +1,71 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "entries": [
     { "definition": "cobbleraids:rillaboom", "weight": 100 },
     { "definition": "cobbleraids:torterra", "weight": 100 },
     { "definition": "cobbleraids:decidueye", "weight": 80 },
-    { "definition": "cobbleraids:sceptile", "weight": 80 }
+    { "definition": "cobbleraids:sceptile", "weight": 80 },
+    { "definition": "cobbleraids:rootvale_breloom", "weight": 90 },
+    { "definition": "cobbleraids:rootvale_roserade", "weight": 90 },
+    { "definition": "cobbleraids:rootvale_ludicolo", "weight": 90 },
+    { "definition": "cobbleraids:rootvale_tangrowth", "weight": 90 },
+    { "definition": "cobbleraids:rootvale_heracross", "weight": 90 },
+    { "definition": "cobbleraids:rootvale_pinsir", "weight": 90 }
+  ],
+  "twists": [
+    {
+      "id": "grassy_glade",
+      "name": "Grassy Glade",
+      "text": "Grassy Terrain: Pokemon on the ground heal each turn, and Grass moves are stronger.",
+      "ops": [
+        { "op": "terrain", "id": "grassyterrain" }
+      ]
+    },
+    {
+      "id": "overgrowth",
+      "name": "Overgrowth",
+      "text": "The boss's Grass moves are 20% stronger, but it is slower.",
+      "ops": [
+        { "op": "damage", "side": "foe", "type": "Grass", "percent": 120 },
+        { "op": "boost", "side": "foe", "stat": "spe", "stages": -1 }
+      ]
+    },
+    {
+      "id": "spore_drift",
+      "name": "Spore Drift",
+      "text": "A healthy lead starts poisoned. The boss starts with low Defense.",
+      "ops": [
+        { "op": "status", "side": "self", "status": "psn" },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 }
+      ]
+    },
+    {
+      "id": "sunlit_canopy",
+      "name": "Sunlit Canopy",
+      "text": "Harsh sun: Fire moves are stronger and Water moves weaker, for everyone.",
+      "ops": [
+        { "op": "weather", "id": "sunnyday" }
+      ]
+    },
+    {
+      "id": "thick_bark",
+      "name": "Thick Bark",
+      "text": "The boss takes 25% less damage for 3 turns, then 15% more.",
+      "ops": [
+        { "op": "resist", "side": "foe", "percent": 75, "tag": "bark" },
+        {
+          "op": "phase",
+          "id": "thick_bark",
+          "side": "foe",
+          "when": { "turn": 4 },
+          "announce": "The boss's bark splits open!",
+          "do": [
+            { "op": "clear", "tag": "bark" },
+            { "op": "resist", "side": "foe", "percent": 115 }
+          ]
+        }
+      ]
+    }
   ]
 }

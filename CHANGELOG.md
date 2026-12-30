@@ -6,6 +6,8 @@ Players last received 1.0.14. Versions 1.0.15 to 1.0.17 were never released on t
 
 ### New
 - Every floor 5 boss and floor 10 champion of the four year-round towers now changes twice during its fight, at 60% and 30% health. Each change makes it stronger in one way and weaker in another, so watch for the opening. Regieleki already did this; Registeel, Mewtwo, Xerneas, Zarude, Lugia, Dusknoir and Eternatus are new.
+- 36 new regular bosses: Rootvale, Tideforge and Duskvale each have 20 instead of 8, so a climb no longer meets the same ones every time.
+- Floor rules: every ordinary floor of the four year-round towers after your first now changes its fight, such as Rootvale's Thick Bark or Tideforge's Ebb and Flow. There are 10 for each tower, and none comes up twice in a cycle. The rule is shown as the floor begins and stays in chat. Floors 5 and 10 have boss phases instead.
 - When a boss changes, it roars and a BOSS PHASE callout says what is different. Older clients read it in the battle log as before.
 
 ## 1.0.29 (2026-12-10)

@@ -1,10 +1,73 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "entries": [
     { "definition": "cobbleraids:serperior", "weight": 100, "level_offset": 2 },
     { "definition": "cobbleraids:meganium", "weight": 100, "level_offset": 2 },
     { "definition": "cobbleraids:venusaur", "weight": 80, "level_offset": 3 },
-    { "definition": "cobbleraids:rootvale_trevenant", "weight": 80, "level_offset": 3 }
+    { "definition": "cobbleraids:rootvale_trevenant", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:rootvale_ferrothorn", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:rootvale_volcarona", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:rootvale_yanmega", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:rootvale_scizor", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:rootvale_toxicroak", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:rootvale_nidoking", "weight": 90, "level_offset": 2 }
+  ],
+  "twists": [
+    {
+      "id": "misty_hollow",
+      "name": "Misty Hollow",
+      "text": "Misty Terrain: Pokemon on the ground take no new status, and Dragon moves are halved.",
+      "ops": [
+        { "op": "terrain", "id": "mistyterrain" }
+      ]
+    },
+    {
+      "id": "deep_roots",
+      "name": "Deep Roots",
+      "text": "The boss heals from the damage it deals, but it is much slower.",
+      "ops": [
+        { "op": "drain", "side": "foe", "percent": 15 },
+        { "op": "boost", "side": "foe", "stat": "spe", "stages": -2 }
+      ]
+    },
+    {
+      "id": "bramble_wall",
+      "name": "Bramble Wall",
+      "text": "Reflect guards the boss for 5 turns, but its Sp. Def is low.",
+      "ops": [
+        { "op": "sidecondition", "side": "foe", "id": "reflect", "duration": 5 },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": -1 }
+      ]
+    },
+    {
+      "id": "old_growth",
+      "name": "Old Growth",
+      "text": "The boss grows stronger every 4 turns, but takes 25% more damage.",
+      "ops": [
+        { "op": "enrage", "side": "foe", "every": 4 },
+        { "op": "resist", "side": "foe", "percent": 125 }
+      ]
+    },
+    {
+      "id": "withering",
+      "name": "Withering",
+      "text": "The boss starts sturdy. On turn 5 it withers and both defenses drop.",
+      "ops": [
+        { "op": "boost", "side": "foe", "stat": "def", "stages": 1 },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": 1 },
+        {
+          "op": "phase",
+          "id": "withering",
+          "side": "foe",
+          "when": { "turn": 5 },
+          "announce": "The boss withers! Both its defenses fall.",
+          "do": [
+            { "op": "boost", "side": "foe", "stat": "def", "stages": -2 },
+            { "op": "boost", "side": "foe", "stat": "spd", "stages": -2 }
+          ]
+        }
+      ]
+    }
   ]
 }

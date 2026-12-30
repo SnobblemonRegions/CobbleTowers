@@ -1,10 +1,70 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "entries": [
     { "definition": "cobbleraids:empoleon", "weight": 100 },
     { "definition": "cobbleraids:blastoise", "weight": 100 },
     { "definition": "cobbleraids:feraligatr", "weight": 80 },
-    { "definition": "cobbleraids:samurott", "weight": 80 }
+    { "definition": "cobbleraids:samurott", "weight": 80 },
+    { "definition": "cobbleraids:tideforge_vaporeon", "weight": 90 },
+    { "definition": "cobbleraids:tideforge_floatzel", "weight": 90 },
+    { "definition": "cobbleraids:tideforge_starmie", "weight": 90 },
+    { "definition": "cobbleraids:tideforge_lapras", "weight": 90 },
+    { "definition": "cobbleraids:tideforge_quagsire", "weight": 90 },
+    { "definition": "cobbleraids:tideforge_gyarados", "weight": 90 }
+  ],
+  "twists": [
+    {
+      "id": "rising_tide",
+      "name": "Rising Tide",
+      "text": "Rain: Water moves are stronger, Fire moves weaker, and Thunder never misses.",
+      "ops": [
+        { "op": "weather", "id": "raindance" }
+      ]
+    },
+    {
+      "id": "ebb_and_flow",
+      "name": "Ebb and Flow",
+      "text": "The boss's Water moves are 25% stronger until turn 5, then it takes 15% more damage.",
+      "ops": [
+        { "op": "damage", "side": "foe", "type": "Water", "percent": 125, "tag": "flow" },
+        {
+          "op": "phase",
+          "id": "ebb",
+          "side": "foe",
+          "when": { "turn": 5 },
+          "announce": "The tide goes out and leaves the boss exposed!",
+          "do": [
+            { "op": "clear", "tag": "flow" },
+            { "op": "resist", "side": "foe", "percent": 115 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charged_deck",
+      "name": "Charged Deck",
+      "text": "Electric Terrain: Electric moves are stronger, and Pokemon on the ground cannot fall asleep.",
+      "ops": [
+        { "op": "terrain", "id": "electricterrain" }
+      ]
+    },
+    {
+      "id": "slipstream",
+      "name": "Slipstream",
+      "text": "A tailwind doubles Speed on both sides for 4 turns.",
+      "ops": [
+        { "op": "sidecondition", "side": "both", "id": "tailwind", "duration": 4 }
+      ]
+    },
+    {
+      "id": "sea_spray",
+      "name": "Sea Spray",
+      "text": "Light Screen guards the boss for 5 turns, but its Defense is low.",
+      "ops": [
+        { "op": "sidecondition", "side": "foe", "id": "lightscreen", "duration": 5 },
+        { "op": "boost", "side": "foe", "stat": "def", "stages": -1 }
+      ]
+    }
   ]
 }

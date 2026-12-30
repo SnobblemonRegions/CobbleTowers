@@ -93,6 +93,25 @@ class BossPhasesTest {
     }
 
     @Test
+    @DisplayName("a battle's own operations go in once and first, and their self side is the whole party")
+    void bossOpsReachTheWholeParty() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        JsonArray rule = new JsonArray();
+        rule.add(json("{\"op\":\"boost\",\"side\":\"self\",\"stat\":\"spe\",\"stages\":-1}"));
+        rule.add(json("{\"op\":\"boost\",\"side\":\"foe\",\"stat\":\"def\",\"stages\":-1}"));
+        JsonArray relic = new JsonArray();
+        relic.add(json("{\"op\":\"boost\",\"side\":\"self\",\"stat\":\"atk\",\"stages\":1}"));
+        TowerBattleFx.armBossBattle(List.of(a, b), id -> relic, rule);
+        JsonArray fx = JsonParser.parseString(TowerBattleFx.fieldsFor(UUID.randomUUID(), List.of(a, b)).get("towerFx")).getAsJsonArray();
+        assertEquals(4, fx.size(), "the rule's two, and one relic each");
+        assertEquals("[\"p1\",\"p2\"]", fx.get(0).getAsJsonObject().getAsJsonArray("sides").toString());
+        assertEquals("[\"p3\"]", fx.get(1).getAsJsonObject().getAsJsonArray("sides").toString());
+        assertEquals("[\"p1\"]", fx.get(2).getAsJsonObject().getAsJsonArray("sides").toString());
+        assertEquals("[\"p2\"]", fx.get(3).getAsJsonObject().getAsJsonArray("sides").toString());
+    }
+
+    @Test
     @DisplayName("a milestone reads its phases, keeps their names, and refuses more than three or an invalid one")
     void milestoneParses() {
         String head = "{\"floor\":5,\"kind\":\"boss\",\"raid_definition\":\"cobbleraids:regieleki\",\"phases\":[";

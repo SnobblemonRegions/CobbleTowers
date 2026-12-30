@@ -11,12 +11,14 @@ import net.minecraft.resources.ResourceLocation;
  * The CobbleRaids bosses a floor may finish with, weighted. CobbleRaids offers no listing, so the tower names them.
  * Ids belong to the other mod and cannot be checked offline: only parsing and positive weights are validated; an
  * unknown id fails at boss start as a technical fault.
+ * @param twists the floor rules dealt to the floors that use this pool; empty for none
  */
 public record BossPoolDefinition(
         ResourceLocation id,
         int schemaVersion,
         int revision,
-        List<Entry> entries) {
+        List<Entry> entries,
+        List<FloorTwist> twists) {
 
     public static final int SUPPORTED_SCHEMA_VERSION = 1;
 
@@ -35,6 +37,7 @@ public record BossPoolDefinition(
     public BossPoolDefinition {
         Objects.requireNonNull(id, "id");
         entries = List.copyOf(entries);
+        twists = List.copyOf(twists);
         if (schemaVersion != SUPPORTED_SCHEMA_VERSION) {
             throw new IllegalArgumentException("schema_version " + schemaVersion + " is not supported; expected "
                     + SUPPORTED_SCHEMA_VERSION);
@@ -48,7 +51,7 @@ public record BossPoolDefinition(
         if (names.isEmpty()) return this;
         List<Entry> kept = entries.stream().filter(e -> !names.contains(e.definition().getPath())).toList();
         if (kept.isEmpty() || kept.size() == entries.size()) return this;
-        return new BossPoolDefinition(id, schemaVersion, revision, kept);
+        return new BossPoolDefinition(id, schemaVersion, revision, kept, twists);
     }
 
     /** Sum of every entry's weight; the denominator a draw divides by. */
@@ -74,6 +77,7 @@ public record BossPoolDefinition(
                 id,
                 TowerJson.requireInt(root, "schema_version"),
                 TowerJson.integer(root, "revision", 1),
-                entries);
+                entries,
+                FloorTwist.listOf(id, root));
     }
 }

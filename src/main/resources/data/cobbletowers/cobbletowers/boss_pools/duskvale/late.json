@@ -1,10 +1,80 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "entries": [
     { "definition": "cobbleraids:duskvale_chandelure", "weight": 100, "level_offset": 2 },
     { "definition": "cobbleraids:duskvale_aegislash", "weight": 100, "level_offset": 2 },
     { "definition": "cobbleraids:duskvale_kingambit", "weight": 80, "level_offset": 3 },
-    { "definition": "cobbleraids:duskvale_honchkrow", "weight": 80, "level_offset": 3 }
+    { "definition": "cobbleraids:duskvale_honchkrow", "weight": 80, "level_offset": 3 },
+    { "definition": "cobbleraids:duskvale_mimikyu", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:duskvale_gholdengo", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:duskvale_golurk", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:duskvale_grimmsnarl", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:duskvale_weavile", "weight": 90, "level_offset": 2 },
+    { "definition": "cobbleraids:duskvale_polteageist", "weight": 90, "level_offset": 2 }
+  ],
+  "twists": [
+    {
+      "id": "hush",
+      "name": "The Hush",
+      "text": "Psychic Terrain: priority moves fail against Pokemon on the ground.",
+      "ops": [
+        { "op": "terrain", "id": "psychicterrain" }
+      ]
+    },
+    {
+      "id": "soul_tithe",
+      "name": "Soul Tithe",
+      "text": "The boss heals from the damage it deals, but its Sp. Def is low.",
+      "ops": [
+        { "op": "drain", "side": "foe", "percent": 15 },
+        { "op": "boost", "side": "foe", "stat": "spd", "stages": -1 }
+      ]
+    },
+    {
+      "id": "witching_hour",
+      "name": "Witching Hour",
+      "text": "On turn 3 the boss becomes much faster, and its Defense drops.",
+      "ops": [
+        {
+          "op": "phase",
+          "id": "witching_hour",
+          "side": "foe",
+          "when": { "turn": 3 },
+          "announce": "The witching hour strikes! The boss is faster, but less careful.",
+          "do": [
+            { "op": "boost", "side": "foe", "stat": "spe", "stages": 2 },
+            { "op": "boost", "side": "foe", "stat": "def", "stages": -1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow_pact",
+      "name": "Shadow Pact",
+      "text": "Everyone deals 25% more damage, the boss included.",
+      "ops": [
+        { "op": "damage", "side": "both", "percent": 125 }
+      ]
+    },
+    {
+      "id": "waning_moon",
+      "name": "Waning Moon",
+      "text": "The boss deals 20% more damage until turn 5, then 15% less.",
+      "ops": [
+        { "op": "damage", "side": "foe", "percent": 120, "tag": "moon" },
+        {
+          "op": "phase",
+          "id": "waning_moon",
+          "side": "foe",
+          "when": { "turn": 5 },
+          "announce": "The moon wanes, and the boss weakens.",
+          "do": [
+            { "op": "clear", "tag": "moon" },
+            { "op": "damage", "side": "foe", "percent": 85 }
+          ]
+        }
+      ]
+    }
   ]
 }

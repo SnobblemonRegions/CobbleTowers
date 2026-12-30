@@ -267,7 +267,7 @@ async function fight(team, boss, effect, seed) {
 // ---- the report
 // ----------------------------------------------------------------------------------------------------
 
-module.exports = {fight, team, mulberry, bossDef, resolve};   // boss_phase_sim.js plays its fights with these
+module.exports = {fight, team, mulberry, bossDef, resolve};   // boss_phase_sim.js and floor_twist_sim.js play their fights with these
 
 if (require.main === module) (async () => {
   const rng = mulberry(SEED);

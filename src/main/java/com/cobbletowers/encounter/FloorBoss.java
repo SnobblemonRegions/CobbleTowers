@@ -80,7 +80,7 @@ final class FloorBoss {
                 // Declared inside the adapter, once the encounter id exists and before the boss battle starts.
                 encounterId -> FloorScouting.declareBoss(server, setup, boss.get(), standing, encounterId),
                 setup.content().milestoneAt(run.towerId(), round.floorIndex())
-                        .map(com.cobbletowers.definition.MilestoneDefinition::phases).orElseGet(com.google.gson.JsonArray::new));
+                        .map(com.cobbletowers.definition.MilestoneDefinition::phases).orElseGet(() -> FloorTwists.ops(setup)));
         if (started.isEmpty()) return false;
 
         TowerEncounters.putRound(

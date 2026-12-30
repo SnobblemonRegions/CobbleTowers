@@ -143,10 +143,13 @@ public final class TowerEncounters {
         TowerLog.info("Floor {} of run {} begun against its boss with {} fighter(s)", run.floorIndex(), run.runId(), fighters.size());
         // tower cues (3 Dec 2026): which floor this is, in the battle's top slot
         var tower = com.cobbletowers.definition.TowerDefinitionRegistry.content().towers().get(run.towerId());
+        Optional<com.cobbletowers.definition.FloorTwist> twist = FloorTwists.of(setup);
+        twist.ifPresent(rule -> FloorTwists.tell(rule, fighters));
         if (tower != null) {
             var cue = com.cobbletowers.cue.TowerCues.callout("FLOOR " + tower.contentFloor(run.floorIndex()), com.cobbletowers.cue.TowerCues.RED,
                     tower.displayName() + "  ·  Floor " + tower.contentFloor(run.floorIndex()) + " of " + tower.floorCount(),
-                    floorWeatherLine(setup, run).orElse("Win the battle, then choose your route"), "", 5);
+                    twist.map(rule -> rule.name() + ": " + rule.text()).or(() -> floorWeatherLine(setup, run))
+                            .orElse("Win the battle, then choose your route"), "", twist.isPresent() ? 8 : 5);
             for (ServerPlayer fighter : fighters) {
                 if (com.cobbletowers.cue.TowerCues.canCue(fighter)) com.cobbletowers.cue.TowerCues.show(fighter, cue, true, false);   // guiding
             }
