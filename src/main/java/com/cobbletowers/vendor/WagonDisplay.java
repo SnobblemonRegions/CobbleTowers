@@ -15,11 +15,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomModelData;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * The Gilded Merchant's travelling wagon: an interaction entity (its click box, which opens the shop as he does) carrying one item display per
@@ -42,21 +43,45 @@ final class WagonDisplay {
 
     private static final float WIDTH = 3.6f;
     private static final float HEIGHT = 3.4f;
-    private static final float RELIC = 0.74f;
-    private static final float SUPPLY = 0.5f;
+    /** The goods are modelled in the wagon's own pixels, two to a model unit. */
+    private static final float GOOD = 0.5f;
+    /** The shelves have lamps of their own, so the goods show their colours in a dark hall too; no light of the sky, which is blue at night. */
+    private static final Brightness EDGE = new Brightness(15, 0);
+    private static final Brightness LAMPLIT = new Brightness(12, 0);
+    private static final List<String> SUPPLIES = List.of("full_heal", "max_potion", "mystery_bag");
     /** Ticks between two looks at what the shelves should hold. */
     private static final int LOOK = 20;
 
     private static final Map<WagonModel.Part, PolymerModelData> MODELS = new LinkedHashMap<>();
-    private static final Map<String, PolymerModelData> RELICS = new HashMap<>();
+    private static final Map<String, PolymerModelData> GOODS = new HashMap<>();
 
     static {
         WagonModel wagon = WagonModel.get();
         for (WagonModel.Part part : wagon.parts()) MODELS.put(part, PolymerResourcePackUtils.requestModel(Items.PAPER, CobbleTowers.id(part.model())));
-        for (String relic : wagon.relicModels()) RELICS.put(relic, PolymerResourcePackUtils.requestModel(Items.PAPER, CobbleTowers.id("item/relic/" + relic)));
+        for (String relic : wagon.relicModels()) {
+            request(relic);
+            for (BlackMarketOffers.Rarity rarity : BlackMarketOffers.Rarity.values()) request(outline(relic, tone(rarity)));
+        }
+        for (String supply : SUPPLIES) {
+            request(supply);
+            request(outline(supply, "supply"));
+        }
     }
 
     private WagonDisplay() {}
+
+    private static void request(String good) {
+        GOODS.put(good, PolymerResourcePackUtils.requestModel(Items.PAPER, CobbleTowers.id("item/goods/" + good)));
+    }
+
+    /** The coloured edge of a good, a model of its own so one relic can carry any rarity. */
+    private static String outline(String good, String tone) {
+        return "rim/" + good + "_" + tone;
+    }
+
+    private static String tone(BlackMarketOffers.Rarity rarity) {
+        return rarity.name().toLowerCase(Locale.ROOT);
+    }
 
     /** Forces the class to load so the models are requested before Polymer builds the pack. */
     static void bootstrap() {}
@@ -100,15 +125,23 @@ final class WagonDisplay {
             for (Map.Entry<WagonModel.Part, PolymerModelData> m : MODELS.entrySet()) {
                 if (!m.getKey().curios()) addElement(display(paper(m.getValue()), WagonModel.get().part(yaw), m.getKey().glow()));
             }
-            List<ItemStack> supplies = List.of(cobblemon("full_heal"), cobblemon("max_potion"), MysteryBagItem.picture());
-            for (int i = 0; i < supplies.size(); i++) {
-                addElement(display(supplies.get(i), WagonModel.get().good(WagonModel.get().supplies().get(i), SUPPLY, yaw), false));
-            }
+            for (int i = 0; i < SUPPLIES.size(); i++) good(SUPPLIES.get(i), "supply", wagon().supplies().get(i)).forEach(this::addElement);
             fill();
         }
 
-        private static ItemStack cobblemon(String path) {
-            return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("cobblemon", path)));
+        private static WagonModel wagon() {
+            return WagonModel.get();
+        }
+
+        /** A good and its edge, standing on {@code foot}. One without a model stands there as the bag with the question mark. */
+        private List<ItemDisplayElement> good(String name, String tone, Vector3f foot) {
+            if (!GOODS.containsKey(name)) return good("mystery_bag", "supply", foot);
+            Matrix4f at = wagon().good(foot, GOOD, yaw);
+            ItemDisplayElement thing = display(paper(GOODS.get(name)), at, false);
+            thing.setBrightness(LAMPLIT);
+            ItemDisplayElement edge = display(paper(GOODS.get(outline(name, tone))), at, false);
+            edge.setBrightness(EDGE);
+            return List.of(thing, edge);
         }
 
         private static ItemDisplayElement display(ItemStack stack, Matrix4f at, boolean glow) {
@@ -143,9 +176,9 @@ final class WagonDisplay {
             } else {
                 List<BlackMarketOffers.Offer> offers = BlackMarket.offers(run);
                 for (int i = 0; i < offers.size() && i < wagon.relics().size(); i++) {
-                    PolymerModelData model = RELICS.get(offers.get(i).id().getPath());
-                    if (model == null || sold.filter(offers.get(i).id()::equals).isPresent()) continue;
-                    shelf.add(display(paper(model), wagon.good(wagon.relics().get(i), RELIC, yaw), false));
+                    String relic = offers.get(i).id().getPath();
+                    if (sold.filter(offers.get(i).id()::equals).isPresent()) continue;
+                    shelf.addAll(good(relic, tone(offers.get(i).rarity()), wagon.relics().get(i)));
                 }
             }
             shelf.forEach(this::addElement);

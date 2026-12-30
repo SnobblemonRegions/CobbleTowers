@@ -178,20 +178,8 @@ def paint(w, h, mat, face, rnd, along):
 
 
 def goods():
-    """the relics as items for the hall's shelves: tools/relic_art's pictures, each moved to stand on the middle of its lower edge"""
-    tex, mod = ROOT / "assets/cobbletowers/textures/item/relic", ROOT / "assets/cobbletowers/models/item/relic"
-    tex.mkdir(parents=True, exist_ok=True)
-    mod.mkdir(parents=True, exist_ok=True)
-    names = []
-    for f in sorted((Path(__file__).resolve().parents[1] / "relic_art/out").glob("*.png")):
-        im = Image.open(f).convert("RGBA")
-        x0, _, x1, y1 = im.getchannel("A").point(lambda v: 255 if v > 150 else 0).getbbox()
-        out = Image.new("RGBA", im.size)
-        out.paste(im, ((im.width - x0 - x1) // 2, im.height - y1))
-        out.save(tex / f.name, optimize=True)
-        (mod / f"{f.stem}.json").write_text('{"parent":"minecraft:item/generated","textures":{"layer0":"cobbletowers:item/relic/%s"}}' % f.stem, encoding="utf8", newline="\n")
-        names.append(f.stem)
-    return names
+    """every relic with a model for the shelves: tools/merchant_goods/build.py makes them, one for each picture in tools/relic_art"""
+    return sorted(f.stem for f in (Path(__file__).resolve().parents[1] / "relic_art/out").glob("*.png"))
 
 
 def main():
@@ -244,7 +232,7 @@ def main():
     floor = lambda j: FLOOR + j * ROW + POST
     (data / "wagon.json").write_text(json.dumps({"model_scale": SCALE, "middle": MID,
         "parts": [{"model": f"merchant_wagon/{p}", "glow": p == "glow", "curios": p == "curios"} for p in parts],
-        "relics": [[x, floor(1), -3.5] for x in COLS], "supplies": [[x, floor(0), -3.5] for x in COLS[:3]], "relic_models": goods()}, indent=1) + "\n", encoding="utf8", newline="\n")
+        "relics": [[x, floor(1), -1.4] for x in COLS], "supplies": [[x, floor(0), -1.4] for x in COLS[:3]], "relic_models": goods()}, indent=1) + "\n", encoding="utf8", newline="\n")
     print({p: len(v) for p, v in parts.items()})
 
 

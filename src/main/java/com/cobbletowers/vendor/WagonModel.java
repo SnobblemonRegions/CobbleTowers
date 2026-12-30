@@ -80,7 +80,7 @@ public final class WagonModel {
         return supplies;
     }
 
-    /** The relics that have a picture to put on the shelf, by their id's path. */
+    /** The relics that have a model to put on the shelf, by their id's path. */
     public List<String> relicModels() {
         return relicModels;
     }
@@ -90,7 +90,7 @@ public final class WagonModel {
         return base(yaw).translate(middle).scale(16 * scale).rotateY((float) Math.PI);
     }
 
-    /** A flat item standing on {@code foot}, {@code size} blocks tall. */
+    /** An item model whose foot is at the bottom of its block, standing on {@code foot} at {@code size} times its size. */
     public Matrix4f good(Vector3f foot, float size, float yaw) {
         return base(yaw).translate(foot.x, foot.y + size * 8, foot.z).scale(16 * size).rotateY((float) Math.PI);
     }

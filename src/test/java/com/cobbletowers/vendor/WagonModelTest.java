@@ -12,13 +12,21 @@ class WagonModelTest {
     private static final WagonModel WAGON = WagonModel.get();
 
     @Test
-    void everyPartAndEveryRelicPictureIsInTheJar() {
+    void everyPartAndEveryGoodIsInTheJar() {
         for (WagonModel.Part part : WAGON.parts()) {
             assertNotNull(getClass().getResource("/assets/cobbletowers/models/" + part.model() + ".json"), part.model());
         }
         assertTrue(WAGON.relicModels().size() >= 47);
         for (String relic : WAGON.relicModels()) {
-            assertNotNull(getClass().getResource("/assets/cobbletowers/textures/item/relic/" + relic + ".png"), relic);
+            for (String tone : new String[]{"common", "uncommon", "rare"}) good(relic, tone);
+        }
+        for (String supply : new String[]{"full_heal", "max_potion", "mystery_bag"}) good(supply, "supply");
+    }
+
+    private void good(String name, String tone) {
+        for (String file : new String[]{"models/item/goods/" + name + ".json", "models/item/goods/rim/" + name + ".json",
+            "models/item/goods/rim/" + name + "_" + tone + ".json", "textures/item/goods/" + name + ".png", "textures/item/goods/rim_" + tone + ".png.mcmeta"}) {
+            assertNotNull(getClass().getResource("/assets/cobbletowers/" + file), file);
         }
     }
 
