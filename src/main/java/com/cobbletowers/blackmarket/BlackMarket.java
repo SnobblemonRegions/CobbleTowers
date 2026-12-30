@@ -99,9 +99,9 @@ public final class BlackMarket {
         List<Card> out = new ArrayList<>();
         for (BlackMarketOffers.Offer o : offers(run)) {
             Optional<ModifierDefinition> m = content.modifier(o.id());
-            // what it does, in the menu's words; a bare tag line ("offense") says nothing to a buyer
-            String about = m.map(d -> String.join(" ", com.cobbletowers.menu.ModifierMenuText.lines(d).stream()
-                    .map(com.cobbletowers.menu.ModifierMenuText::plain).filter(line -> !line.matches("[a-z, ]+")).toList())).orElse("");
+            // what it does, for a shop that only has text; the merchant's page draws the same effects as icons and numbers
+            String about = m.map(d -> String.join(". ", com.cobbletowers.menu.ModifierFacts.of(d).stream()
+                    .map(com.cobbletowers.menu.ModifierFacts.Fact::text).toList()) + ".").orElse("");
             out.add(new Card(o.id(), m.map(ModifierDefinition::displayName).orElse(o.id().getPath()), about,
                     o.rarity().name().charAt(0) + o.rarity().name().substring(1).toLowerCase(java.util.Locale.ROOT), o.price(), o.fullPrice(), o.deal()));
         }

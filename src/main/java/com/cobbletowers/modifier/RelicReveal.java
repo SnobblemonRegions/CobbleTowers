@@ -3,6 +3,7 @@ package com.cobbletowers.modifier;
 import com.cobbletowers.TowerLog;
 import com.cobbletowers.definition.ModifierDefinition;
 import com.cobbletowers.definition.TowerDefinitionRegistry;
+import com.cobbletowers.menu.ModifierFacts;
 import com.cobbletowers.menu.ModifierMenuText;
 import com.cobbletowers.network.ClientUi;
 import com.cobbletowers.network.RelicRevealPayload;
@@ -124,10 +125,13 @@ public final class RelicReveal {
     private static void tellInChat(ServerPlayer player, RelicRevealPayload relic) {
         player.sendSystemMessage(Component.literal("Relic gained: ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(relic.name()).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)));
-        for (String line : relic.lines()) {
-            ChatFormatting colour = line.startsWith(ModifierMenuText.GOOD) ? ChatFormatting.GREEN
-                    : line.startsWith(ModifierMenuText.BAD) ? ChatFormatting.RED : ChatFormatting.GRAY;
-            player.sendSystemMessage(Component.literal("  " + ModifierMenuText.plain(line)).withStyle(colour));
+        // an effect a line, as the pages draw them: the number in green or red, then what it is about
+        ModifierDefinition m = TowerDefinitionRegistry.content().modifiers().get(relic.id());
+        if (m == null) return;
+        for (ModifierFacts.Fact f : ModifierFacts.of(m)) {
+            ChatFormatting colour = f.tone().equals(ModifierFacts.GOOD) ? ChatFormatting.GREEN : f.tone().equals(ModifierFacts.BAD) ? ChatFormatting.RED : ChatFormatting.AQUA;
+            player.sendSystemMessage(Component.literal("  " + f.value() + (f.value().isEmpty() ? "" : " ")).withStyle(colour, ChatFormatting.BOLD)
+                    .append(Component.literal(f.label()).withStyle(style -> style.withColor(ChatFormatting.WHITE).withBold(false))));
         }
     }
 }

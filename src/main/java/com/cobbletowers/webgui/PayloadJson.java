@@ -46,6 +46,8 @@ public final class PayloadJson {
             var found = com.cobbletowers.definition.TowerDefinitionRegistry.content().modifiers().get(relic.id());
             if (found != null) data.getAsJsonObject().addProperty("rarity", com.cobbletowers.blackmarket.BlackMarketOffers.Rarity.of(found.weight()).name());
         }
+        // what each modifier does, in parts a page can draw (icon, number, words); beside the network records, whose shape older clients read
+        com.cobbletowers.menu.ModifierFacts.attach(data);
         out.add("data", data);
         return out;
     }
