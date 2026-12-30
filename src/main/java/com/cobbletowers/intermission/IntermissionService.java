@@ -418,9 +418,15 @@ public final class IntermissionService {
         }
         int left = round.walkSecondsLeft(now);
         if (round.announce(left) && left % 15 == 0 && left > 0) {
-            for (ServerPlayer player : fighters) player.displayClientMessage(Component.literal("Climb to the landing: " + left + "s"), true);
+            for (ServerPlayer player : fighters) countdown(player, "Climb to the landing: " + left + "s");
         }
         return true;
+    }
+
+    /** The walk's time over the hotbar, only for a player who has no bar at the top of the screen with the same clock (no page mod, or cues off). */
+    private static void countdown(ServerPlayer player, String text) {
+        if (com.cobbletowers.cue.TowerCues.canCue(player) && com.cobbletowers.cue.TowerCues.level(player).showsTracker()) return;
+        player.displayClientMessage(Component.literal(text), true);
     }
 
     private static void tickWalk(MinecraftServer server, PersistedRun run, IntermissionRound round, long now) {
@@ -431,7 +437,7 @@ public final class IntermissionService {
             if (round.announce(left) && left % 15 == 0 && left > 0) {
                 for (PersistedParticipant participant : run.participants()) {
                     ServerPlayer player = server.getPlayerList().getPlayer(participant.playerId());
-                    if (player != null) player.displayClientMessage(Component.literal("Climb to the next floor: " + left + "s"), true);
+                    if (player != null) countdown(player, "Climb to the next floor: " + left + "s");
                 }
             }
             return;

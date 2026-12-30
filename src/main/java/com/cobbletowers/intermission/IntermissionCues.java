@@ -92,13 +92,13 @@ public final class IntermissionCues {
         List<Row> rows = new ArrayList<>();
         Optional<PersistedDraft> draft = run.modifiers().draft();
         String kind = run.modifiers().routeKindAtFloor(run.floorIndex());
-        if (com.cobbletowers.echo.EchoDuels.active(server, run.runId())) rows.add(new Row("do", "Finish " + com.cobbletowers.trick.TrickOrTreatService.exhibitionName(run)));
+        if (com.cobbletowers.echo.EchoDuels.active(server, run.runId())) rows.add(new Row("duel", "Finish " + com.cobbletowers.trick.TrickOrTreatService.exhibitionName(run)));
         int ascend = CycleEnd.nextAscension(run);
         if (run.modifiers().hasOpenDraft() && ascend > 0) {
             // the top hall has no stairs (owner, 4 Dec 2026: a player at floor 100 looked for one): the vote itself takes the team up
-            rows.add(new Row("do", "Vote a door: it takes you straight up to Ascension " + ascend));
+            rows.add(new Row("vote", "Vote a door: it takes you straight up to Ascension " + ascend));
         } else if (run.modifiers().hasOpenDraft()) {
-            rows.add(new Row("do", draft.map(PersistedDraft::route).orElse(false) ? "Vote the next lane at the pedestals" : "Vote at the pedestals"));
+            rows.add(new Row("vote", draft.map(PersistedDraft::route).orElse(false) ? "Vote the next lane at the pedestals" : "Vote at the pedestals"));
         } else if (kind != null && !kind.isEmpty()) {
             rows.add(new Row("done", "Lane chosen: " + com.cobbletowers.route.RouteText.stopName(kind)));
         }
@@ -112,7 +112,11 @@ public final class IntermissionCues {
         }
         if (ascend > 0) rows.add(new Row("do", "Or cash out at the stand to keep your loot"));
         if (round != null && round.walking()) {
-            rows.add(new Row("do", round.climbing() ? "Climb the stair together" : "Walk to the arena door together"));
+            Row climb = round.climbing() ? new Row("climb", "Climb the stair together") : new Row("door", "Walk to the arena door together");
+            // the bar shows one step, the first not done: whoever has been to the stall and bought nothing is told to climb, the market second
+            boolean seen = viewer != null && BlackMarket.visitors(run.runId()).contains(viewer.getUUID());
+            int market = seen && !rows.isEmpty() && rows.getLast().mark().equals("market") ? rows.size() - 1 : rows.size();
+            rows.add(market, climb);
         }
         if (rows.isEmpty()) return Tracker.NONE;
         // Tinselpeak: how much of the day's Tinsel this player has earned, last, as a status rather than a thing to do

@@ -19,8 +19,10 @@ final class PageSession {
 
     /** The one kind shown on the HUD page; everything else belongs to the full-screen page. */
     static final String HUD_KIND = "SpectatorPanel";
-    /** Every kind the HUD page shows (the spectator panel and the Haunted rare tray). */
-    static final java.util.Set<String> HUD_KINDS = java.util.Set.of(HUD_KIND, "HauntedRareTray", "PartyHud", "TowerCue");   // tower cues (3 Dec 2026): a cue sent while the overlay loads is replayed to it
+    /** Every kind the HUD page shows. All of them are replayed to a HUD that was reopened: it does not ping during a battle, so it is often. */
+    static final java.util.Set<String> HUD_KINDS = java.util.Set.of(HUD_KIND, "HauntedRareTray", "PartyHud", "TowerCue", "RelicReveal", "RelicShelf");
+    /** HUD kinds that say how things stand, not that something happened: a reopened HUD starts empty, so it gets the last of each whatever its age. */
+    static final java.util.Set<String> HUD_STANDING = java.util.Set.of("PartyHud", "RelicShelf");
 
     /** What a payload does when it reaches a page, mirroring what the native client does with the same payload. */
     enum Policy {
@@ -123,7 +125,7 @@ final class PageSession {
         if (since == NEVER) return out;
         for (Map.Entry<String, Stamped> entry : latest.entrySet()) {
             if (HUD_KINDS.contains(entry.getKey()) != hud) continue;
-            if (entry.getValue().at() >= since - 2_000) out.add(entry.getValue().json());
+            if (entry.getValue().at() >= since - 2_000 || hud && HUD_STANDING.contains(entry.getKey())) out.add(entry.getValue().json());
         }
         return out;
     }

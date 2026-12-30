@@ -35,7 +35,10 @@ public record TowerCuePayload(Callout callout, Tracker tracker, Arrow arrow, boo
         public static final Tracker NONE = new Tracker("", "", List.of());
     }
 
-    /** @param mark {@code do} (a thing to do), {@code market} (the Black Market) or {@code done} (dimmed, ticked) */
+    /**
+     * The first row not done is the step the bar shows.
+     * @param mark {@code done}, or a thing to do and its icon: {@code do} (any), {@code climb}, {@code vote}, {@code market}, {@code door}, {@code duel}
+     */
     public record Row(String mark, String text) {}
 
     /** @param side {@code left} or {@code right}, or empty for none */

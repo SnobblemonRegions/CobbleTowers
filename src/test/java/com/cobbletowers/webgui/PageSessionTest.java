@@ -154,6 +154,19 @@ class PageSessionTest {
     }
 
     @Test
+    @DisplayName("the HUD stops pinging in a battle: what reopens it is shown, and the held relics and the party come back with it, whatever their age")
+    void hudReopenedAfterABattle() {
+        assertEquals(OPEN, offer("RelicShelf", "{shelf}", true, UPDATE_OR_OPEN, false, 0));
+        assertEquals(List.of("{shelf}"), session.hello(true, 100));
+        assertEquals(EMIT, offer("TowerCue", "{old cue}", true, UPDATE_OR_OPEN, false, 200));
+        assertEquals(OPEN, offer("RelicReveal", "{card}", true, UPDATE_OR_OPEN, false, 60_000));
+        assertEquals(java.util.Set.of("{card}", "{shelf}"), java.util.Set.copyOf(session.hello(true, 60_000)), "the old cue is not shown again");
+        assertEquals(NOTHING, offer("RelicShelf", "{none}", true, UPDATE_ONLY, false, 120_000));
+        assertEquals(OPEN, offer("TowerCue", "{new cue}", true, UPDATE_OR_OPEN, false, 180_000));
+        assertEquals(java.util.Set.of("{none}", "{new cue}"), java.util.Set.copyOf(session.hello(true, 180_000)), "relics given back stay gone");
+    }
+
+    @Test
     @DisplayName("a page nobody opened (opened by hand) is caught up with nothing")
     void handOpenedPageGetsNothing() {
         assertEquals(List.of(), session.hello(false, 0));
