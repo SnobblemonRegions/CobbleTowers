@@ -50,8 +50,10 @@ public final class AltarModels {
         }
         for (String part : COMMON) MODELS.put(part, request("altar/common/" + part));
         LAYOUT = readLayout();
-        for (List<Chunk> chunks : LAYOUT.boards().values()) {
-            for (Chunk c : chunks) MODELS.computeIfAbsent(c.model(), k -> request("altar/" + k));
+        // In the order of TOWERS: the boards are a Map.copyOf, whose own order changes at every start. Polymer numbers models as they are asked for,
+        // so the server pack would change with it, and every player would download it again.
+        for (String tower : TOWERS) {
+            for (Chunk c : LAYOUT.boards().get(tower)) MODELS.computeIfAbsent(c.model(), k -> request("altar/" + k));
         }
         for (String mode : LAYOUT.tiles().modes()) MODELS.put("tile_" + mode, request("altar/common/tile_" + mode));
     }
