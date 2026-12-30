@@ -64,6 +64,25 @@ public final class RouteMapView {
         return new Spot(map, List.copyOf(trail));
     }
 
+    /** What a stop turned out to be when the party could step to it, or null where that is not known (yet). */
+    @FunctionalInterface
+    public interface Played {
+        Kind at(int row, int lane);
+    }
+
+    /**
+     * The same spot with every room that was offered as a plain battle (it could have done nothing) drawn as one, so the map says
+     * what the card says. The paths stay as they are; a stop nobody was offered keeps what the map placed.
+     */
+    public static Spot asPlayed(Spot spot, Played played) {
+        List<RouteMap.Node> nodes = new ArrayList<>(spot.map().nodes().size());
+        for (RouteMap.Node n : spot.map().nodes()) {
+            boolean turned = n.row() > 0 && kindOf(n.stop()) != Kind.BATTLE && played.at(n.row(), n.lane()) == Kind.BATTLE;
+            nodes.add(turned ? new RouteMap.Node(n.row(), n.lane(), Stop.BATTLE) : n);
+        }
+        return new Spot(new RouteMap.Map(spot.map().rows(), List.copyOf(nodes), spot.map().edges()), spot.trail());
+    }
+
     /** The kind a placed stop is drawn as by the rest of the run: one of the stops with a room today, else a plain battle. */
     public static Kind kindOf(Stop stop) {
         if (stop == null) return Kind.BATTLE;
