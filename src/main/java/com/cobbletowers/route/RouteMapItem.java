@@ -65,9 +65,10 @@ public final class RouteMapItem {
         stack.set(DataComponents.MAX_STACK_SIZE, 1);
         if (modelValue() > 0) stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(modelValue()));
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("Route Map").withStyle(PLAIN.withColor(TextColor.fromRgb(0xE8B830))));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(
+        stack.set(DataComponents.LORE, new ItemLore(com.cobbletowers.economy.CharterTooltip.lines("tool", "Tower map", List.of("Right-click|read the map"),
+                List.of("Yours until the run ends."), null, null, List.of(
                 Component.literal("Right-click to read the tower's map.").withStyle(PLAIN.withColor(TextColor.fromRgb(0xC1C5CF))),
-                Component.literal("It stays with you until the run ends.").withStyle(PLAIN.withColor(TextColor.fromRgb(0x8A8F9C))))));
+                Component.literal("It stays with you until the run ends.").withStyle(PLAIN.withColor(TextColor.fromRgb(0x8A8F9C)))))));
         return stack;
     }
 

@@ -86,10 +86,11 @@ public final class MysteryBagItem {
         withModel(stack, modelValue());
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("Mystery Bag").withStyle(PLAIN.withColor(TextColor.fromRgb(0xE8A33D))));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(
+        stack.set(DataComponents.LORE, new ItemLore(CharterTooltip.lines("mystery", "Bag", List.of("Open it|a random currency"),
+                List.of("Most bags hold dust; the rare ones are very rare."), "Right-click to open", "Tradable", List.of(
                 Component.literal("Right-click to open.").withStyle(PLAIN.withColor(TextColor.fromRgb(0xC1C5CF))),
                 Component.literal("Holds a random Ascension currency. Most bags hold dust;").withStyle(PLAIN.withColor(TextColor.fromRgb(0x8A8F9C))),
-                Component.literal("the rare ones are very rare. It can be traded.").withStyle(PLAIN.withColor(TextColor.fromRgb(0x8A8F9C))))));
+                Component.literal("the rare ones are very rare. It can be traded.").withStyle(PLAIN.withColor(TextColor.fromRgb(0x8A8F9C)))))));
         return stack;
     }
 
