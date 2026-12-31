@@ -43,8 +43,9 @@ public final class TrophyModels {
     private static final Layout LAYOUT = readLayout();
 
     static {
-        for (List<AltarModels.Chunk> chunks : LAYOUT.cases().values()) {
-            for (AltarModels.Chunk c : chunks) MODELS.put(c.model(), request("trophy/" + c.model()));
+        // In the order of TOWERS, so that the server pack stays the same at every start (see AltarModels)
+        for (String tower : TOWERS) {
+            for (AltarModels.Chunk c : LAYOUT.cases().get(tower)) MODELS.put(c.model(), request("trophy/" + c.model()));
         }
         for (String tower : TOWERS) {
             for (String family : FAMILIES) {
