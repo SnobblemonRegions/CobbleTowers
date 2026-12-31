@@ -191,7 +191,7 @@ public final class DraftService {
                                      java.util.function.ToLongFunction<UUID> balance) {
         int floor = run.floorIndex();
         var tower = content.towers().get(run.towerId());
-        var spot = tower != null && tower.routeMap() ? mapSpot(content, tower, run) : null;
+        var spot = tower != null && tower.routeMap() ? placedSpot(content, tower, run) : null;
         var kinds = spot != null ? List.<com.cobbletowers.route.RouteGraph.Kind>of()
                 : com.cobbletowers.route.RouteGraph.kindsAt(run.seed(), floor, routeRules(run));
         List<ResourceLocation> offered = new ArrayList<>();
@@ -219,8 +219,27 @@ public final class DraftService {
         return PersistedDraft.openingRoute(floor, offered, lanes, named, arenas);
     }
 
-    /** Where the run stands on its tower's branching map (P56); only for a tower with {@code route_map}. */
+    /**
+     * Where the run stands on its tower's branching map (P56), as it is shown; only for a tower with {@code route_map}. A room the
+     * draft offered as a plain battle is a battle here too, while it is on offer and once it is behind the party.
+     */
     public static com.cobbletowers.route.RouteMapView.Spot mapSpot(TowerContent content, com.cobbletowers.definition.TowerDefinition tower, PersistedRun run) {
+        var placed = placedSpot(content, tower, run);
+        int cycleStart = run.floorIndex() - placed.row();
+        return com.cobbletowers.route.RouteMapView.asPlayed(placed, (row, lane) -> offeredAs(run, cycleStart + row - 1, lane));
+    }
+
+    /** What the stop on {@code lane} of the step after {@code floor} was offered as: read off the draft on the table, else off the step taken; null when neither tells. */
+    private static com.cobbletowers.route.RouteGraph.Kind offeredAs(PersistedRun run, int floor, int lane) {
+        var draft = run.modifiers().draft().filter(d -> d.route() && d.floorIndex() == floor);
+        int card = draft.map(d -> d.lanes().indexOf(lane)).orElse(-1);
+        String kind = card >= 0 ? draft.get().kinds().get(card)
+                : run.modifiers().laneAt(floor) == lane ? run.modifiers().routeKindAtFloor(floor) : "";
+        return kind.isBlank() ? null : com.cobbletowers.route.RouteGraph.Kind.parse(kind);
+    }
+
+    /** The same spot on the map as it was laid from the seed; a new draft reads its stops from this one. */
+    private static com.cobbletowers.route.RouteMapView.Spot placedSpot(TowerContent content, com.cobbletowers.definition.TowerDefinition tower, PersistedRun run) {
         return com.cobbletowers.route.RouteMapView.at(run.seed(), run.floorIndex(), tower.floorCount(),
                 eventRoomOf(tower).map(com.cobbletowers.trick.EventRoom::stop).orElse(null),
                 row -> content.milestoneAt(run.towerId(), row).isPresent(), run.modifiers()::laneAt,
