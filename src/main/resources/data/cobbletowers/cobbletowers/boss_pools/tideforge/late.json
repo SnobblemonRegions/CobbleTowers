@@ -17,10 +17,10 @@
     {
       "id": "undertow",
       "name": "Undertow",
-      "text": "Your lead starts much slower. The boss starts with low Sp. Atk.",
+      "text": "Your lead starts much slower. The boss takes 10% more damage.",
       "ops": [
         { "op": "boost", "side": "self", "stat": "spe", "stages": -2 },
-        { "op": "boost", "side": "foe", "stat": "spa", "stages": -1 }
+        { "op": "resist", "side": "foe", "percent": 110 }
       ]
     },
     {

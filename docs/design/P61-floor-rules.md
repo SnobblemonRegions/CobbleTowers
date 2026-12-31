@@ -62,7 +62,7 @@ A boss pool may list `twists`; each ordinary floor using the pool gets one.
 | 1-4 | Charged Deck | Electric Terrain: Electric moves are stronger, and Pokemon on the ground cannot fall asleep. |
 | 1-4 | Slipstream | A tailwind doubles Speed on both sides for 4 turns. |
 | 1-4 | Sea Spray | Light Screen guards the boss for 5 turns, but its Defense is low. |
-| 6-9 | Undertow | Your lead starts much slower. The boss starts with low Sp. Atk. |
+| 6-9 | Undertow | Your lead starts much slower. The boss takes 10% more damage. |
 | 6-9 | Frozen Current | Snow: Ice types have more Defense, and Blizzard never misses. |
 | 6-9 | Crushing Depths | The boss starts weak, with low Defense. The pressure peaks on turn 4. |
 | 6-9 | Storm Break | Rain, and the boss takes 15% more damage. Below 40% health Electric Terrain covers the floor. |
