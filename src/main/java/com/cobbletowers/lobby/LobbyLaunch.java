@@ -208,6 +208,11 @@ final class LobbyLaunch {
                 plan.problems().add(LobbyService.name(player) + " is already in a tower run.");
                 continue;
             }
+            Optional<String> locked = com.cobbletowers.economy.EntryGate.problemNaming(player, LobbyService.name(player));
+            if (locked.isPresent()) {
+                plan.problems().add(locked.get());
+                continue;
+            }
             if (plan.rentalRun() && com.cobbletowers.tutorial.Tutorial.isTutorial(lobby.tower())) inspectTutorial(player, plan);
             else if (plan.rentalRun()) inspectRental(player, plan);
             else inspectOwn(player, lobby, ruleset, plan);
