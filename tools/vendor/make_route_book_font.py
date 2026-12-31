@@ -29,7 +29,8 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "cobbletowers")
 
-STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "shop", "treat", "boss", "present"]   # RouteMap.Stop order
+STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "shop", "treat", "boss", "present",
+         "proving", "elder", "wreck", "mirror"]   # RouteMap.Stop order
 ICON_BASE, MINI_BASE, FOG, RING, LINES = 0xE000, 0xE040, 0xE020, 0xE060, 0xE080
 SPACE_POS, SPACE_NEG = 0xE100, 0xE110
 ICON, MINI, RING_SIZE = 18, 9, 22

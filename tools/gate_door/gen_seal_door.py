@@ -40,7 +40,8 @@ cb.TRIMS.setdefault("Tinselpeak Gift", dict(leaf="#b02e35", band="#e2b24a", fram
                                             note="red wrapping, one gold ribbon down the seam, a bow on the seal"))
 
 # The route stops, in RouteMap.Stop order (the icon sheet's order too).
-STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "merchant", "trick_or_treat", "boss", "present_pile"]
+STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "merchant", "trick_or_treat", "boss", "present_pile",
+         "proving_ground", "elder_tree", "sunken_wreck", "dark_mirror"]
 
 ATLAS = 128                      # the trim texture: the door image at (0, 0), 80 x 96, then solid swatches
 IMG_W, IMG_H = 80, 96

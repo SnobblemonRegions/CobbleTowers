@@ -135,6 +135,17 @@ public record RunModifierState(
         return new RunModifierState(next, lockedIn, draft, relics, floors, relicFloors, routeSteps, arenas, routeKinds, riskChosen, riskOffered);
     }
 
+    /** The same state with one held {@code modifier} lifted (the latest, if it is held twice); the state itself when it is not held. */
+    public RunModifierState withoutModifier(ResourceLocation modifier) {
+        int at = accumulated.lastIndexOf(modifier);
+        if (at < 0) return this;
+        List<ResourceLocation> next = new ArrayList<>(accumulated);
+        List<Integer> floors = padded(accumulatedFloors, accumulated.size());
+        next.remove(at);
+        floors.remove(at);
+        return new RunModifierState(next, lockedIn, draft, relics, floors, relicFloors, routeSteps, arenas, routeKinds, riskChosen, riskOffered);
+    }
+
     /** The floor the {@code index}th held modifier first applied to, 0 when it was not recorded. */
     public int modifierFloor(int index) {
         return index >= 0 && index < accumulatedFloors.size() ? accumulatedFloors.get(index) : 0;

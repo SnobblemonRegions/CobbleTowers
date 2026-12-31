@@ -53,6 +53,10 @@ public final class RouteBookPages {
             case MERCHANT -> "M";
             case TRICK_OR_TREAT -> "T";
             case PRESENT_PILE -> "G";
+            case PROVING_GROUND -> "C";
+            case ELDER_TREE -> "Y";
+            case SUNKEN_WRECK -> "W";
+            case DARK_MIRROR -> "D";
             case BOSS -> "!";
         };
     }
@@ -71,6 +75,10 @@ public final class RouteBookPages {
             case MERCHANT -> "Black Market";
             case TRICK_OR_TREAT -> "Trick or Treat";
             case PRESENT_PILE -> "Present Pile";
+            case PROVING_GROUND -> "Proving Ground";
+            case ELDER_TREE -> "Elder Tree";
+            case SUNKEN_WRECK -> "Sunken Wreck";
+            case DARK_MIRROR -> "Dark Mirror";
             case BOSS -> "Boss";
         };
     }

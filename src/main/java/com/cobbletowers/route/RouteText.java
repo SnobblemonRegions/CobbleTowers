@@ -19,6 +19,10 @@ public final class RouteText {
             case ECHO_DUEL -> "Echo Duel";
             case PRESENT_PILE -> "Present Pile";
             case TRICK_OR_TREAT -> "Trick or Treat";
+            case PROVING_GROUND -> "Proving Ground";
+            case ELDER_TREE -> "Elder Tree";
+            case SUNKEN_WRECK -> "Sunken Wreck";
+            case DARK_MIRROR -> "Dark Mirror";
             default -> room.name().charAt(0) + room.name().substring(1).toLowerCase(java.util.Locale.ROOT);
         };
     }

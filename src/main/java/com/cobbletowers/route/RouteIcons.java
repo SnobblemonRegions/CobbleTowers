@@ -37,6 +37,10 @@ public final class RouteIcons {
         ICONS.put(Stop.MERCHANT, new Icon("shop", Items.EMERALD));
         ICONS.put(Stop.TRICK_OR_TREAT, new Icon("treat", Items.JACK_O_LANTERN));
         ICONS.put(Stop.PRESENT_PILE, new Icon("present", Items.RED_WOOL));
+        ICONS.put(Stop.PROVING_GROUND, new Icon("proving", Items.TARGET));
+        ICONS.put(Stop.ELDER_TREE, new Icon("elder", Items.OAK_SAPLING));
+        ICONS.put(Stop.SUNKEN_WRECK, new Icon("wreck", Items.OAK_BOAT));
+        ICONS.put(Stop.DARK_MIRROR, new Icon("mirror", Items.ENDER_EYE));
         ICONS.put(Stop.BOSS, new Icon("boss", Items.WITHER_SKELETON_SKULL));
     }
 

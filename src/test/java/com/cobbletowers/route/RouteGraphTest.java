@@ -40,6 +40,10 @@ class RouteGraphTest {
         for (int floor = 1; floor <= 3000; floor++) for (Kind k : RouteGraph.kindsAt(5, floor, Rules.NONE)) counts.merge(k, 1, Integer::sum);
         for (Kind k : Kind.values()) {
             if (k == Kind.TRICK_OR_TREAT || k == Kind.PRESENT_PILE) continue;   // only an event tower's route offers it, tested below
+            if (SignatureRooms.is(k)) {
+                assertEquals(0, counts.getOrDefault(k, 0), k + " is one tower's own room, never the per-step draw");
+                continue;
+            }
             if (k == Kind.BLACK_MARKET) continue;     // only the route map offers it, never the per-step draw
             assertTrue(counts.getOrDefault(k, 0) > 100, k + " appears: " + counts);
         }

@@ -51,7 +51,7 @@ public final class RouteScreenFont {
     static final int RING_BASE = 0xE200;
     static final int STRAIGHT_BASE = 0xE300, DOWN_BASE = 0xE310, UP_BASE = 0xE320;
     static final int DIGIT_BASE = 0xE400;
-    static final int NAME_BASE = 0xE500, NAME_STEP = 0x10;
+    static final int NAME_BASE = 0xE500, NAME_STEP = 0x20;
     static final int ARROW_BASE = 0xE600;
     static final int SPACE_POS = 0xE700, SPACE_NEG = 0xE710;
 

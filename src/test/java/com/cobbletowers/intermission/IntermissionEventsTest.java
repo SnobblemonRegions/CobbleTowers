@@ -313,6 +313,81 @@ class IntermissionEventsTest {
     }
 
     @Test
+    @DisplayName("the Proving Ground pays now for a challenge that stays")
+    void provingGround() {
+        ModifierDefinition harder = curse("harder");
+        PersistedRun run = run(3, 2, RunModifierState.EMPTY);
+        assertFalse(IntermissionEvents.eligible(content(), run, 2, Room.PROVING_GROUND), "no challenge to take");
+        assertTrue(IntermissionEvents.eligible(content(harder), run, 2, Room.PROVING_GROUND));
+        var taken = IntermissionEvents.resolve(content(harder), run, 2, Option.PROVING_ACCEPT);
+        assertEquals(java.util.List.of(harder.id()), taken.state().accumulated());
+        assertEquals(IntermissionEvents.provingPurse(2), taken.walletEach());
+        assertTrue(IntermissionEvents.provingPurse(8) < IntermissionEvents.vaultPurse(8), "a certain purse is smaller than a gamble's");
+        assertEquals(run.modifiers(), IntermissionEvents.resolve(content(harder), run, 2, Option.PROVING_LEAVE).state());
+    }
+
+    @Test
+    @DisplayName("the Elder Tree charges, heals and lifts a challenge; it needs one to lift that is not locked in, and everyone able to pay")
+    void elderTree() {
+        ModifierDefinition harder = curse("harder");
+        TowerContent content = content(harder);
+        int cost = IntermissionEvents.elderCost(2);
+        assertFalse(IntermissionEvents.eligible(content, run(3, 2, RunModifierState.EMPTY), 2, Room.ELDER_TREE), "nothing to lift");
+        PersistedRun locked = run(3, 2, RunModifierState.EMPTY.accumulating(harder.id()).lockingIn(harder.id()));
+        assertFalse(IntermissionEvents.eligible(content, locked, 2, Room.ELDER_TREE), "a locked-in challenge stays");
+        PersistedRun cursed = run(3, 2, RunModifierState.EMPTY.accumulating(harder.id(), 2));
+        assertFalse(IntermissionEvents.eligible(content, cursed, 2, Room.ELDER_TREE, id -> cost - 1));
+        assertTrue(IntermissionEvents.eligible(content, cursed, 2, Room.ELDER_TREE, id -> cost));
+        var offered = IntermissionEvents.resolve(content, cursed, 2, Option.ELDER_OFFER, id -> cost);
+        assertTrue(offered.healParty());
+        assertEquals(-cost, offered.walletEach());
+        assertTrue(offered.state().accumulated().isEmpty());
+        var broke = IntermissionEvents.resolve(content, cursed, 2, Option.ELDER_OFFER, id -> 0);
+        assertFalse(broke.healParty());
+        assertEquals(0, broke.walletEach());
+        assertEquals(cursed.modifiers(), broke.state());
+    }
+
+    @Test
+    @DisplayName("a dive into the Sunken Wreck ends in a relic, a purse or a challenge, about as often as its card says")
+    void sunkenWreck() {
+        ModifierDefinition blade = tagged("blade", "offense");
+        ModifierDefinition harder = curse("harder");
+        TowerContent content = content(blade, harder);
+        int relics = 0, purses = 0, undertows = 0;
+        for (long seed = 0; seed < 2000; seed++) {
+            var dive = IntermissionEvents.resolve(content, run(seed, 2, RunModifierState.EMPTY), 2, Option.WRECK_DIVE);
+            if (!dive.state().relics().isEmpty()) relics++;
+            else if (dive.walletEach() > 0) purses++;
+            else if (!dive.state().accumulated().isEmpty()) undertows++;
+        }
+        assertEquals(2000, relics + purses + undertows, "every dive does something");
+        assertEquals(40, relics / 20.0, 4);
+        assertEquals(35, purses / 20.0, 4);
+        assertEquals(25, undertows / 20.0, 4);
+    }
+
+    @Test
+    @DisplayName("the Dark Mirror takes one relic, gives two others and a challenge, and needs all three to be possible")
+    void darkMirror() {
+        ModifierDefinition a = tagged("a", "offense");
+        ModifierDefinition b = tagged("b", "sustain");
+        ModifierDefinition c = tagged("c", "tempo");
+        ModifierDefinition harder = curse("harder");
+        TowerContent content = content(a, b, c, harder);
+        assertFalse(IntermissionEvents.eligible(content, run(3, 2, RunModifierState.EMPTY), 2, Room.DARK_MIRROR), "no relic to give");
+        PersistedRun holding = run(3, 2, RunModifierState.EMPTY.withRelic(a.id()));
+        assertFalse(IntermissionEvents.eligible(content(a, b, harder), holding, 2, Room.DARK_MIRROR), "only one other relic");
+        assertFalse(IntermissionEvents.eligible(content(a, b, c), holding, 2, Room.DARK_MIRROR), "no challenge to charge");
+        assertTrue(IntermissionEvents.eligible(content, holding, 2, Room.DARK_MIRROR));
+        for (long seed = 0; seed < 50; seed++) {
+            var gazed = IntermissionEvents.resolve(content, run(seed, 2, RunModifierState.EMPTY.withRelic(a.id())), 2, Option.MIRROR_GAZE);
+            assertEquals(java.util.Set.of(b.id(), c.id()), java.util.Set.copyOf(gazed.state().relics()));
+            assertEquals(java.util.List.of(harder.id()), gazed.state().accumulated());
+        }
+    }
+
+    @Test
     @DisplayName("every ordinary room can be the one an eligible floor gets, and rooms stay about as likely as their weights")
     void everyRoomIsReachable() {
         TowerContent content = content(tagged("blade", "offense"), tagged("lens", "scouting"), tagged("held", "economy"), curse("harder"));
@@ -322,7 +397,7 @@ class IntermissionEventsTest {
             IntermissionEvents.roomFor(content, run, 1, false, id -> 10_000).ifPresent(room -> seen.merge(room, 1, Integer::sum));
         }
         for (Room room : Room.values()) {
-            if (room == Room.ECHO_DUEL || room == Room.SHRINE || room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE) continue;   // the shrine needs relic room and a relic to give: covered above; the vault is only ever a route stop of an event tower
+            if (room == Room.ECHO_DUEL || room == Room.SHRINE || IntermissionEvents.ROUTE_ONLY.contains(room)) continue;   // the shrine needs relic room and a relic to give: covered above; the vault is only ever a route stop of an event tower
             assertTrue(seen.getOrDefault(room, 0) > 0, room + " never came up: " + seen);
         }
         assertTrue(seen.getOrDefault(Room.REST, 0) > seen.getOrDefault(Room.LIBRARY, 0), "Rest is the most common room: " + seen);
@@ -334,7 +409,7 @@ class IntermissionEventsTest {
         TowerContent content = content(tagged("blade", "offense"));
         for (long seed = 0; seed < 2000; seed++) {
             assertTrue(IntermissionEvents.roomFor(content, run(seed, 1, RunModifierState.EMPTY), 1, false, id -> 10_000)
-                    .filter(room -> room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE).isEmpty());
+                    .filter(IntermissionEvents.ROUTE_ONLY::contains).isEmpty());
         }
         String label = IntermissionEvents.labelAt(IntermissionEvents.Option.TRICK_OPEN, 3);
         assertTrue(label.contains("mimic") && label.contains("relic") && label.contains("5%"), label);

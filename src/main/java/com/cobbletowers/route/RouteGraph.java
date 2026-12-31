@@ -42,7 +42,9 @@ public final class RouteGraph {
          */
         BLACK_MARKET(null),
         /** Tinselpeak's Present Pile (P60): the same coin as Trick or Treat, its own name and odds. Only where {@link Rules#presentPile} says so. */
-        PRESENT_PILE(Room.PRESENT_PILE);
+        PRESENT_PILE(Room.PRESENT_PILE),
+        /** The rooms only one tower has (P62, {@link SignatureRooms}): only ever a stop on that tower's route map. */
+        PROVING_GROUND(Room.PROVING_GROUND), ELDER_TREE(Room.ELDER_TREE), SUNKEN_WRECK(Room.SUNKEN_WRECK), DARK_MIRROR(Room.DARK_MIRROR);
 
         private final Room room;
 
@@ -104,6 +106,7 @@ public final class RouteGraph {
         List<Kind> pool = new ArrayList<>();
         for (Kind kind : Kind.values()) {
             if (kind == Kind.BLACK_MARKET) continue;              // only ever a stop on the route map, never a per-step draw
+            if (SignatureRooms.is(kind)) continue;                // the same: one tower's own room
             if (kind == Kind.REST && rules.noRest()) continue;
             if (kind == Kind.TRICK_OR_TREAT && !rules.trickOrTreat()) continue;
             if (kind == Kind.PRESENT_PILE && !rules.presentPile()) continue;

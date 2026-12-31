@@ -47,9 +47,12 @@ BUTTON_Y = 205                           # the hotbar
 BUTTON_X = [16, 160]
 ICON, RING, LINK = 18, 22, 36
 
-STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "shop", "treat", "boss", "present"]
-NAMES = ["START", "BATTLE", "ELITE BATTLE", "REST", "SHRINE", "FORGE", "LIBRARY", "VAULT", "MYSTIC POOL", "MERCHANT", "TRICK OR TREAT", "BOSS", "PRESENT PILE"]
-SHORT = ["START", "BATTLE", "ELITE", "REST", "SHRINE", "FORGE", "LIBRARY", "VAULT", "POOL", "MERCHANT", "TREAT", "BOSS", "PRESENTS"]
+STOPS = ["start", "battle", "elite", "rest", "shrine", "forge", "library", "vault", "pool", "shop", "treat", "boss", "present",
+         "proving", "elder", "wreck", "mirror"]
+NAMES = ["START", "BATTLE", "ELITE BATTLE", "REST", "SHRINE", "FORGE", "LIBRARY", "VAULT", "MYSTIC POOL", "MERCHANT", "TRICK OR TREAT", "BOSS", "PRESENT PILE",
+         "PROVING GROUND", "ELDER TREE", "SUNKEN WRECK", "DARK MIRROR"]
+SHORT = ["START", "BATTLE", "ELITE", "REST", "SHRINE", "FORGE", "LIBRARY", "VAULT", "POOL", "MERCHANT", "TREAT", "BOSS", "PRESENTS",
+         "PROVING", "TREE", "WRECK", "MIRROR"]
 NAME_W = 84
 
 # character blocks (mirrored in RouteScreenFont.java)
@@ -58,7 +61,7 @@ ICON_BASE, ICON_STEP = 0xE100, 0x20      # + slot * 0x20 + stop (len(STOPS) = fo
 RING_BASE = 0xE200                       # + lane
 STRAIGHT_BASE, DOWN_BASE, UP_BASE = 0xE300, 0xE310, 0xE320
 DIGIT_BASE = 0xE400                      # + digit; 10 = dash
-NAME_BASE, NAME_STEP = 0xE500, 0x10      # + choice row * 0x10 + stop
+NAME_BASE, NAME_STEP = 0xE500, 0x20      # + choice row * 0x20 + stop
 ARROW_BASE = 0xE600                      # 0 = back, 1 = next
 SPACE_POS, SPACE_NEG = 0xE700, 0xE710
 

@@ -88,6 +88,30 @@ public final class LaneArrival {
                     new Prop(4, -1, 1, Blocks.GOLD_BLOCK.defaultBlockState()),
                     new Prop(4, 1, 1, Blocks.GOLD_BLOCK.defaultBlockState()),
                     new Prop(4, 0, 0, Blocks.RED_CARPET.defaultBlockState()));
+            case PROVING_GROUND -> List.of(
+                    new Prop(4, -1, 0, Blocks.HAY_BLOCK.defaultBlockState()),
+                    new Prop(4, 1, 0, Blocks.HAY_BLOCK.defaultBlockState()),
+                    new Prop(4, -1, 1, Blocks.TARGET.defaultBlockState()),
+                    new Prop(4, 1, 1, Blocks.TARGET.defaultBlockState()),
+                    new Prop(4, 0, 0, Blocks.RED_CARPET.defaultBlockState()));
+            case ELDER_TREE -> List.of(
+                    new Prop(4, -1, 0, Blocks.OAK_LOG.defaultBlockState()),
+                    new Prop(4, 1, 0, Blocks.OAK_LOG.defaultBlockState()),
+                    new Prop(4, -1, 1, Blocks.SHROOMLIGHT.defaultBlockState()),
+                    new Prop(4, 1, 1, Blocks.SHROOMLIGHT.defaultBlockState()),
+                    new Prop(4, 0, 0, Blocks.MOSS_CARPET.defaultBlockState()));
+            case SUNKEN_WRECK -> List.of(
+                    new Prop(4, -1, 0, Blocks.DARK_OAK_PLANKS.defaultBlockState()),
+                    new Prop(4, 1, 0, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState()),
+                    new Prop(4, -1, 1, Blocks.SEA_LANTERN.defaultBlockState()),
+                    new Prop(4, 1, 1, Blocks.GOLD_BLOCK.defaultBlockState()),
+                    new Prop(4, 0, 0, Blocks.CYAN_CARPET.defaultBlockState()));
+            case DARK_MIRROR -> List.of(
+                    new Prop(4, -1, 0, Blocks.CRYING_OBSIDIAN.defaultBlockState()),
+                    new Prop(4, 1, 0, Blocks.CRYING_OBSIDIAN.defaultBlockState()),
+                    new Prop(4, -1, 1, Blocks.TINTED_GLASS.defaultBlockState()),
+                    new Prop(4, 1, 1, Blocks.TINTED_GLASS.defaultBlockState()),
+                    new Prop(4, 0, 0, Blocks.PURPLE_CARPET.defaultBlockState()));
             case BLACK_MARKET -> List.of(
                     new Prop(4, -1, 0, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()),
                     new Prop(4, 1, 0, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()),

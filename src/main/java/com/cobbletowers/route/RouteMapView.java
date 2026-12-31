@@ -76,6 +76,10 @@ public final class RouteMapView {
             case POOL -> Kind.POOL;
             case TRICK_OR_TREAT -> Kind.TRICK_OR_TREAT;
             case PRESENT_PILE -> Kind.PRESENT_PILE;
+            case PROVING_GROUND -> Kind.PROVING_GROUND;
+            case ELDER_TREE -> Kind.ELDER_TREE;
+            case SUNKEN_WRECK -> Kind.SUNKEN_WRECK;
+            case DARK_MIRROR -> Kind.DARK_MIRROR;
             case MERCHANT -> Kind.BLACK_MARKET;
             default -> Kind.BATTLE;
         };

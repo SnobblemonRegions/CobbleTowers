@@ -222,7 +222,8 @@ public final class DraftService {
     /** Where the run stands on its tower's branching map (P56); only for a tower with {@code route_map}. */
     public static com.cobbletowers.route.RouteMapView.Spot mapSpot(TowerContent content, com.cobbletowers.definition.TowerDefinition tower, PersistedRun run) {
         return com.cobbletowers.route.RouteMapView.at(run.seed(), run.floorIndex(), tower.floorCount(),
-                eventRoomOf(tower).map(com.cobbletowers.trick.EventRoom::stop).orElse(null),
+                eventRoomOf(tower).map(com.cobbletowers.trick.EventRoom::stop)
+                        .or(() -> com.cobbletowers.route.SignatureRooms.of(tower.id())).orElse(null),
                 row -> content.milestoneAt(run.towerId(), row).isPresent(), run.modifiers()::laneAt,
                 com.cobbletowers.blackmarket.BlackMarket.allowed(run) ? com.cobbletowers.route.RouteMap.WITH_MARKET : com.cobbletowers.route.RouteMap.PLAYABLE);
     }

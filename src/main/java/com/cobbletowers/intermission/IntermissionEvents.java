@@ -50,8 +50,19 @@ public final class IntermissionEvents {
         /** Offered only at a regional milestone, and only when there is an Echo to meet (P35). */
         ECHO_DUEL,
         /** P60: Tinselpeak's Present Pile, the Trick or Treat coin under its own name and odds (60% treat, a Delibird snowball ambush). */
-        PRESENT_PILE
+        PRESENT_PILE,
+        /** P62: the four towers' own rooms, each only ever a stop on its tower's route map ({@code SignatureRooms}). Neutral: a challenge, paid at once. */
+        PROVING_GROUND,
+        /** P62: Rootvale's. Pay to be healed and have the harshest challenge lifted. */
+        ELDER_TREE,
+        /** P62: Tideforge's. A dive for a relic, a purse or an undertow. */
+        SUNKEN_WRECK,
+        /** P62: Duskvale's. One relic for two, and a curse. */
+        DARK_MIRROR
     }
+
+    /** Rooms only ever reached as a stop of the route, never the random room of an intermission. */
+    static final Set<Room> ROUTE_ONLY = Set.of(Room.TRICK_OR_TREAT, Room.PRESENT_PILE, Room.PROVING_GROUND, Room.ELDER_TREE, Room.SUNKEN_WRECK, Room.DARK_MIRROR);
 
     public enum Option {
         SHRINE_CURSE(Room.SHRINE, "shrine_curse", "Shrine: take the curse (a relic now, a challenge for good)"),
@@ -73,7 +84,15 @@ public final class IntermissionEvents {
         ECHO_FIGHT(Room.ECHO_DUEL, "echo_fight", "Echo Duel: face a champion's team (a safe exhibition, 100 Tower Tokens if you win)"),
         ECHO_DECLINE(Room.ECHO_DUEL, "echo_decline", "Refuse the Echo Duel: no fight, no reward"),
         PRESENT_OPEN(Room.PRESENT_PILE, "present_open", "Present Pile: open a present (most hold a treat; some hide a Delibird with snowballs. Lose to it and you lose a relic and 5% of the final loot)"),
-        PRESENT_LEAVE(Room.PRESENT_PILE, "present_leave", "Refuse the Present Pile: leave it wrapped, no treat, no ambush");
+        PRESENT_LEAVE(Room.PRESENT_PILE, "present_leave", "Refuse the Present Pile: leave it wrapped, no treat, no ambush"),
+        PROVING_ACCEPT(Room.PROVING_GROUND, "proving_accept", "Proving Ground: accept a challenge for the rest of the run, and be paid now"),
+        PROVING_LEAVE(Room.PROVING_GROUND, "proving_leave", "Refuse the Proving Ground: no challenge, no pay"),
+        ELDER_OFFER(Room.ELDER_TREE, "elder_offer", "Elder Tree: every player pays Tower Tokens; it heals the party and lifts your harshest challenge"),
+        ELDER_LEAVE(Room.ELDER_TREE, "elder_leave", "Refuse the Elder Tree: keep your Tower Tokens and your challenges"),
+        WRECK_DIVE(Room.SUNKEN_WRECK, "wreck_dive", "Sunken Wreck: dive (40% a relic, 35% a purse, 25% an undertow: a challenge for the rest of the run)"),
+        WRECK_LEAVE(Room.SUNKEN_WRECK, "wreck_leave", "Refuse the Sunken Wreck: stay on the surface, nothing changes"),
+        MIRROR_GAZE(Room.DARK_MIRROR, "mirror_gaze", "Dark Mirror: it takes one relic and gives two others, with a challenge for the rest of the run"),
+        MIRROR_LEAVE(Room.DARK_MIRROR, "mirror_leave", "Refuse the Dark Mirror: keep your relics, no challenge");
 
         private final Room room;
         private final String id;
@@ -129,6 +148,10 @@ public final class IntermissionEvents {
         return switch (option) {
             case FORGE_PAY -> "Forge: every player pays " + forgeCost(floorIndex) + " Tower Tokens for a battle relic";
             case VAULT_CRACK -> "Vault: crack it (even odds: " + vaultPurse(floorIndex) + " Tower Tokens for everyone, or an ambush)";
+            case PROVING_ACCEPT -> "Proving Ground: accept a challenge for the rest of the run, and take " + provingPurse(floorIndex) + " Tower Tokens each now";
+            case ELDER_OFFER -> "Elder Tree: every player pays " + elderCost(floorIndex) + " Tower Tokens; it heals the party and lifts your harshest challenge";
+            case WRECK_DIVE -> "Sunken Wreck: dive (" + WRECK_RELIC_PERCENT + "% a relic, " + WRECK_PURSE_PERCENT + "% " + wreckPurse(floorIndex)
+                    + " Tower Tokens each, " + (100 - WRECK_RELIC_PERCENT - WRECK_PURSE_PERCENT) + "% an undertow: a challenge for the rest of the run)";
             case REST_PRESS_ON -> "Refuse the rest: +" + restPurse(floorIndex) + " Tower Tokens each, the party stays hurt";
             default -> option.label();
         };
@@ -138,6 +161,25 @@ public final class IntermissionEvents {
     public static int forgeCost(int floorIndex) {
         return 100 + 25 * floorIndex;
     }
+
+    /** What the Proving Ground pays each player for taking its challenge: certain, so less than a Vault's purse. */
+    public static int provingPurse(int floorIndex) {
+        return 125 + 20 * floorIndex;
+    }
+
+    /** What the Elder Tree asks of each player: under the Forge's price, which buys a relic. */
+    public static int elderCost(int floorIndex) {
+        return 75 + 20 * floorIndex;
+    }
+
+    /** What the Sunken Wreck pays each player when the dive finds its purse. */
+    public static int wreckPurse(int floorIndex) {
+        return 125 + 25 * floorIndex;
+    }
+
+    /** The odds of a dive into the Sunken Wreck, in percent; the rest is the undertow. */
+    static final int WRECK_RELIC_PERCENT = 40;
+    static final int WRECK_PURSE_PERCENT = 35;
 
     /** What a cracked Vault pays each player on this floor. */
     public static int vaultPurse(int floorIndex) {
@@ -153,7 +195,8 @@ public final class IntermissionEvents {
     }
 
     private static final Set<Option> REFUSALS = Set.of(Option.SHRINE_LEAVE, Option.GAMBLER_PASS, Option.REST_PRESS_ON, Option.FORGE_LEAVE,
-            Option.LIBRARY_SKIP, Option.VAULT_LEAVE, Option.POOL_STAY, Option.TRICK_LEAVE, Option.ECHO_DECLINE, Option.PRESENT_LEAVE);
+            Option.LIBRARY_SKIP, Option.VAULT_LEAVE, Option.POOL_STAY, Option.TRICK_LEAVE, Option.ECHO_DECLINE, Option.PRESENT_LEAVE,
+            Option.PROVING_LEAVE, Option.ELDER_LEAVE, Option.WRECK_LEAVE, Option.MIRROR_LEAVE);
 
     /** Whether an option is the room's refusal (always its second card): the pedestals mark it, and it answers in words of its own. */
     public static boolean isRefusal(Option option) {
@@ -243,7 +286,7 @@ public final class IntermissionEvents {
         List<Room> eligible = new ArrayList<>();
         int total = 0;
         for (Room room : Room.values()) {
-            if (room == Room.ECHO_DUEL || room == Room.TRICK_OR_TREAT || room == Room.PRESENT_PILE || (room == Room.REST && noRest)) continue;
+            if (room == Room.ECHO_DUEL || ROUTE_ONLY.contains(room) || (room == Room.REST && noRest)) continue;
             if (relicFloor && room != Room.SHRINE && room != Room.FORGE && room != Room.LIBRARY) continue;
             if (eligible(content, run, floorIndex, room, balance)) {
                 eligible.add(room);
@@ -282,6 +325,10 @@ public final class IntermissionEvents {
             case POOL -> !state.relics().isEmpty() && !relicChoices(content, state).isEmpty();
             // only ever a route stop of an event tower: the route draw decides where, so any run that reaches it may open it
             case TRICK_OR_TREAT, PRESENT_PILE -> true;
+            case PROVING_GROUND, SUNKEN_WRECK -> !curseChoices(content, run, floorIndex).isEmpty();
+            case ELDER_TREE -> harshestLiftable(content, state).isPresent() && everyoneCanPay(run, balance, elderCost(floorIndex));
+            case DARK_MIRROR -> !state.relics().isEmpty() && state.hasRelicRoom() && !curseChoices(content, run, floorIndex).isEmpty()
+                    && state.relics().stream().allMatch(given -> mirrorPair(content, state, given, 0).size() == 2);
             case ECHO_DUEL -> false;
         };
     }
@@ -427,6 +474,67 @@ public final class IntermissionEvents {
             case PRESENT_LEAVE -> {
                 return new Outcome(state, false, "You refuse the Present Pile and leave it wrapped. No treat, no ambush.");
             }
+            case PROVING_ACCEPT -> {
+                List<ModifierDefinition> curses = curseChoices(content, run, floorIndex);
+                if (curses.isEmpty()) return new Outcome(state, false, "The ring is empty. There is nothing left to prove.");
+                ModifierDefinition curse = curses.get((int) Math.floorMod(seed >> 3, curses.size()));
+                int purse = provingPurse(floorIndex);
+                return new Outcome(state.accumulating(curse.id(), floorIndex + 1), false,
+                        "Challenge accepted: " + curse.displayName() + " for the rest of the run. +" + purse + " Tower Tokens each.", false, purse);
+            }
+            case ELDER_OFFER -> {
+                Optional<ModifierDefinition> lifted = harshestLiftable(content, state);
+                int cost = elderCost(floorIndex);
+                if (lifted.isEmpty()) return new Outcome(state, false, "The tree finds no challenge to lift.");
+                if (!everyoneCanPay(run, balance, cost)) return new Outcome(state, false, "The tree waits: someone cannot pay " + cost + ".");
+                return new Outcome(state.withoutModifier(lifted.get().id()), true,
+                        "Each of you pays " + cost + " Tower Tokens. The Elder Tree heals the party and lifts " + lifted.get().displayName() + ".", false, -cost);
+            }
+            case WRECK_DIVE -> {
+                long roll = Math.floorMod(seed >> 11, 100);
+                int purse = wreckPurse(floorIndex);
+                if (roll < WRECK_RELIC_PERCENT) {
+                    List<ModifierDefinition> relics = relicChoices(content, state);
+                    if (!relics.isEmpty() && state.hasRelicRoom()) {
+                        ModifierDefinition relic = relics.get((int) Math.floorMod(seed >> 7, relics.size()));
+                        return new Outcome(state.withRelic(relic.id(), floorIndex + 1), false, "You surface with " + relic.displayName() + ".");
+                    }
+                    // no relic to give or no room for one: the lucky dive still pays
+                    return new Outcome(state, false, "You surface with a sunken purse: " + purse + " Tower Tokens each.", false, purse);
+                }
+                List<ModifierDefinition> curses = curseChoices(content, run, floorIndex);
+                if (roll < WRECK_RELIC_PERCENT + WRECK_PURSE_PERCENT || curses.isEmpty()) {
+                    return new Outcome(state, false, "You surface with a sunken purse: " + purse + " Tower Tokens each.", false, purse);
+                }
+                ModifierDefinition curse = curses.get((int) Math.floorMod(seed >> 3, curses.size()));
+                return new Outcome(state.accumulating(curse.id(), floorIndex + 1), false,
+                        "The undertow drags you down: " + curse.displayName() + " for the rest of the run.");
+            }
+            case MIRROR_GAZE -> {
+                List<ModifierDefinition> curses = curseChoices(content, run, floorIndex);
+                if (state.relics().isEmpty() || !state.hasRelicRoom() || curses.isEmpty()) return new Outcome(state, false, "The mirror shows nothing.");
+                ResourceLocation given = state.relics().get((int) Math.floorMod(seed >> 3, state.relics().size()));
+                List<ModifierDefinition> pair = mirrorPair(content, state, given, seed);
+                if (pair.size() < 2) return new Outcome(state, false, "The mirror shows nothing.");
+                ModifierDefinition curse = curses.get((int) Math.floorMod(seed >> 17, curses.size()));
+                RunModifierState after = state.withoutRelic(given);
+                for (ModifierDefinition relic : pair) after = after.withRelic(relic.id(), floorIndex + 1);
+                return new Outcome(after.accumulating(curse.id(), floorIndex + 1), false,
+                        "The mirror takes " + content.modifier(given).map(ModifierDefinition::displayName).orElse("a relic") + " and gives "
+                                + pair.get(0).displayName() + " and " + pair.get(1).displayName() + ". Its price: " + curse.displayName() + ".");
+            }
+            case PROVING_LEAVE -> {
+                return new Outcome(state, false, "You refuse the challenge and walk on. Nothing changes.");
+            }
+            case ELDER_LEAVE -> {
+                return new Outcome(state, false, "You refuse the Elder Tree and keep your Tower Tokens.");
+            }
+            case WRECK_LEAVE -> {
+                return new Outcome(state, false, "You refuse the dive. The wreck keeps its secrets.");
+            }
+            case MIRROR_LEAVE -> {
+                return new Outcome(state, false, "You refuse the mirror and keep your relics.");
+            }
             case ECHO_DECLINE -> {
                 return new Outcome(state, false, "You refuse the duel. The Echo fades.");
             }
@@ -447,6 +555,34 @@ public final class IntermissionEvents {
     /** The relics a run could take now (not held, not excluded by one it holds): the Black Market sells from these. */
     public static List<ModifierDefinition> relicsTheRunCanTake(TowerContent content, RunModifierState state) {
         return relicChoices(content, state);
+    }
+
+    /**
+     * The challenge an Elder Tree lifts: the harshest the run holds, the one held longest among equals. One the party locked in, or one a removed
+     * file no longer describes, stays.
+     */
+    private static Optional<ModifierDefinition> harshestLiftable(TowerContent content, RunModifierState state) {
+        ModifierDefinition best = null;
+        for (ResourceLocation id : state.accumulated()) {
+            if (state.lockedIn().contains(id)) continue;
+            ModifierDefinition modifier = content.modifier(id).orElse(null);
+            if (modifier != null && (best == null || modifier.risk().compareTo(best.risk()) > 0)) best = modifier;
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /** The two relics a Dark Mirror gives for {@code given}: neither is {@code given}, and they can be held together. Shorter when there are not two. */
+    private static List<ModifierDefinition> mirrorPair(TowerContent content, RunModifierState state, ResourceLocation given, long seed) {
+        RunModifierState held = state.withoutRelic(given);
+        List<ModifierDefinition> out = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            List<ModifierDefinition> choices = relicChoices(content, held).stream().filter(relic -> !relic.id().equals(given)).toList();
+            if (choices.isEmpty()) break;
+            ModifierDefinition pick = choices.get((int) Math.floorMod(seed >> (7 + 4 * i), choices.size()));
+            out.add(pick);
+            held = held.withRelic(pick.id());
+        }
+        return out;
     }
 
     /** Relics the run could take now, in the pool's stable order. */

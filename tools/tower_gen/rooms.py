@@ -403,9 +403,112 @@ def festive(r: Room, kind: str) -> None:
     back_wreath(r)
 
 
+# ---- the four towers' own rooms (P62) ------------------------------------------------------------------------------------------------
+
+def proving_ground(r: Room) -> None:
+    """Neutral's Proving Ground: a sparring ring inlaid in the floor, straw dummies with a target behind each, a gold trophy on a plinth by the
+    door on either side."""
+    base(r)
+    for x in range(W):
+        for z in range(D):
+            d = math.hypot(x - 5, z - 7)
+            if 3.6 <= d <= 4.6:
+                r.set(x, 0, z, "accent")
+            elif d < 3.6:
+                r.set(x, 0, z, "minecraft:smooth_sandstone")
+    ribs(r)
+    for z in (1, 5, 9):
+        for x, wall in ((2, 0), (8, 10)):
+            r.set(x, 1, z, "minecraft:hay_block[axis=y]")
+            r.set(x, 2, z, "minecraft:hay_block[axis=y]")
+            r.set(x, 3, z, "minecraft:carved_pumpkin[facing=%s]" % ("east" if x == 2 else "west"))
+            r.fill(wall, wall, 2, 5, z - 1, z + 1, "wood")
+            r.fill(wall, wall, 3, 4, z, z, "minecraft:target")
+    for x in (1, 9):
+        r.fill(x, x, 1, 1, 12, 13, "wall_low")
+        r.set(x, 2, 13, "accent")
+        r.set(x, 3, 13, "accent")
+        r.set(x, 2, 12, CANDLE)
+
+
+def elder_tree(r: Room) -> None:
+    """Rootvale's Elder Tree: two old trunks grown into the walls, their roots over the moss and their crowns meeting above the aisle, with
+    glowing fruit among the leaves."""
+    leaf = "minecraft:oak_leaves[persistent=true]"
+    base(r, "minecraft:moss_block", "minecraft:rooted_dirt")
+    ribs(r, lamps=(1, 13))
+    for x0, x1, inner in ((0, 1, 2), (9, 10, 8)):
+        r.fill(x0, x1, 1, 7, 6, 8, "minecraft:oak_wood[axis=y]")
+        r.set(inner, 1, 7, "minecraft:oak_wood[axis=x]")
+        for z in (4, 5, 9, 10):                                # roots along the wall
+            r.fill(x0, x1, 1, 1, z, z, "minecraft:oak_wood[axis=z]")
+        for z in range(3, 12):
+            for x in range(min(x0, inner), max(x1, inner) + 1):
+                for y in (6, 7):
+                    if r.palette[int(r.grid[x, y, z])] == AIR:
+                        r.set(x, y, z, leaf)
+        for z in (2, 12):
+            r.set(inner, 1, z, "minecraft:moss_block")
+            r.set(inner, 2, z, "minecraft:flowering_azalea")
+    for x in range(3, 8):                                      # the crowns meet over the aisle, clear of a player's head
+        for z in range(4, 11):
+            if abs(x - 5) + abs(z - 7) <= 4 and r.palette[int(r.grid[x, 7, z])] == AIR:
+                r.set(x, 7, z, leaf)
+    for x, y, z in ((2, 5, 5), (2, 5, 9), (8, 5, 5), (8, 5, 9), (4, 6, 7), (6, 6, 7)):
+        r.set(x, y, z, "minecraft:shroomlight")
+
+
+def sunken_wreck(r: Room) -> None:
+    """Tideforge's Sunken Wreck: half a broken hull along one wall with its ribs showing, the snapped mast and a heap of salvage along the other,
+    pools of water lit from beneath."""
+    plank, beam = "minecraft:dark_oak_planks", "minecraft:stripped_dark_oak_log[axis=y]"
+    base(r)
+    ribs(r)
+    r.fill(0, 1, 1, 2, 2, 12, plank)                           # the hull: two strakes, stepping out to the rail
+    r.fill(0, 0, 3, 4, 2, 12, plank)
+    r.fill(1, 1, 3, 3, 2, 8, plank)
+    for z in (2, 5, 8, 11):
+        r.fill(2, 2, 1, 4, z, z, beam)
+    r.fill(0, 1, 2, 3, 6, 7, AIR)                              # the breach, with a glow behind it
+    r.fill(0, 0, 2, 3, 6, 7, "minecraft:sea_lantern")
+    r.fill(8, 9, 1, 1, 4, 10, "trim")                          # a basin, and the mast lying in it
+    r.fill(8, 9, 0, 0, 5, 9, "minecraft:sea_lantern")
+    r.fill(8, 9, 1, 1, 5, 9, "minecraft:water")
+    r.fill(10, 10, 1, 1, 4, 10, "trim")
+    r.fill(7, 7, 1, 1, 4, 10, "trim")
+    r.fill(9, 9, 2, 2, 3, 11, "minecraft:stripped_dark_oak_log[axis=z]")
+    r.fill(10, 10, 3, 6, 5, 6, "minecraft:white_wool")         # what is left of the sail
+    r.fill(10, 10, 4, 6, 8, 8, "minecraft:white_wool")
+    for x, y, z, block in ((8, 1, 1, "accent"), (9, 1, 1, "accent"), (9, 2, 1, "accent"), (9, 1, 2, "minecraft:prismarine"),
+                           (8, 1, 12, "minecraft:prismarine"), (9, 1, 12, "accent"), (9, 1, 13, plank), (9, 2, 13, CANDLE)):
+        r.set(x, y, z, block)
+
+
+def dark_mirror(r: Room) -> None:
+    """Duskvale's Dark Mirror: a tall glowing mirror in a gilded frame on each wall, facing its twin across the aisle, crying obsidian at the foot
+    and candles before them."""
+    base(r)
+    ribs(r, zs=(1, 13), lamps=(3, 11), drop=1)
+    for side, x, inner in ((0, 0, 1), (1, 10, 9)):
+        r.fill(x, x, 1, 7, 4, 10, "minecraft:gilded_blackstone")
+        r.fill(inner, inner, 1, 1, 4, 10, "minecraft:crying_obsidian")
+        r.fill(inner, inner, 2, 7, 4, 4, "minecraft:gilded_blackstone")
+        r.fill(inner, inner, 2, 7, 10, 10, "minecraft:gilded_blackstone")
+        r.fill(inner, inner, 7, 7, 4, 10, "accent")
+        r.fill(x, x, 2, 6, 5, 9, "minecraft:pearlescent_froglight[axis=y]")     # the light behind the glass
+        r.fill(inner, inner, 2, 6, 5, 9, "minecraft:purple_stained_glass")
+        foot = 2 if side == 0 else 8
+        for z in (4, 10):
+            r.set(foot, 1, z, "minecraft:crying_obsidian")
+            r.set(foot, 2, z, CANDLE)
+    r.fill(4, 6, 1, 1, 7, 7, "minecraft:red_carpet")
+
+
 ROOMS = {"battle": battle, "rest": rest, "shrine": shrine, "gambler": gambler, "forge": forge, "library": library, "vault": vault, "pool": pool}
-# Rooms only an event tower has: built for its theme alone, and also installed as the shared room_<kind> RoomDresser falls back to.
-EVENT_ROOMS = {"christmas": {"present_pile": present_pile}}
+# Rooms only one tower has: built for its theme alone, and also installed as the shared room_<kind> RoomDresser falls back to.
+EVENT_ROOMS = {"christmas": {"present_pile": present_pile},
+               "neutral": {"proving_ground": proving_ground}, "rootvale": {"elder_tree": elder_tree},      # the towers' own rooms (P62)
+               "tideforge": {"sunken_wreck": sunken_wreck}, "duskvale": {"dark_mirror": dark_mirror}}
 
 
 def build(kind: str, theme: dict[str, str]) -> Room:

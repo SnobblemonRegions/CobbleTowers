@@ -84,6 +84,10 @@ public final class RouteBookMapPages {
             case MERCHANT -> "Relics from the Gilded Merchant, for Tower Tokens.";
             case TRICK_OR_TREAT -> "Open the Jack-o'-Lantern Vault: a treat, or a mimic.";
             case PRESENT_PILE -> "Open a present: most hold a treat, some hide a Delibird with snowballs.";
+            case PROVING_GROUND -> "Accept a challenge for the rest of the run, and be paid now.";
+            case ELDER_TREE -> "Pay to be healed and have your harshest challenge lifted.";
+            case SUNKEN_WRECK -> "Dive for a relic or a purse, and mind the undertow.";
+            case DARK_MIRROR -> "Give one relic for two others and a challenge.";
             case BOSS -> "The floor's boss. Beat it to go on.";
         };
     }

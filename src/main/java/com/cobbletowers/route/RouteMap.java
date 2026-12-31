@@ -28,11 +28,14 @@ public final class RouteMap {
     /** What a stop is. Separate from {@link RouteGraph.Kind} on purpose: adding values there would shift every existing seed. */
     public enum Stop { START, BATTLE, ELITE, REST, SHRINE, FORGE, LIBRARY, VAULT, POOL, MERCHANT, TRICK_OR_TREAT, BOSS,
         /** Tinselpeak's event room (P60). Last, so every older map draws exactly as before and the older icons keep their glyphs. */
-        PRESENT_PILE }
+        PRESENT_PILE,
+        /** One tower's own room each (P62, {@link SignatureRooms}): added last for the same reason. */
+        PROVING_GROUND, ELDER_TREE, SUNKEN_WRECK, DARK_MIRROR }
 
     /** The stops that have gameplay today; a live run draws only from these. */
     public static final Set<Stop> PLAYABLE = EnumSet.of(Stop.START, Stop.BATTLE, Stop.REST, Stop.SHRINE, Stop.FORGE, Stop.LIBRARY,
-            Stop.VAULT, Stop.POOL, Stop.TRICK_OR_TREAT, Stop.BOSS, Stop.PRESENT_PILE);
+            Stop.VAULT, Stop.POOL, Stop.TRICK_OR_TREAT, Stop.BOSS, Stop.PRESENT_PILE,
+            Stop.PROVING_GROUND, Stop.ELDER_TREE, Stop.SUNKEN_WRECK, Stop.DARK_MIRROR);
 
     /** The playable stops with the Black Market (the Merchant stop), for a run whose vendor is open (owner, 30 Nov 2026). */
     public static final Set<Stop> WITH_MARKET = withMarket();
@@ -81,7 +84,7 @@ public final class RouteMap {
         return generate(seed, rows, eventTower ? Stop.TRICK_OR_TREAT : null, milestone, playable);
     }
 
-    /** As above, naming the event tower's own event stop (P60): {@code null} for a tower with none. */
+    /** As above, naming the tower's own stop (an event tower's, P60, or a signature room, P62): {@code null} for a tower with none. */
     public static Map generate(long seed, int rows, Stop eventStop, IntPredicate milestone, Set<Stop> playable) {
         List<Edge> edges = new ArrayList<>();
         TreeSet<Long> seen = new TreeSet<>();
@@ -153,6 +156,7 @@ public final class RouteMap {
             case VAULT, POOL -> row >= 2 ? 6 : 0;
             case MERCHANT -> row >= 2 ? 10 : 0;
             case TRICK_OR_TREAT, PRESENT_PILE -> stop == eventStop && row >= 2 ? 14 : 0;
+            case PROVING_GROUND, ELDER_TREE, SUNKEN_WRECK, DARK_MIRROR -> stop == eventStop && row >= 2 ? 18 : 0;
             case START, BOSS -> 0;
         };
     }

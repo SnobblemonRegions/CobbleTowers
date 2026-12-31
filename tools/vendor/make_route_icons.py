@@ -79,7 +79,7 @@ def material_of(model, colour, flag):
         return "cloth"   # wrapping paper, red or green, never leaf
     if flag == "e":
         if 170 <= h <= 235 and s > .3:
-            return "water" if model == "pool" else "crystal"
+            return "water" if model in ("pool", "wreck") else "crystal"
         if 235 < h <= 300:
             return "crystal"
         if model == "rest":
